@@ -24,7 +24,7 @@ updates:
 
 ## 의존성 쿨다운
 
-[`exclude-newer`](https://docs.astral.sh/uv/reference/settings/#exclude-newer) 옵션을 사용한다면, uv가 의존성을 고정할 수 없는
+[`exclude-newer`](../../reference/settings.md#exclude-newer) 옵션을 사용한다면, uv가 의존성을 고정할 수 없는
 풀 리퀘스트가 생기지 않도록 Dependabot에서도 이에 해당하는
 [`cooldown`](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#cooldown-)
 옵션을 설정하는 것을 권장합니다.

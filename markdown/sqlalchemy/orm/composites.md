@@ -240,7 +240,7 @@ ORM Annotated Declarative support.
 
 더 보기
 
-[New rules for None-return for ORM Composites](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-12570)
+[ORM Composite의 None 반환에 대한 새 규칙](../changelog/migration_21.md#change-12570)
 
 ## 복합의 다른 매핑 형식
 

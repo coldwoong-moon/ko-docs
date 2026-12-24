@@ -43,7 +43,7 @@ Compose가 선언적 도구라는 점을 이해하는 것이 중요합니다. �
 
     이 디렉터리 안에는 `compose.yaml`이라는 파일이 있습니다. 모든 마법은 이 YAML 파일에서 일어납니다! 애플리케이션을 구성하는 모든 서비스와 그 구성을 정의합니다. 각 서비스는 이미지, 포트, 볼륨, 네트워크, 그 밖에 동작에 필요한 설정을 지정합니다. 시간을 들여 YAML 파일을 살펴보고 구조를 익혀 두세요.
 
-4. [`docker compose up`](https://docs.docker.com/reference/cli/docker/compose/up/) 명령으로 애플리케이션을 시작합니다.
+4. [`docker compose up`](../../../reference/cli/docker/compose/up.md) 명령으로 애플리케이션을 시작합니다.
 
     ```console
     docker compose up -d --build
@@ -86,7 +86,7 @@ Compose가 선언적 도구라는 점을 이해하는 것이 중요합니다. �
 
 이 애플리케이션은 Docker Compose로 시작했으므로 작업이 끝나면 모두 쉽게 해체할 수 있습니다.
 
-1. CLI에서 [`docker compose down`](https://docs.docker.com/reference/cli/docker/compose/down/) 명령을 사용해 모두 제거합니다.
+1. CLI에서 [`docker compose down`](../../../reference/cli/docker/compose/down.md) 명령을 사용해 모두 제거합니다.
 
     ```console
     docker compose down
@@ -128,5 +128,5 @@ Compose가 선언적 도구라는 점을 이해하는 것이 중요합니다. �
 이 페이지는 Compose를 간략하게 소개했습니다. 다음 자료에서 Compose와 Compose 파일 작성 방법을 더 깊이 살펴볼 수 있습니다.
 
 * [Docker Compose 개요](../../../compose/index.md)
-* [Docker Compose CLI 개요](https://docs.docker.com/reference/cli/docker/compose/)
+* [Docker Compose CLI 개요](../../../reference/cli/docker/compose/index.md)
 * [Compose의 동작 방식](../../../compose/intro/compose-application-model.md)

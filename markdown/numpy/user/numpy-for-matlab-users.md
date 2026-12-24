@@ -10,14 +10,14 @@ MATLAB®과 NumPy는 공통점이 많지만, NumPy는 MATLAB의 복제품이 아
 
 |  |  |
 | --- | --- |
-| MATLAB에서 기본 타입은 스칼라의 경우에도 다차원 배열입니다. MATLAB의 배열 대입은 차원 수와 타입을 지정하지 않는 한 배정밀도 부동소수점 수의 2D 배열로 저장됩니다. 이러한 배열의 2D 인스턴스에 대한 연산은 선형대수의 행렬 연산을 본떠 만들어졌습니다. | NumPy에서 기본 타입은 다차원 `array`입니다. NumPy의 배열 대입은 차원 수와 타입을 지정하지 않는 한 보통 시퀀스의 객체를 담는 데 필요한 최소 타입의 [n차원 배열](https://numpy.org/doc/2.5/reference/arrays.html#arrays "(numpyref에서)")로 저장됩니다. NumPy는 연산을 요소별로 수행하므로, 2D 배열을 `*`로 곱하는 것은 행렬 곱셈이 아니라 요소별 곱셈입니다. (Python 3.5부터 사용할 수 있는 `@` 연산자는 일반적인 행렬 곱셈에 사용할 수 있습니다.) |
+| MATLAB에서 기본 타입은 스칼라의 경우에도 다차원 배열입니다. MATLAB의 배열 대입은 차원 수와 타입을 지정하지 않는 한 배정밀도 부동소수점 수의 2D 배열로 저장됩니다. 이러한 배열의 2D 인스턴스에 대한 연산은 선형대수의 행렬 연산을 본떠 만들어졌습니다. | NumPy에서 기본 타입은 다차원 `array`입니다. NumPy의 배열 대입은 차원 수와 타입을 지정하지 않는 한 보통 시퀀스의 객체를 담는 데 필요한 최소 타입의 [n차원 배열](../reference/arrays.md#arrays)로 저장됩니다. NumPy는 연산을 요소별로 수행하므로, 2D 배열을 `*`로 곱하는 것은 행렬 곱셈이 아니라 요소별 곱셈입니다. (Python 3.5부터 사용할 수 있는 `@` 연산자는 일반적인 행렬 곱셈에 사용할 수 있습니다.) |
 | MATLAB은 인덱스를 1부터 매깁니다. `a(1)`이 첫 번째 요소입니다. [INDEXING 참고 사항 보기](#numpy-for-matlab-users-notes) | NumPy는 Python과 마찬가지로 인덱스를 0부터 매깁니다. `a[0]`이 첫 번째 요소입니다. |
 | MATLAB의 스크립트 언어는 선형대수를 위해 만들어졌으므로 일부 배열 조작 구문은 NumPy보다 더 간결합니다. 반면에 GUI를 추가하고 완전한 애플리케이션을 만들기 위한 API는 다소 나중에 덧붙여진 것에 가깝습니다. | NumPy는 범용 언어인 Python을 기반으로 합니다. NumPy의 장점은 [SciPy](https://www.scipy.org/), [Matplotlib](https://matplotlib.org/), [Pandas](https://pandas.pydata.org/), [OpenCV](https://opencv.org/) 등을 포함한 Python 라이브러리를 사용할 수 있다는 것입니다. 또한 Python은 다른 소프트웨어에 [스크립트 언어로 내장](https://en.wikipedia.org/wiki/List_of_Python_software#Embedded_as_a_scripting_language)되는 경우가 많아, 그곳에서도 NumPy를 사용할 수 있습니다. |
 | MATLAB 배열 슬라이싱은 값에 의한 전달(pass-by-value) 의미론을 사용하며, 필요할 때까지 사본이 만들어지지 않도록 지연 쓰기 시 복사(copy-on-write) 방식을 사용합니다. 슬라이싱 연산은 배열의 일부를 복사합니다. | NumPy 배열 슬라이싱은 인수를 복사하지 않는 참조에 의한 전달(pass-by-reference)을 사용합니다. 슬라이싱 연산은 배열에 대한 뷰입니다. |
 
 ## 대략적인 대응 표현
 
-아래 표는 몇 가지 일반적인 MATLAB 표현식에 대략 대응하는 표현을 보여 줍니다. 이들은 비슷한 표현식이지 동등한 표현식이 아닙니다. 자세한 내용은 [문서](https://numpy.org/doc/2.5/reference/index.html#reference "(numpyref에서)")를 참고하세요.
+아래 표는 몇 가지 일반적인 MATLAB 표현식에 대략 대응하는 표현을 보여 줍니다. 이들은 비슷한 표현식이지 동등한 표현식이 아닙니다. 자세한 내용은 [문서](../reference/index.md#reference)를 참고하세요.
 
 아래 표에서는 Python에서 다음 명령을 실행했다고 가정합니다.
 

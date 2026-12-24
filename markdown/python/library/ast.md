@@ -234,7 +234,7 @@ Deprecated since version 3.8, removed in version 3.14: 이전 버전의 파이�
 
 Deprecated since version 3.13, removed in version 3.15: 이전 버전의 파이썬은 필수 필드가 누락된 AST 노드를 만드는 것을 허용했습니다. 마찬가지로, AST 노드 생성자는 AST 노드의 필드와 일치하지 않더라도 AST 노드의 어트리뷰트로 설정되는 임의의 키워드 인자를 허용했습니다. 이제 이런 경우 [`TypeError`](../builtins/exceptions.md#TypeError "TypeError")가 발생합니다.
 
-Deprecated since version 3.15, will be removed in version 3.20: [위의 문법](#abstract-grammar)에서, 변형이 있는 생성 규칙(“sum”이라고도 합니다)에 해당하는 AST 노드 클래스는 추상 클래스입니다. 이전 버전의 파이썬은 이러한 추상 노드 클래스의 직접적인 인스턴스를 만드는 것을 허용했습니다. 이 동작은 폐지되었으며 파이썬 3.20에서 제거될 것입니다.
+버전 3.15부터 폐지됨, 버전 3.20에서 제거 예정: [위의 문법](#abstract-grammar)에서, 변형이 있는 생성 규칙(“sum”이라고도 합니다)에 해당하는 AST 노드 클래스는 추상 클래스입니다. 이전 버전의 파이썬은 이러한 추상 노드 클래스의 직접적인 인스턴스를 만드는 것을 허용했습니다. 이 동작은 폐지되었으며 파이썬 3.20에서 제거될 것입니다.
 
 참고
 

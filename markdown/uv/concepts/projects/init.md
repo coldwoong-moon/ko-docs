@@ -247,7 +247,7 @@ Hello from example-ext!
 !!! important
 
     maturin이나 scikit-build-core로 프로젝트를 만들면 uv는 일반적인 소스 파일 유형을 포함하도록
-    [`tool.uv.cache-keys`](https://docs.astral.sh/uv/reference/settings/#cache-keys)를 구성합니다. `cache-keys` 밖의 파일을
+    [`tool.uv.cache-keys`](../../reference/settings.md#cache-keys)를 구성합니다. `cache-keys` 밖의 파일을
     변경하거나 `cache-keys`를 사용하지 않는 경우처럼 강제로 다시 빌드하려면 `--reinstall`을 사용하세요.
 
 ## 빌드 시스템 없이 프로젝트 만들기

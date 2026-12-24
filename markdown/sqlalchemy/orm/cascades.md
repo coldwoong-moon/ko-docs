@@ -148,7 +148,7 @@ False
 
 더 보기
 
-[cascade_backrefs behavior deprecated for removal in 2.0](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-5150) - “캐스케이드 backref”의 동작 변경에 관한 배경 설명
+[cascade_backrefs 동작이 사용 중단되어 2.0에서 제거될 예정임](../changelog/migration_14.md#change-5150) - “캐스케이드 backref”의 동작 변경에 관한 배경 설명
 
 ## delete
 

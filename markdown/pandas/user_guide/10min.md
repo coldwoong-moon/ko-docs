@@ -1136,7 +1136,7 @@ DatetimeIndex(['2012-03-13', '2012-03-14', '2012-03-15', '2012-03-16',
 
 ## 범주형
 
-pandas는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 범주형 데이터를 포함할 수 있습니다. 전체 문서는 [범주형 소개](categorical.md#categorical)와 [API 문서](https://pandas.pydata.org/docs/reference/arrays.html#api-arrays-categorical "(pandasref에서)")를 참고하세요.
+pandas는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 범주형 데이터를 포함할 수 있습니다. 전체 문서는 [범주형 소개](categorical.md#categorical)와 [API 문서](../reference/arrays.md#api-arrays-categorical)를 참고하세요.
 
 ```ipython
 In [117]: df = pd.DataFrame(

@@ -634,4 +634,4 @@ $ docker volume prune
 - [tmpfs 마운트](tmpfs.md)에 대해 알아보세요.
 - [이미지 마운트](image-mounts.md)에 대해 알아보세요.
 - [스토리지 드라이버](drivers/index.md)에 대해 알아보세요.
-- [서드파티 볼륨 드라이버 플러그인](https://docs.docker.com/engine/extend/legacy_plugins/)에 대해 알아보세요.
+- [서드파티 볼륨 드라이버 플러그인](../extend/legacy_plugins.md)에 대해 알아보세요.

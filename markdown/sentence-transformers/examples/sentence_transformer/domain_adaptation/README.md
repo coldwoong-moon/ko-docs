@@ -63,7 +63,7 @@ GPL은 세 단계로 동작합니다.
 - **쿼리 생성**: 도메인의 주어진 텍스트에 대해 먼저 T5 모델을 사용해 가능한 쿼리를 생성합니다. 예를 들어 텍스트가 *"Python is a high-level general-purpose programming language"*이면 모델은 *"What is Python"* 같은 쿼리를 생성할 수 있습니다. [doc2query-hub](https://huggingface.co/doc2query)에서 다양한 쿼리 생성기를 찾을 수 있습니다.
 - **네거티브 마이닝**: 다음으로 생성된 쿼리 *"What is Python"*에 대해 말뭉치에서 네거티브 단락, 즉 쿼리와 유사하지만 사용자가 관련 있다고 여기지 않을 단락을 마이닝합니다. 이런 네거티브 단락의 예로는 *"Java is a high-level, class-based, object-oriented programming language."*가 있습니다. 이 마이닝에는 밀집 검색을 사용합니다. 즉, 기존 텍스트 임베딩 모델 중 하나를 사용해 주어진 쿼리와 관련된 단락을 검색합니다.
 - **의사 레이블링**: 네거티브 마이닝 단계에서 실제로 쿼리와 관련 있는 단락(예: *"What is Python"*에 대한 또 다른 정의)을 검색할 수도 있습니다. 이 문제를 극복하기 위해 [Cross-Encoder](../../cross_encoder/applications/README.md)로 모든 (쿼리, 단락) 쌍의 점수를 계산합니다.
-- **학습**: 트리플렛 *(생성된 쿼리, 포지티브 단락, 마이닝한 네거티브 단락)*과 *(쿼리, 포지티브)* 및 *(쿼리, 네거티브)*의 Cross-Encoder 점수가 준비되면 [MarginMSELoss](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#marginmseloss)를 사용해 텍스트 임베딩 모델 학습을 시작할 수 있습니다.
+- **학습**: 트리플렛 *(생성된 쿼리, 포지티브 단락, 마이닝한 네거티브 단락)*과 *(쿼리, 포지티브)* 및 *(쿼리, 네거티브)*의 Cross-Encoder 점수가 준비되면 [MarginMSELoss](../../../docs/package_reference/sentence_transformer/losses.md#marginmseloss)를 사용해 텍스트 임베딩 모델 학습을 시작할 수 있습니다.
 
 **의사 레이블링** 단계는 매우 중요하며, 단락을 단순히 포지티브(1) 또는 네거티브(0)로 취급하던 이전 방법 QGen보다 성능이 높아지는 이유입니다. 다음 그림에서 볼 수 있듯이, 생성된 쿼리(*"what is futures contract"*)에 대해 네거티브 마이닝 단계는 생성된 쿼리와 부분적으로 또는 매우 관련 있는 단락을 검색합니다. MarginMSELoss와 Cross-Encoder를 사용하면 이런 단락을 식별하고, 이 단락들도 주어진 쿼리와 관련이 있음을 텍스트 임베딩 모델에 가르칠 수 있습니다.
 

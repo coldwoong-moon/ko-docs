@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아키텍처 | OpenTelemetry 1.46.2 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="opentelemetry/collector/architecture.html" data-col="opentelemetry">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>OpenTelemetry 1.46.2</span><span class="st ok">완료</span><a href="https://opentelemetry.io/docs/collector/architecture/" rel="noopener">영어 원문</a><a href="../../markdown/opentelemetry/collector/architecture.md">Markdown</a></div>
+<article><div><h1 id="architecture">아키텍처</h1>
+<p>오픈텔레메트리 컬렉터는 텔레메트리를 수신하고 처리하여 관측 가능성 백엔드와 같은 여러 대상으로 내보낼 수 있는 실행 파일이다.</p>
+<p>컬렉터는 텔레메트리 데이터를 수신하고 전송하기 위한 널리 쓰이는 여러 오픈소스 프로토콜을 지원하며, 더 많은 프로토콜을 추가할 수 있는 확장 가능한 아키텍처를 제공한다.</p>
+<p>데이터의 수신, 처리, 내보내기는 <a href="#pipelines">파이프라인</a>을 통해 이루어진다. 컬렉터에 하나 이상의 파이프라인을 구성할 수 있다.</p>
+<p>각 파이프라인은 다음을 포함한다.</p>
+<ul>
+<li>데이터를 수집하는 <a href="#receivers">리시버</a>의 집합.</li>
+<li>리시버에서 데이터를 받아 처리하는 일련의 선택적 <a href="#processors">프로세서</a>.</li>
+<li>프로세서에서 데이터를 받아 컬렉터 외부로 전송하는 <a href="#exporters">익스포터</a>의 집합.</li>
+</ul>
+<p>같은 리시버를 여러 파이프라인에 포함할 수 있고, 여러 파이프라인이 같은 익스포터를 포함할 수도 있다.</p>
+<h2 id="pipelines">파이프라인<a class="anchor" href="#pipelines" aria-label="이 절의 링크">#</a></h2>
+<p>파이프라인은 컬렉터에서 데이터가 따라가는 경로, 즉 수신에서 시작해 처리(또는 수정)를 거쳐 마지막으로 내보내기에 이르는 경로를 정의한다.</p>
+<p>파이프라인은 트레이스, 메트릭, 로그의 세 가지 텔레메트리 데이터 타입에 대해 동작할 수 있다. 데이터 타입은 구성으로 정의되는 파이프라인의 속성이다. 파이프라인에 사용되는 리시버, 프로세서, 익스포터는 해당 데이터 타입을 지원해야 하며, 그렇지 않으면 구성을 로드할 때 <code>pipeline.ErrSignalNotSupported</code> 예외가 보고된다.</p>
+<p>다음 다이어그램은 일반적인 파이프라인을 나타낸다.</p>
+<div class="language-text highlight"><pre><span></span><code>---
+title: Pipeline
+---
+flowchart LR
+  R1(Receiver 1) --&gt; P1[Processor 1]
+  R2(Receiver 2) --&gt; P1
+  RM(...) ~~~ P1
+  RN(Receiver N) --&gt; P1
+  P1 --&gt; P2[Processor 2]
+  P2 --&gt; PM[...]
+  PM --&gt; PN[Processor N]
+  PN --&gt; FO((fan-out))
+  FO --&gt; E1[[Exporter 1]]
+  FO --&gt; E2[[Exporter 2]]
+  FO ~~~ EM[[...]]
+  FO --&gt; EN[[Exporter N]]
+</code></pre></div>
+<p>파이프라인에는 하나 이상의 리시버가 있을 수 있다. 모든 리시버의 데이터는 첫 번째 프로세서로 푸시되고, 첫 번째 프로세서는 데이터를 처리한 다음 다음 프로세서로 푸시한다. 프로세서가 샘플링이나 필터링을 하는 경우에는 데이터를 버릴 수도 있다. 이 과정은 파이프라인의 마지막 프로세서가 익스포터로 데이터를 푸시할 때까지 계속된다. 각 익스포터는 각 데이터 요소의 사본을 받는다. 마지막 프로세서는 <code>fanoutconsumer</code>를 사용해 데이터를 여러 익스포터로 보낸다.</p>
+<p>파이프라인은 구성에 있는 파이프라인 정의에 따라 컬렉터가 시작되는 동안 만들어진다.</p>
+<p>파이프라인 구성은 일반적으로 다음과 같다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">service</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">pipelines</span><span class="p">:</span><span class="w"> </span><span class="c1"># section that can contain multiple subsections, one per pipeline</span>
+<span class="w">    </span><span class="nt">traces</span><span class="p">:</span><span class="w"> </span><span class="c1"># type of the pipeline</span>
+<span class="w">      </span><span class="nt">receivers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">otlp</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">zipkin</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">processors</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">memory_limiter</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">exporters</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">otlp</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">zipkin</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<p>앞의 예시는 두 개의 리시버, 하나의 프로세서, 두 개의 익스포터로 이루어진 트레이스 타입 텔레메트리 데이터용 파이프라인을 정의한다.</p>
+<h3 id="receivers">리시버<a class="anchor" href="#receivers" aria-label="이 절의 링크">#</a></h3>
+<p>리시버는 일반적으로 네트워크 포트에서 수신 대기하며 텔레메트리 데이터를 받는다. 스크레이퍼처럼 능동적으로 데이터를 가져올 수도 있다. 보통 하나의 리시버는 수신한 데이터를 하나의 파이프라인으로 보내도록 구성한다. 그러나 같은 리시버가 같은 수신 데이터를 여러 파이프라인으로 보내도록 구성할 수도 있다. 이렇게 하려면 여러 파이프라인의 <code>receivers</code> 키에 같은 리시버를 나열한다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">receivers</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">otlp</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">protocols</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">grpc</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">localhost:4317</span>
+
+<span class="nt">service</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">pipelines</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">traces</span><span class="p">:</span><span class="w"> </span><span class="c1"># a pipeline of “traces” type</span>
+<span class="w">      </span><span class="nt">receivers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">otlp</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">processors</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">memory_limiter</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">exporters</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">otlp</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">traces/2</span><span class="p">:</span><span class="w"> </span><span class="c1"># another pipeline of “traces” type</span>
+<span class="w">      </span><span class="nt">receivers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">otlp</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">processors</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">transform</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">exporters</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">otlp</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<p>위 예시에서 <code>otlp</code> 리시버는 같은 데이터를 파이프라인 <code>traces</code>와 파이프라인 <code>traces/2</code>로 보낸다.</p>
+<blockquote>
+<p>구성에서는 <code>type[/name]</code> 형식의 복합 키 이름을 사용한다.</p>
+</blockquote>
+<p>컬렉터가 이 구성을 로드하면 결과는 다음 다이어그램과 같다(간결함을 위해 프로세서와 익스포터의 일부는 생략했다).</p>
+<p class="mmd wide"><img src="../../assets/mermaid/09b6e25d0c54.svg" alt="다이어그램" loading="lazy"></p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>같은 리시버가 둘 이상의 파이프라인에서 참조되면, 컬렉터는 런타임에 팬아웃 소비자로 데이터를 보내는 리시버 인스턴스를 하나만 만든다. 팬아웃 소비자는 다시 각 파이프라인의 첫 번째 프로세서로 데이터를 보낸다. 리시버에서 팬아웃 소비자를 거쳐 프로세서로 이어지는 데이터 전파는 동기 함수 호출로 이루어진다. 즉, 한 프로세서가 호출을 차단하면 이 리시버에 연결된 다른 파이프라인도 같은 데이터를 수신하지 못하게 차단되고, 리시버 자체도 새로 수신한 데이터의 처리와 전달을 멈춘다.</p>
+</div>
+<h3 id="exporters">익스포터<a class="anchor" href="#exporters" aria-label="이 절의 링크">#</a></h3>
+<p>익스포터는 일반적으로 받은 데이터를 네트워크상의 목적지로 전달하지만, 다른 곳으로 데이터를 보낼 수도 있다. 예를 들어 <code>debug</code> 익스포터는 텔레메트리 데이터를 로깅 목적지에 쓴다.</p>
+<p>구성에서는 같은 파이프라인 안에서도 같은 타입의 익스포터를 여러 개 사용할 수 있다. 예를 들어 각각 다른 OTLP 엔드포인트로 데이터를 보내는 두 개의 <code>otlp</code> 익스포터를 정의할 수 있다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">exporters</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">otlp/1</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">example.com:4317</span>
+<span class="w">  </span><span class="nt">otlp/2</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">localhost:14317</span>
+</code></pre></div>
+<p>익스포터는 보통 하나의 파이프라인에서 데이터를 받는다. 그러나 여러 파이프라인이 같은 익스포터로 데이터를 보내도록 구성할 수 있다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">exporters</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">otlp</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">protocols</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">grpc</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">localhost:14250</span>
+
+<span class="nt">service</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">pipelines</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">traces</span><span class="p">:</span><span class="w"> </span><span class="c1"># a pipeline of “traces” type</span>
+<span class="w">      </span><span class="nt">receivers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">zipkin</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">processors</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">memory_limiter</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">exporters</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">otlp</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">traces/2</span><span class="p">:</span><span class="w"> </span><span class="c1"># another pipeline of “traces” type</span>
+<span class="w">      </span><span class="nt">receivers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">otlp</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">processors</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">transform</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">exporters</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">otlp</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<p>위 예시에서 <code>otlp</code> 익스포터는 파이프라인 <code>traces</code>와 파이프라인 <code>traces/2</code>에서 데이터를 받는다. 컬렉터가 이 구성을 로드하면 결과는 다음 다이어그램과 같다(간결함을 위해 프로세서와 리시버의 일부는 생략했다).</p>
+<p class="mmd wide"><img src="../../assets/mermaid/9c1ff04845f4.svg" alt="다이어그램" loading="lazy"></p>
+<h3 id="processors">프로세서<a class="anchor" href="#processors" aria-label="이 절의 링크">#</a></h3>
+<p>파이프라인에는 순차적으로 연결된 프로세서가 포함될 수 있다. 첫 번째 프로세서는 파이프라인에 구성된 하나 이상의 리시버에서 데이터를 받고, 마지막 프로세서는 파이프라인에 구성된 하나 이상의 익스포터로 데이터를 보낸다. 첫 번째와 마지막 사이의 모든 프로세서는 바로 앞의 프로세서 하나에서만 데이터를 받고 바로 뒤의 프로세서 하나로만 데이터를 보낸다.</p>
+<p>프로세서는 스팬에 속성을 추가하거나 제거하는 것처럼 데이터를 전달하기 전에 변환할 수 있다. 데이터를 전달하지 않기로 결정하여 버릴 수도 있다(예: <code>probabilisticsampler</code> 프로세서). 또는 새로운 데이터를 생성할 수도 있다.</p>
+<p>같은 프로세서 이름을 여러 파이프라인의 <code>processors</code> 키에서 참조할 수 있다. 이 경우 각 프로세서에 같은 구성이 사용되지만, 각 파이프라인은 항상 자체 프로세서 인스턴스를 갖는다. 이러한 프로세서는 각각 자체 상태를 가지며, 프로세서는 파이프라인 간에 절대 공유되지 않는다. 예를 들어 <code>transform</code> 프로세서가 여러 파이프라인에서 사용되면 각 파이프라인에 자체 transform 프로세서가 있지만, 구성에서 같은 키를 참조한다면 각 transform 프로세서는 정확히 같은 방식으로 구성된다. 다음 구성을 참고한다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">processors</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">transform</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">error_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ignore</span>
+<span class="w">    </span><span class="nt">trace_statements</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">set(resource.attributes["namespace"],</span>
+<span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">resource.attributes["k8s.namespace.name"])</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">delete_key(resource.attributes, "k8s.namespace.name")</span>
+
+<span class="nt">service</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">pipelines</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">traces</span><span class="p">:</span><span class="w"> </span><span class="c1"># a pipeline of “traces” type</span>
+<span class="w">      </span><span class="nt">receivers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">zipkin</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">processors</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">transform</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">exporters</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">otlp</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">traces/2</span><span class="p">:</span><span class="w"> </span><span class="c1"># another pipeline of “traces” type</span>
+<span class="w">      </span><span class="nt">receivers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">otlp</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">processors</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">transform</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">exporters</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">otlp</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<p>컬렉터가 이 구성을 로드하면 결과는 다음 다이어그램과 같다.</p>
+<div class="language-text highlight"><pre><span></span><code>---
+title: Pipeline "traces"
+---
+flowchart LR
+  R1("`zipkin Receiver`") --&gt; P1["`#quot;transform#quot; Processor`"]
+  P1 --&gt; E1[["`#quot;otlp#quot; Exporter`"]]
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>---
+title: Pipeline "traces/2"
+---
+flowchart LR
+  R1("`otlp Receiver`") --&gt; P1["`#quot;transform#quot; Processor`"]
+  P1 --&gt; E1[["`#quot;otlp#quot; Exporter`"]]
+</code></pre></div>
+<p>각 <code>transform</code> 프로세서는 <code>10000</code>의 <code>send_batch_size</code>로 동일하게 구성되어 있지만 독립적인 인스턴스라는 점에 유의한다.</p>
+<blockquote>
+<p>단일 파이프라인의 <code>processors</code> 키에서 같은 프로세서 이름을 여러 번 참조해서는 안 된다.</p>
+</blockquote>
+<h2 id="running-as-an-agent">에이전트로 실행하기<a class="anchor" href="#running-as-an-agent" aria-label="이 절의 링크">#</a></h2>
+<p>일반적인 VM/컨테이너에서는 사용자 애플리케이션이 오픈텔레메트리 라이브러리와 함께 일부 프로세스/파드에서 실행된다. 이전에는 라이브러리가 트레이스, 메트릭, 로그의 기록, 수집, 샘플링, 집계를 모두 수행한 다음, 라이브러리 익스포터를 통해 데이터를 다른 영구 스토리지 백엔드로 내보내거나 로컬 zpages에 표시했다. 이 패턴에는 여러 단점이 있으며, 예를 들면 다음과 같다.</p>
+<ol>
+<li>각 오픈텔레메트리 라이브러리마다 익스포터와 zpages를 해당 언어로 다시 구현해야 한다.</li>
+<li>일부 프로그래밍 언어(예: Ruby 또는 PHP)에서는 프로세스 내에서 통계 집계를 수행하기 어렵다.</li>
+<li>오픈텔레메트리 스팬, 통계 또는 메트릭을 내보내려면 애플리케이션 사용자가 라이브러리 익스포터를 수동으로 추가하고 바이너리를 다시 배포해야 한다. 이는 인시던트가 발생하여 사용자가 오픈텔레메트리로 문제를 즉시 조사하고자 할 때 특히 어렵다.</li>
+<li>애플리케이션 사용자가 익스포터를 구성하고 초기화하는 책임을 져야 한다. 이러한 작업은 오류가 발생하기 쉬우며(예: 잘못된 자격 증명이나 모니터링 대상 리소스 설정), 사용자는 오픈텔레메트리로 자신의 코드를 “오염”시키는 것을 꺼릴 수 있다.</li>
+</ol>
+<p>위 문제를 해결하기 위해 오픈텔레메트리 컬렉터를 에이전트로 실행할 수 있다. 에이전트는 VM/컨테이너에서 데몬으로 실행되며 라이브러리와 독립적으로 배포할 수 있다. 에이전트가 배포되어 실행되면 라이브러리에서 트레이스, 메트릭, 로그를 가져와 다른 백엔드로 내보낼 수 있어야 한다. 또한 에이전트가 라이브러리로 구성(예: 샘플링 확률)을 푸시하는 기능을 제공할 수도 있다. 프로세스 내에서 통계 집계를 할 수 없는 언어의 경우, 원시 측정값을 전송하고 에이전트가 집계를 수행하도록 할 수 있다.</p>
+<p class="mmd wide"><img src="../../assets/mermaid/a7c89a1e39c7.svg" alt="다이어그램" loading="lazy"></p>
+<blockquote>
+<p>다른 라이브러리의 개발자와 유지 관리자를 위한 안내: 특정 리시버를 추가하면 Zipkin, Prometheus 등 다른 트레이싱/모니터링 라이브러리의 트레이스, 메트릭, 로그를 받아들이도록 에이전트를 구성할 수 있다. 자세한 내용은 <a href="#receivers">리시버</a>를 참고한다.</p>
+</blockquote>
+<h2 id="running-as-a-gateway">게이트웨이로 실행하기<a class="anchor" href="#running-as-a-gateway" aria-label="이 절의 링크">#</a></h2>
+<p>오픈텔레메트리 컬렉터는 게이트웨이 인스턴스로 실행되어, 하나 이상의 에이전트나 라이브러리가 내보낸 스팬과 메트릭, 또는 지원되는 프로토콜 중 하나로 데이터를 방출하는 태스크/에이전트의 스팬과 메트릭을 수신할 수 있다. 컬렉터는 구성된 익스포터로 데이터를 보내도록 구성된다. 다음 그림은 배포 아키텍처를 요약한 것이다.</p>
+<p class="mmd wide"><img src="../../assets/mermaid/b48151077b69.svg" alt="다이어그램" loading="lazy"></p>
+<p>오픈텔레메트리 컬렉터는 리시버가 지원하는 형식 중 하나로 다른 에이전트나 클라이언트에서 데이터를 수신하는 등 다른 구성으로도 배포할 수 있다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://opentelemetry.io/docs/collector/architecture/" rel="noopener">https://opentelemetry.io/docs/collector/architecture/</a><br>라이선스: CC BY 4.0 (<a href="../../opentelemetry/LICENSE.txt">전문</a>, <a href="../../opentelemetry/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#pipelines">파이프라인</a><a class="h3" href="#receivers">리시버</a><a class="h3" href="#exporters">익스포터</a><a class="h3" href="#processors">프로세서</a><a class="h2" href="#running-as-an-agent">에이전트로 실행하기</a><a class="h2" href="#running-as-a-gateway">게이트웨이로 실행하기</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

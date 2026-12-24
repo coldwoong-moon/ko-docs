@@ -67,7 +67,7 @@ $ docker build --label "com.example.version=1.0" -t myapp .
 $ docker inspect --format='{{json .Config.Labels}}' myapp
 ```
 
-[`docker image ls --filter`](https://docs.docker.com/reference/cli/docker/image/ls/#filter)로 레이블별로 이미지를 필터링합니다.
+[`docker image ls --filter`](../../reference/cli/docker/image/ls.md#filter)로 레이블별로 이미지를 필터링합니다.
 
 ```console
 $ docker image ls --filter "label=com.example.version"
@@ -75,7 +75,7 @@ $ docker image ls --filter "label=com.example.version"
 
 ### 컨테이너
 
-[`docker run --label`](https://docs.docker.com/reference/cli/docker/container/run/#label)로 컨테이너를 시작할 때 레이블을 재정의하거나 추가합니다.
+[`docker run --label`](../../reference/cli/docker/container/run.md#label)로 컨테이너를 시작할 때 레이블을 재정의하거나 추가합니다.
 
 ```console
 $ docker run --label "com.example.env=prod" myapp
@@ -87,7 +87,7 @@ $ docker run --label "com.example.env=prod" myapp
 $ docker inspect --format='{{json .Config.Labels}}' mycontainer
 ```
 
-[`docker container ls --filter`](https://docs.docker.com/reference/cli/docker/container/ls/#filter)로 레이블별로 컨테이너를 필터링합니다.
+[`docker container ls --filter`](../../reference/cli/docker/container/ls.md#filter)로 레이블별로 컨테이너를 필터링합니다.
 
 ```console
 $ docker container ls --filter "label=com.example.env=prod"
@@ -95,7 +95,7 @@ $ docker container ls --filter "label=com.example.env=prod"
 
 ### 로컬 Docker 데몬
 
-`dockerd`를 시작할 때 `--label` 플래그를 전달하거나 [데몬 구성 파일](https://docs.docker.com/reference/cli/dockerd/#daemon-configuration-file)에 `"labels"`를 설정해 Docker 데몬에 레이블을 추가합니다.
+`dockerd`를 시작할 때 `--label` 플래그를 전달하거나 [데몬 구성 파일](../../reference/cli/dockerd.md#daemon-configuration-file)에 `"labels"`를 설정해 Docker 데몬에 레이블을 추가합니다.
 
 ```json
 {
@@ -107,7 +107,7 @@ $ docker container ls --filter "label=com.example.env=prod"
 
 ### 볼륨
 
-[볼륨을 만들 때](https://docs.docker.com/reference/cli/docker/volume/create/) 레이블을 추가합니다.
+[볼륨을 만들 때](../../reference/cli/docker/volume/create.md) 레이블을 추가합니다.
 
 ```console
 $ docker volume create --label "com.example.purpose=database" myvolume
@@ -119,7 +119,7 @@ $ docker volume create --label "com.example.purpose=database" myvolume
 $ docker volume inspect myvolume --format='{{json .Labels}}'
 ```
 
-[`docker volume ls --filter`](https://docs.docker.com/reference/cli/docker/volume/ls/#filter)로 레이블별로 볼륨을 필터링합니다.
+[`docker volume ls --filter`](../../reference/cli/docker/volume/ls.md#filter)로 레이블별로 볼륨을 필터링합니다.
 
 ```console
 $ docker volume ls --filter "label=com.example.purpose"
@@ -127,7 +127,7 @@ $ docker volume ls --filter "label=com.example.purpose"
 
 ### 네트워크
 
-[네트워크를 만들 때](https://docs.docker.com/reference/cli/docker/network/create/) 레이블을 추가합니다.
+[네트워크를 만들 때](../../reference/cli/docker/network/create.md) 레이블을 추가합니다.
 
 ```console
 $ docker network create --label "com.example.purpose=frontend" mynetwork
@@ -139,7 +139,7 @@ $ docker network create --label "com.example.purpose=frontend" mynetwork
 $ docker network inspect mynetwork --format='{{json .Labels}}'
 ```
 
-[`docker network ls --filter`](https://docs.docker.com/reference/cli/docker/network/ls/#filter)로 레이블별로 네트워크를 필터링합니다.
+[`docker network ls --filter`](../../reference/cli/docker/network/ls.md#filter)로 레이블별로 네트워크를 필터링합니다.
 
 ```console
 $ docker network ls --filter "label=com.example.purpose"
@@ -147,11 +147,11 @@ $ docker network ls --filter "label=com.example.purpose"
 
 ### Swarm 노드
 
-- [Swarm 노드의 레이블 추가하거나 업데이트하기](https://docs.docker.com/reference/cli/docker/node/update/#label-add)
-- [레이블별로 Swarm 노드 필터링하기](https://docs.docker.com/reference/cli/docker/node/ls/#filter)
+- [Swarm 노드의 레이블 추가하거나 업데이트하기](../../reference/cli/docker/node/update.md#label-add)
+- [레이블별로 Swarm 노드 필터링하기](../../reference/cli/docker/node/ls.md#filter)
 
 ### Swarm 서비스
 
-- [Swarm 서비스를 만들 때 레이블 추가하기](https://docs.docker.com/reference/cli/docker/service/create/#label)
-- [Swarm 서비스의 레이블 업데이트하기](https://docs.docker.com/reference/cli/docker/service/update/)
-- [레이블별로 Swarm 서비스 필터링하기](https://docs.docker.com/reference/cli/docker/service/ls/#filter)
+- [Swarm 서비스를 만들 때 레이블 추가하기](../../reference/cli/docker/service/create.md#label)
+- [Swarm 서비스의 레이블 업데이트하기](../../reference/cli/docker/service/update.md)
+- [레이블별로 Swarm 서비스 필터링하기](../../reference/cli/docker/service/ls.md#filter)

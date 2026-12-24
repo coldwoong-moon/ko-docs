@@ -137,7 +137,7 @@ In [29]: ser = pd.Series([1, 2, None], dtype="uint8[pyarrow]")
 
 In [30]: pa.array(ser)
 Out[30]: 
-<pyarrow.lib.UInt8Array object at 0x7fd868fe1cc0>
+<pyarrow.lib.UInt8Array object at 0x7fee3380ebc0>
 [
   1,
   2,
@@ -148,7 +148,7 @@ In [31]: idx = pd.Index(ser)
 
 In [32]: pa.array(idx)
 Out[32]: 
-<pyarrow.lib.UInt8Array object at 0x7fd868fe23e0>
+<pyarrow.lib.UInt8Array object at 0x7fee3380ca60>
 [
   1,
   2,
@@ -178,7 +178,7 @@ dtype: object
 
 ## 연산
 
-PyArrow 자료 구조 통합은 pandas의 [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)") [인터페이스](https://pandas.pydata.org/docs/development/extending.html#extending-extension-types "(pandasref에서)")를 통해 구현됩니다. 따라서 이 인터페이스가 pandas API 안에 통합된 곳에서 기능이 지원됩니다. 또한 이 기능은 사용할 수 있는 경우 PyArrow [계산 함수](https://arrow.apache.org/docs/python/api/compute.html)로 가속됩니다. 여기에는 다음이 포함됩니다.
+PyArrow 자료 구조 통합은 pandas의 [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)") [인터페이스](../development/extending.md#extending-extension-types)를 통해 구현됩니다. 따라서 이 인터페이스가 pandas API 안에 통합된 곳에서 기능이 지원됩니다. 또한 이 기능은 사용할 수 있는 경우 PyArrow [계산 함수](https://arrow.apache.org/docs/python/api/compute.html)로 가속됩니다. 여기에는 다음이 포함됩니다.
 
 - 숫자 집계
 - 숫자 산술

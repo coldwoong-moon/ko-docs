@@ -2333,7 +2333,7 @@ In [311]: cal = get_calendar("ExampleCalendar")
 In [312]: cal.rules
 Out[312]: 
 [Holiday: Memorial Day (month=5, day=31, offset=<DateOffset: weekday=MO(-1)>),
- Holiday: July 4th (month=7, day=4, observance=<function nearest_workday at 0x7fd85d683600>),
+ Holiday: July 4th (month=7, day=4, observance=<function nearest_workday at 0x7fee82cab060>),
  Holiday: Columbus Day (month=10, day=1, offset=<DateOffset: weekday=MO(+2)>)]
 
 In [313]: new_cal = HolidayCalendarFactory("NewExampleCalendar", cal, USLaborDay)
@@ -2342,7 +2342,7 @@ In [314]: new_cal.rules
 Out[314]: 
 [Holiday: Labor Day (month=9, day=1, offset=<DateOffset: weekday=MO(+1)>),
  Holiday: Memorial Day (month=5, day=31, offset=<DateOffset: weekday=MO(-1)>),
- Holiday: July 4th (month=7, day=4, observance=<function nearest_workday at 0x7fd85d683600>),
+ Holiday: July 4th (month=7, day=4, observance=<function nearest_workday at 0x7fee82cab060>),
  Holiday: Columbus Day (month=10, day=1, offset=<DateOffset: weekday=MO(+2)>)]
 ```
 
@@ -2468,7 +2468,7 @@ Freq: 5min, dtype: int64
 
 `resample` 함수는 매우 유연하며, 빈도 변환과 리샘플링 연산을 제어하는 여러 매개변수를 지정할 수 있습니다.
 
-`sum`, `mean`, `std`, `sem`, `max`, `min`, `median`, `first`, `last`, `ohlc`를 포함해 [GroupBy](https://pandas.pydata.org/docs/reference/groupby.html#api-groupby "(pandasref에서)")를 통해 사용할 수 있는 모든 내장 메서드를 반환된 객체의 메서드로 사용할 수 있습니다.
+`sum`, `mean`, `std`, `sem`, `max`, `min`, `median`, `first`, `last`, `ohlc`를 포함해 [GroupBy](../reference/groupby.md#api-groupby)를 통해 사용할 수 있는 모든 내장 메서드를 반환된 객체의 메서드로 사용할 수 있습니다.
 
 ```ipython
 In [329]: ts.resample("5Min").mean()
@@ -3772,7 +3772,7 @@ In [507]: pd.Timestamp(
    .....:     fold=0,
    .....: )
    .....: 
-Out[507]: Timestamp('2019-10-27 01:30:00+0100', tz='dateutil/Europe/London')
+Out[507]: Timestamp('2019-10-27 01:30:00+0100', tz='dateutil//usr/share/zoneinfo/Europe/London')
 
 In [508]: pd.Timestamp(
    .....:     year=2019,
@@ -3784,7 +3784,7 @@ In [508]: pd.Timestamp(
    .....:     fold=1,
    .....: )
    .....: 
-Out[508]: Timestamp('2019-10-27 01:30:00+0000', tz='dateutil/Europe/London')
+Out[508]: Timestamp('2019-10-27 01:30:00+0000', tz='dateutil//usr/share/zoneinfo/Europe/London')
 ```
 
 ### 현지화할 때의 모호한 시간

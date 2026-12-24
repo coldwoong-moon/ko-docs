@@ -21,4 +21,4 @@ Docker 드라이버를 사용하는 빌더에서는 사용할 BuildKit 버전을
 
 ## 더 읽을거리
 
-Docker 드라이버에 대한 자세한 내용은 [buildx 레퍼런스](https://docs.docker.com/reference/cli/docker/buildx/create/#driver)를 참고하세요.
+Docker 드라이버에 대한 자세한 내용은 [buildx 레퍼런스](../../../reference/cli/docker/buildx/create.md#driver)를 참고하세요.

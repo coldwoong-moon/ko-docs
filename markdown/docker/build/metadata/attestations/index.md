@@ -49,7 +49,7 @@ ERROR: failed to build: Attestation is not supported for the docker driver.
 Switch to a different driver, or turn on the containerd image store, and try again.
 ```
 
-`docker` 드라이버로 증명을 빌드하려면 containerd 이미지 저장소를 켭니다. [Docker Desktop의 containerd 이미지 저장소](https://docs.docker.com/desktop/features/containerd/)나 [Docker Engine의 containerd 이미지 저장소](../../../engine/storage/containerd.md)를 참고하세요.
+`docker` 드라이버로 증명을 빌드하려면 containerd 이미지 저장소를 켭니다. [Docker Desktop의 containerd 이미지 저장소](../../../desktop/features/containerd.md)나 [Docker Engine의 containerd 이미지 저장소](../../../engine/storage/containerd.md)를 참고하세요.
 
 | 드라이버                  | 증명 지원                           |
 | :------------------------ | :---------------------------------- |

@@ -75,7 +75,7 @@ lockfile을 다운그레이드하려면 기능을 비활성화하고 `uv sync --
 
 ### `add-bounds` {#add-bounds}
 
-[`add-bounds`](https://docs.astral.sh/uv/reference/settings/#add-bounds) 설정은 `uv add`가 추가하는 기본 버전 경계를 제어합니다. 기본 하한 대신 의존성을 메이저 또는 마이너 버전 범위로 제한하거나 정확한 버전으로 고정할 수 있습니다.
+[`add-bounds`](../reference/settings.md#add-bounds) 설정은 `uv add`가 추가하는 기본 버전 경계를 제어합니다. 기본 하한 대신 의존성을 메이저 또는 마이너 버전 범위로 제한하거나 정확한 버전으로 고정할 수 있습니다.
 
 ### `adjust-ulimit` {#adjust-ulimit}
 
@@ -95,7 +95,7 @@ Unix에서 uv는 시작할 때 프로세스의 열린 파일 수 소프트 제�
 
 ### `azure-endpoint` {#azure-endpoint}
 
-uv는 Azure 자격 증명을 사용하여 Azure Blob Storage 엔드포인트에 대한 요청을 인증할 수 있습니다. 엔드포인트를 식별하려면 [`UV_AZURE_ENDPOINT_URL`](https://docs.astral.sh/uv/reference/environment/#uv_azure_endpoint_url)을 설정하세요. 인증에는 Azure CLI 자격 증명과 워크로드 ID를 포함한 기본 Azure 자격 증명 체인이 사용됩니다.
+uv는 Azure 자격 증명을 사용하여 Azure Blob Storage 엔드포인트에 대한 요청을 인증할 수 있습니다. 엔드포인트를 식별하려면 [`UV_AZURE_ENDPOINT_URL`](../reference/environment.md#uv_azure_endpoint_url)을 설정하세요. 인증에는 Azure CLI 자격 증명과 워크로드 ID를 포함한 기본 Azure 자격 증명 체인이 사용됩니다.
 
 ### `batch-export` {#batch-export}
 
@@ -147,13 +147,13 @@ frozen 프로젝트 명령이 워크스페이스의 `pyproject.toml` 파일 없�
 
 ### `gcs-endpoint` {#gcs-endpoint}
 
-uv는 Google Cloud 자격 증명을 사용하여 Google Cloud Storage 엔드포인트에 대한 요청을 인증할 수 있습니다. 엔드포인트를 식별하려면 [`UV_GCS_ENDPOINT_URL`](https://docs.astral.sh/uv/reference/environment/#uv_gcs_endpoint_url)을 설정하세요. 인증에는 `GOOGLE_APPLICATION_CREDENTIALS`나 애플리케이션 기본 자격 증명(Application Default Credentials)이 사용됩니다.
+uv는 Google Cloud 자격 증명을 사용하여 Google Cloud Storage 엔드포인트에 대한 요청을 인증할 수 있습니다. 엔드포인트를 식별하려면 [`UV_GCS_ENDPOINT_URL`](../reference/environment.md#uv_gcs_endpoint_url)을 설정하세요. 인증에는 `GOOGLE_APPLICATION_CREDENTIALS`나 애플리케이션 기본 자격 증명(Application Default Credentials)이 사용됩니다.
 
 ### `http2-keep-alive` {#http2-keep-alive}
 
 활성 요청이 있는 HTTP/2 연결에서 uv는 15초 동안 들어오는 데이터가 없으면 `PING`을 보냅니다. 상대가 확인 응답 기한을 넘기면 uv는 연결을 닫으며, 그 연결을 공유하는 모든 요청이 중단됩니다. 일부 서버는 클라이언트가 ping을 보낼 수 있는 빈도를 제한합니다.
 
-확인 응답 타임아웃은 읽기 타임아웃의 3분의 1이며, 최소 10초, 최대 20초입니다. 기본값이 30초인 [`UV_HTTP_TIMEOUT`](https://docs.astral.sh/uv/reference/environment/#uv_http_timeout)에서는 상대가 10초 안에 응답해야 합니다. 업로드에는 [업로드 타임아웃](https://docs.astral.sh/uv/reference/environment/#uv_upload_http_timeout)이 사용됩니다. 상대가 ping에 확인 응답을 하더라도 요청은 데이터를 기다리다가 여전히 타임아웃될 수 있습니다.
+확인 응답 타임아웃은 읽기 타임아웃의 3분의 1이며, 최소 10초, 최대 20초입니다. 기본값이 30초인 [`UV_HTTP_TIMEOUT`](../reference/environment.md#uv_http_timeout)에서는 상대가 10초 안에 응답해야 합니다. 업로드에는 [업로드 타임아웃](../reference/environment.md#uv_upload_http_timeout)이 사용됩니다. 상대가 ping에 확인 응답을 하더라도 요청은 데이터를 기다리다가 여전히 타임아웃될 수 있습니다.
 
 ### `index-by-name` {#index-by-name}
 
@@ -257,7 +257,7 @@ uv가 lockfile에서 불필요한 런타임 제약 조건과 사용되지 않은
 
 ### `s3-endpoint` {#s3-endpoint}
 
-uv는 AWS Signature Version 4를 사용하여 S3 호환 스토리지 엔드포인트에 대한 요청을 인증할 수 있습니다. 엔드포인트를 식별하려면 [`UV_S3_ENDPOINT_URL`](https://docs.astral.sh/uv/reference/environment/#uv_s3_endpoint_url)을 설정하세요. 자격 증명은 구성된 AWS 자격 증명 소스에서 가져옵니다.
+uv는 AWS Signature Version 4를 사용하여 S3 호환 스토리지 엔드포인트에 대한 요청을 인증할 수 있습니다. 엔드포인트를 식별하려면 [`UV_S3_ENDPOINT_URL`](../reference/environment.md#uv_s3_endpoint_url)을 설정하세요. 자격 증명은 구성된 AWS 자격 증명 소스에서 가져옵니다.
 
 ### `sbom-export` {#sbom-export}
 

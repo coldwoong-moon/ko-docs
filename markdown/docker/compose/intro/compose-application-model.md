@@ -70,7 +70,7 @@ $ docker compose logs
 $ docker compose ps
 ```
 
-모든 Compose CLI 명령의 전체 목록은 [레퍼런스 문서](https://docs.docker.com/reference/cli/docker/compose/)를 참고하세요.
+모든 Compose CLI 명령의 전체 목록은 [레퍼런스 문서](../../reference/cli/docker/compose/index.md)를 참고하세요.
 
 ## 설명을 위한 예
 

@@ -59,7 +59,7 @@
 
 ## *nan*과 *inf*가 표시되는 방식 변경하기
 
-기본적으로 [`numpy.nan`](https://numpy.org/doc/2.5/reference/constants.html#numpy.nan "(numpyref에서)")은 *nan*으로, [`numpy.inf`](https://numpy.org/doc/2.5/reference/constants.html#numpy.inf "(numpyref에서)")는 *inf*로 표시됩니다. `nanstr`과 `infstr` 옵션을 사용해 이러한 표현을 재정의할 수 있습니다.
+기본적으로 [`numpy.nan`](../reference/constants.md#numpy.nan "numpy.nan")은 *nan*으로, [`numpy.inf`](../reference/constants.md#numpy.inf "numpy.inf")는 *inf*로 표시됩니다. `nanstr`과 `infstr` 옵션을 사용해 이러한 표현을 재정의할 수 있습니다.
 
 ```python
 >>> arr = np.array([np.inf, np.nan, 0])

@@ -4,7 +4,7 @@
 
 기본적으로 컨테이너에는 자원 제약이 없으며 호스트의 커널 스케줄러가 허용하는 만큼 특정 자원을 사용할 수 있습니다. Docker는 `docker run` 명령의 런타임 구성 플래그를 설정해 컨테이너가 사용할 수 있는 메모리나 CPU의 양을 제어하는 방법을 제공합니다. 이 절에서는 이런 제한을 언제 설정해야 하는지와 설정할 때 생길 수 있는 영향을 자세히 설명합니다.
 
-이 기능 가운데 상당수는 커널이 Linux 기능을 지원해야 합니다. 지원 여부를 확인하려면 [`docker info`](https://docs.docker.com/reference/cli/docker/system/info/) 명령을 사용할 수 있습니다. 커널에서 기능이 비활성화되어 있으면 출력 끝에 다음과 같은 경고가 표시될 수 있습니다.
+이 기능 가운데 상당수는 커널이 Linux 기능을 지원해야 합니다. 지원 여부를 확인하려면 [`docker info`](../../reference/cli/docker/system/info.md) 명령을 사용할 수 있습니다. 커널에서 기능이 비활성화되어 있으면 출력 끝에 다음과 같은 경고가 표시될 수 있습니다.
 
 ```console
 WARNING: No swap limit support

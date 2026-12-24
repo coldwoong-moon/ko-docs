@@ -2,7 +2,7 @@
 
 # 손실 개요
 
-모든 다중 벡터 손실은 양쪽을 토큰 수준 임베딩으로 임베딩하고 손실 안에서 후기 상호작용으로 점수를 계산합니다. 점수 계산 방식은 교체할 수 있습니다. 순위 손실과 KD 손실은 기본값이 ColBERT 방식 MaxSim([`colbert_scores()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/scoring.html#sentence_transformers.multi_vector_encoder.scoring.colbert_scores))인 `similarity_fct=` 키워드 인수를 받으며, [`XTRScores`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/scoring.html#sentence_transformers.multi_vector_encoder.scoring.XTRScores)(KD 손실에는 [`XTRKDScores`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/scoring.html#sentence_transformers.multi_vector_encoder.scoring.XTRKDScores))를 전달해 XTR 방식의 전역 top-k 점수 계산으로 전환할 수 있습니다. [`MultiVectorMarginMSELoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#sentence_transformers.multi_vector_encoder.losses.MultiVectorMarginMSELoss)는 대신 짝지어진 쌍의 점수를 쌍별 `similarity_fct`(기본값은 [`colbert_scores_pairwise()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/scoring.html#sentence_transformers.multi_vector_encoder.scoring.colbert_scores_pairwise), XTR에는 [`xtr_scores_pairwise()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/scoring.html#sentence_transformers.multi_vector_encoder.scoring.xtr_scores_pairwise))로 계산합니다.
+모든 다중 벡터 손실은 양쪽을 토큰 수준 임베딩으로 임베딩하고 손실 안에서 후기 상호작용으로 점수를 계산합니다. 점수 계산 방식은 교체할 수 있습니다. 순위 손실과 KD 손실은 기본값이 ColBERT 방식 MaxSim([`colbert_scores()`](../package_reference/multi_vector_encoder/scoring.md#sentence_transformers.multi_vector_encoder.scoring.colbert_scores))인 `similarity_fct=` 키워드 인수를 받으며, [`XTRScores`](../package_reference/multi_vector_encoder/scoring.md#sentence_transformers.multi_vector_encoder.scoring.XTRScores)(KD 손실에는 [`XTRKDScores`](../package_reference/multi_vector_encoder/scoring.md#sentence_transformers.multi_vector_encoder.scoring.XTRKDScores))를 전달해 XTR 방식의 전역 top-k 점수 계산으로 전환할 수 있습니다. [`MultiVectorMarginMSELoss`](../package_reference/multi_vector_encoder/losses.md#sentence_transformers.multi_vector_encoder.losses.MultiVectorMarginMSELoss)는 대신 짝지어진 쌍의 점수를 쌍별 `similarity_fct`(기본값은 [`colbert_scores_pairwise()`](../package_reference/multi_vector_encoder/scoring.md#sentence_transformers.multi_vector_encoder.scoring.colbert_scores_pairwise), XTR에는 [`xtr_scores_pairwise()`](../package_reference/multi_vector_encoder/scoring.md#sentence_transformers.multi_vector_encoder.scoring.xtr_scores_pairwise))로 계산합니다.
 
 
 ## 손실 표
@@ -18,11 +18,11 @@
 
 | 입력 | 레이블 | 적합한 손실 함수 |
 |---|---|---|
-| `(anchor, positive) pairs` | `none` | [`MultiVectorMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectormultiplenegativesrankingloss) ★<br>[`CachedMultiVectorMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#cachedmultivectormultiplenegativesrankingloss) ★ |
-| `(anchor, positive, negative) triplets` | `none` | [`MultiVectorMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectormultiplenegativesrankingloss) ★<br>[`CachedMultiVectorMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#cachedmultivectormultiplenegativesrankingloss) ★ |
-| `(anchor, positive, negative_1, ..., negative_n)` | `none` | [`MultiVectorMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectormultiplenegativesrankingloss) ★<br>[`CachedMultiVectorMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#cachedmultivectormultiplenegativesrankingloss) ★ |
+| `(anchor, positive) pairs` | `none` | [`MultiVectorMultipleNegativesRankingLoss`](../package_reference/multi_vector_encoder/losses.md#multivectormultiplenegativesrankingloss) ★<br>[`CachedMultiVectorMultipleNegativesRankingLoss`](../package_reference/multi_vector_encoder/losses.md#cachedmultivectormultiplenegativesrankingloss) ★ |
+| `(anchor, positive, negative) triplets` | `none` | [`MultiVectorMultipleNegativesRankingLoss`](../package_reference/multi_vector_encoder/losses.md#multivectormultiplenegativesrankingloss) ★<br>[`CachedMultiVectorMultipleNegativesRankingLoss`](../package_reference/multi_vector_encoder/losses.md#cachedmultivectormultiplenegativesrankingloss) ★ |
+| `(anchor, positive, negative_1, ..., negative_n)` | `none` | [`MultiVectorMultipleNegativesRankingLoss`](../package_reference/multi_vector_encoder/losses.md#multivectormultiplenegativesrankingloss) ★<br>[`CachedMultiVectorMultipleNegativesRankingLoss`](../package_reference/multi_vector_encoder/losses.md#cachedmultivectormultiplenegativesrankingloss) ★ |
 
-[`CachedMultiVectorMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#sentence_transformers.multi_vector_encoder.losses.CachedMultiVectorMultipleNegativesRankingLoss)는 [GradCache](https://huggingface.co/papers/2101.06983)를 도입한 것으로, [`MultiVectorMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#sentence_transformers.multi_vector_encoder.losses.MultiVectorMultipleNegativesRankingLoss)를 그대로 대체할 수 있습니다. 임베딩 기울기를 미니배치 단위로 계산하고 캐시하므로 GPU 메모리를 추가하지 않고도 훨씬 큰 유효 배치 크기를 사용할 수 있습니다. 배치 내 네거티브 손실은 배치 크기가 클수록 네거티브가 많아지고 학습 신호가 강해지므로 큰 이점을 얻습니다.
+[`CachedMultiVectorMultipleNegativesRankingLoss`](../package_reference/multi_vector_encoder/losses.md#sentence_transformers.multi_vector_encoder.losses.CachedMultiVectorMultipleNegativesRankingLoss)는 [GradCache](https://huggingface.co/papers/2101.06983)를 도입한 것으로, [`MultiVectorMultipleNegativesRankingLoss`](../package_reference/multi_vector_encoder/losses.md#sentence_transformers.multi_vector_encoder.losses.MultiVectorMultipleNegativesRankingLoss)를 그대로 대체할 수 있습니다. 임베딩 기울기를 미니배치 단위로 계산하고 캐시하므로 GPU 메모리를 추가하지 않고도 훨씬 큰 유효 배치 크기를 사용할 수 있습니다. 배치 내 네거티브 손실은 배치 크기가 클수록 네거티브가 많아지고 학습 신호가 강해지므로 큰 이점을 얻습니다.
 
 
 ## 증류
@@ -31,12 +31,12 @@
 
 | 입력 | 레이블 | 적합한 손실 함수 |
 |---|---|---|
-| `(query, positive, negative)` | `gold_sim(query, positive) - gold_sim(query, negative)` | [`MultiVectorMarginMSELoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectormarginmseloss) |
-| `(query, positive, negative_1, ..., negative_n)` | `[gold_sim(query, positive) - gold_sim(query, negative_i) for i in 1..n]` | [`MultiVectorMarginMSELoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectormarginmseloss) |
-| `(query, positive, negative)` | `[gold_sim(query, positive), gold_sim(query, negative)]` | [`MultiVectorMarginMSELoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectormarginmseloss) |
-| `(query, doc_1, ..., doc_n)` | `[gold_sim(query, doc_i) for i in 1..n]` | [`MultiVectorDistillKLDivLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectordistillkldivloss) ★<br>[`MultiVectorMarginMSELoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectormarginmseloss) |
+| `(query, positive, negative)` | `gold_sim(query, positive) - gold_sim(query, negative)` | [`MultiVectorMarginMSELoss`](../package_reference/multi_vector_encoder/losses.md#multivectormarginmseloss) |
+| `(query, positive, negative_1, ..., negative_n)` | `[gold_sim(query, positive) - gold_sim(query, negative_i) for i in 1..n]` | [`MultiVectorMarginMSELoss`](../package_reference/multi_vector_encoder/losses.md#multivectormarginmseloss) |
+| `(query, positive, negative)` | `[gold_sim(query, positive), gold_sim(query, negative)]` | [`MultiVectorMarginMSELoss`](../package_reference/multi_vector_encoder/losses.md#multivectormarginmseloss) |
+| `(query, doc_1, ..., doc_n)` | `[gold_sim(query, doc_i) for i in 1..n]` | [`MultiVectorDistillKLDivLoss`](../package_reference/multi_vector_encoder/losses.md#multivectordistillkldivloss) ★<br>[`MultiVectorMarginMSELoss`](../package_reference/multi_vector_encoder/losses.md#multivectormarginmseloss) |
 
-쿼리 / 문서 텍스트가 외부에 저장된 n-way KD 형식(예: [lightonai/ms-marco-en-bge](https://huggingface.co/datasets/lightonai/ms-marco-en-bge))에는 [`resolve_ids()`](https://www.sbert.net/docs/package_reference/util/dataset.html#sentence_transformers.util.dataset.resolve_ids)를 사용해 쿼리와 문서 데이터세트에서 ID를 즉석에서 해석할 수 있습니다.
+쿼리 / 문서 텍스트가 외부에 저장된 n-way KD 형식(예: [lightonai/ms-marco-en-bge](https://huggingface.co/datasets/lightonai/ms-marco-en-bge))에는 [`resolve_ids()`](../package_reference/util/dataset.md#sentence_transformers.util.dataset.resolve_ids)를 사용해 쿼리와 문서 데이터세트에서 ID를 즉석에서 해석할 수 있습니다.
 
 
 ## 손실 수정자
@@ -45,7 +45,7 @@
 
 | 입력 | 레이블 | 적합한 손실 함수 |
 |---|---|---|
-| `any` | `any` | [`MultiVectorTokenPoolingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectortokenpoolingloss)<br>[`MultiVectorMatryoshkaLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectormatryoshkaloss) |
+| `any` | `any` | [`MultiVectorTokenPoolingLoss`](../package_reference/multi_vector_encoder/losses.md#multivectortokenpoolingloss)<br>[`MultiVectorMatryoshkaLoss`](../package_reference/multi_vector_encoder/losses.md#multivectormatryoshkaloss) |
 
 학습 비교, 측정 결과, 추론은 [토큰 풀링](../../examples/multi_vector_encoder/training/token_pooling/README.md)과 [마트료시카](../../examples/multi_vector_encoder/training/matryoshka/README.md) 예제를 참고하세요.
 
@@ -53,8 +53,8 @@
 
 실제로 모든 손실 함수가 똑같이 자주 쓰이지는 않습니다. 가장 흔한 시나리오는 다음과 같습니다.
 
-* 레이블이 없는 `(anchor, positive) pairs`: [`MultiVectorMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectormultiplenegativesrankingloss)(InfoNCE 또는 배치 내 네거티브 손실이라고도 함)는 데이터를 얻는 비용이 적고 일반적으로 성능이 매우 좋으며, 특히 마이닝한 어려운 네거티브와 결합할 때 그렇습니다. [`CachedMultiVectorMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#cachedmultivectormultiplenegativesrankingloss)는 이를 매우 큰 유효 배치 크기로 확장합니다.
-* 교사 점수가 있는 `(query, doc_1, ..., doc_n)`: [`MultiVectorDistillKLDivLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectordistillkldivloss)는 가장 강력한 후기 상호작용 모델의 바탕이 되는 n-way 지식 증류 방식을 구현합니다.
+* 레이블이 없는 `(anchor, positive) pairs`: [`MultiVectorMultipleNegativesRankingLoss`](../package_reference/multi_vector_encoder/losses.md#multivectormultiplenegativesrankingloss)(InfoNCE 또는 배치 내 네거티브 손실이라고도 함)는 데이터를 얻는 비용이 적고 일반적으로 성능이 매우 좋으며, 특히 마이닝한 어려운 네거티브와 결합할 때 그렇습니다. [`CachedMultiVectorMultipleNegativesRankingLoss`](../package_reference/multi_vector_encoder/losses.md#cachedmultivectormultiplenegativesrankingloss)는 이를 매우 큰 유효 배치 크기로 확장합니다.
+* 교사 점수가 있는 `(query, doc_1, ..., doc_n)`: [`MultiVectorDistillKLDivLoss`](../package_reference/multi_vector_encoder/losses.md#multivectordistillkldivloss)는 가장 강력한 후기 상호작용 모델의 바탕이 되는 n-way 지식 증류 방식을 구현합니다.
 
 ## 사용자 정의 손실 함수
 

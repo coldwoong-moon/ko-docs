@@ -80,7 +80,7 @@ loss = MultiVectorTokenPoolingLoss(
 
 `CachedMultiVectorMultipleNegativesRankingLoss`는 각 쿼리가 관련 문서의 점수를 네거티브보다 높게 매기도록 가르칩니다. 그레이디언트 캐싱은 각 쿼리를 학습 예 256개 전체의 문서와 비교하면서 한 번에 입력 64개를 처리합니다.
 
-[`MultiVectorTokenPoolingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectortokenpoolingloss)는 이 목표를 `token_poolings`의 각 항목에 적용합니다. 여기서 `None`은 원래 임베딩을 사용하고 `pooling`은 계수 4 변형을 제공합니다. 가중치로 두 손실을 평균합니다. 변형들은 인코더의 임베딩을 재사용하므로, 풀러마다 별도의 인코더 패스 없이 클러스터링과 점수 계산 작업만 추가됩니다.
+[`MultiVectorTokenPoolingLoss`](../../../../docs/package_reference/multi_vector_encoder/losses.md#multivectortokenpoolingloss)는 이 목표를 `token_poolings`의 각 항목에 적용합니다. 여기서 `None`은 원래 임베딩을 사용하고 `pooling`은 계수 4 변형을 제공합니다. 가중치로 두 손실을 평균합니다. 변형들은 인코더의 임베딩을 재사용하므로, 풀러마다 별도의 인코더 패스 없이 클러스터링과 점수 계산 작업만 추가됩니다.
 
 입력 임베딩을 통한 그레이디언트를 보존한다면 사용자 지정 `BaseTokenPooling` 구현을 사용할 수 있습니다. `HierarchicalTokenPooling`은 스트레이트 스루 추정기를 사용해 Ward의 이산적인 할당을 미분하지 않고 군집 구성원에게 그레이디언트를 되돌려 보냅니다.
 
@@ -182,7 +182,7 @@ python -m examples.multi_vector_encoder.training.token_pooling.evaluate_token_po
 
 - [Learn to Pool](https://stefan-jo.github.io/learn-to-pool)
 - [LightOn의 풀링 정규화 연구](https://huggingface.co/blog/lightonai/lateon-hpool-regularization)
-- [MultiVectorTokenPoolingLoss API](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectortokenpoolingloss)
+- [MultiVectorTokenPoolingLoss API](../../../../docs/package_reference/multi_vector_encoder/losses.md#multivectortokenpoolingloss)
 
 ## 함께 보기
 

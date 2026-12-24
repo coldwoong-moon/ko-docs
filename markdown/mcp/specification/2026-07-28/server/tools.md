@@ -651,7 +651,7 @@ MCP에는 프로토콜 수준의 세션이 없으므로, 서버는 한 도구 �
 
 1. **프로토콜 오류**는 모델이 고칠 가능성이 더 낮은, 요청 구조 자체의 문제를 나타냅니다.
     - 알 수 없는 도구
-    - 형식이 잘못된 요청([CallToolRequest 스키마](https://modelcontextprotocol.io/specification/2026-07-28/schema#calltoolrequest)를 충족하지 못하는 요청)
+    - 형식이 잘못된 요청([CallToolRequest 스키마](../schema.md#calltoolrequest)를 충족하지 못하는 요청)
     - 서버 오류
 
     이는 표준 JSON-RPC 오류로 반환됩니다.

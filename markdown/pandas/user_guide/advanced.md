@@ -1090,49 +1090,49 @@ In [105]: s = pd.Series(np.random.randn(8), index=pd.MultiIndex.from_tuples(tupl
 In [106]: s
 Out[106]: 
 foo  two    0.206053
-baz  one   -0.251905
-bar  two   -2.213588
-qux  one    1.063327
-bar  one    1.266143
-foo  one    0.299368
-baz  two   -0.863838
-qux  two    0.408204
+qux  one   -0.251905
+     two   -2.213588
+bar  two    1.063327
+baz  one    1.266143
+bar  one    0.299368
+foo  one   -0.863838
+baz  two    0.408204
 dtype: float64
 
 In [107]: s.sort_index()
 Out[107]: 
-bar  one    1.266143
-     two   -2.213588
-baz  one   -0.251905
-     two   -0.863838
-foo  one    0.299368
-     two    0.206053
-qux  one    1.063327
+bar  one    0.299368
+     two    1.063327
+baz  one    1.266143
      two    0.408204
+foo  one   -0.863838
+     two    0.206053
+qux  one   -0.251905
+     two   -2.213588
 dtype: float64
 
 In [108]: s.sort_index(level=0)
 Out[108]: 
-bar  one    1.266143
-     two   -2.213588
-baz  one   -0.251905
-     two   -0.863838
-foo  one    0.299368
-     two    0.206053
-qux  one    1.063327
+bar  one    0.299368
+     two    1.063327
+baz  one    1.266143
      two    0.408204
+foo  one   -0.863838
+     two    0.206053
+qux  one   -0.251905
+     two   -2.213588
 dtype: float64
 
 In [109]: s.sort_index(level=1)
 Out[109]: 
-bar  one    1.266143
-baz  one   -0.251905
-foo  one    0.299368
-qux  one    1.063327
-bar  two   -2.213588
-baz  two   -0.863838
+bar  one    0.299368
+baz  one    1.266143
+foo  one   -0.863838
+qux  one   -0.251905
+bar  two    1.063327
+baz  two    0.408204
 foo  two    0.206053
-qux  two    0.408204
+qux  two   -2.213588
 dtype: float64
 ```
 
@@ -1144,27 +1144,27 @@ In [110]: s.index = s.index.set_names(["L1", "L2"])
 In [111]: s.sort_index(level="L1")
 Out[111]: 
 L1   L2 
-bar  one    1.266143
-     two   -2.213588
-baz  one   -0.251905
-     two   -0.863838
-foo  one    0.299368
-     two    0.206053
-qux  one    1.063327
+bar  one    0.299368
+     two    1.063327
+baz  one    1.266143
      two    0.408204
+foo  one   -0.863838
+     two    0.206053
+qux  one   -0.251905
+     two   -2.213588
 dtype: float64
 
 In [112]: s.sort_index(level="L2")
 Out[112]: 
 L1   L2 
-bar  one    1.266143
-baz  one   -0.251905
-foo  one    0.299368
-qux  one    1.063327
-bar  two   -2.213588
-baz  two   -0.863838
+bar  one    0.299368
+baz  one    1.266143
+foo  one   -0.863838
+qux  one   -0.251905
+bar  two    1.063327
+baz  two    0.408204
 foo  two    0.206053
-qux  two    0.408204
+qux  two   -2.213588
 dtype: float64
 ```
 
@@ -1416,8 +1416,8 @@ In [143]: random.shuffle(indexer)
 In [144]: %timeit arr[indexer]
    .....: %timeit arr.take(indexer, axis=0)
    .....: 
-114 us +- 1.33 us per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
-30.2 us +- 426 ns per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
+180 us +- 3.98 us per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
+45.5 us +- 2.46 us per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
 ```
 
 ```ipython
@@ -1426,8 +1426,8 @@ In [145]: ser = pd.Series(arr[:, 0])
 In [146]: %timeit ser.iloc[indexer]
    .....: %timeit ser.take(indexer)
    .....: 
-60.2 us +- 2.04 us per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
-54.9 us +- 1.11 us per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
+63.2 us +- 3.9 us per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
+62.7 us +- 4.54 us per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
 ```
 
 ## 인덱스 타입

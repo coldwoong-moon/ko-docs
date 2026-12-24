@@ -33,7 +33,7 @@
 [mrtr]: ../patterns/mrtr.md
 [mrtr-input-required]: ../patterns/mrtr.md#inputrequiredresult
 [subscriptions-listen]: ../patterns/subscriptions.md
-[subscriptions-listen-request]: https://modelcontextprotocol.io/specification/2026-07-28/schema#subscriptionslistenrequest
+[subscriptions-listen-request]: ../../schema.md#subscriptionslistenrequest
 
 ## 요청 메타데이터
 
@@ -83,6 +83,6 @@ POSIX 시스템에서 강제 종료는 일반적으로 [`SIGTERM`][sigterm]에�
 
 세대 모델과 구현자를 위한 호환성 매트릭스는 [버전 관리: 하위 호환성][lifecycle-compat]을 참고하세요.
 
-[server-discover]: https://modelcontextprotocol.io/specification/2026-07-28/schema#discoverrequest
-[unsupported-version]: https://modelcontextprotocol.io/specification/2026-07-28/schema#unsupportedprotocolversionerror
+[server-discover]: ../../schema.md#discoverrequest
+[unsupported-version]: ../../schema.md#unsupportedprotocolversionerror
 [lifecycle-compat]: ../versioning.md#backward-compatibility-with-initialization-based-versions

@@ -9,7 +9,7 @@ Compose Bridge는 Docker Compose 구성을 Kubernetes 매니페스트 같은 플
 - Kubernetes 매니페스트
 - Kustomize 오버레이
 
-이 출력은 [Kubernetes를 활성화](https://docs.docker.com/desktop/settings-and-maintenance/settings/#kubernetes)한 Docker Desktop에 바로 배포할 수 있습니다.
+이 출력은 [Kubernetes를 활성화](../../desktop/settings-and-maintenance/settings.md#kubernetes)한 Docker Desktop에 바로 배포할 수 있습니다.
 
 Compose Bridge는 Compose와 Kubernetes 사이의 간극을 메워, Compose의 단순함과 효율성을 유지하면서 Kubernetes를 더 쉽게 도입하도록 도와줍니다.
 

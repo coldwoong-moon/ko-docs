@@ -6,9 +6,9 @@
 
 !!! info "문서"
 
-    1. [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)
-    2. [`SentenceTransformer.encode`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)
-    3. [`SentenceTransformer.similarity`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity)
+    1. [`SentenceTransformer`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)
+    2. [`SentenceTransformer.encode`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)
+    3. [`SentenceTransformer.similarity`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity)
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -57,11 +57,11 @@ A man is playing guitar
 - A woman watches TV            : -0.0327
 ```
 
-이 예제에서 [`SentenceTransformer.similarity`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity) 메서드는 `embeddings1`과 `embeddings2` 사이의 가능한 모든 쌍에 대한 코사인 유사도 점수가 든 3x3 행렬을 반환합니다.
+이 예제에서 [`SentenceTransformer.similarity`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity) 메서드는 `embeddings1`과 `embeddings2` 사이의 가능한 모든 쌍에 대한 코사인 유사도 점수가 든 3x3 행렬을 반환합니다.
 
 ## 유사도 계산
 
-사용하는 유사도 지표는 SentenceTransformer 인스턴스의 [`SentenceTransformer.similarity_fn_name`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity_fn_name)에 저장됩니다. 유효한 옵션은 다음과 같습니다.
+사용하는 유사도 지표는 SentenceTransformer 인스턴스의 [`SentenceTransformer.similarity_fn_name`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity_fn_name)에 저장됩니다. 유효한 옵션은 다음과 같습니다.
 
 - `SimilarityFunction.COSINE`("cosine"이라고도 함): 코사인 유사도(**기본값**)
 - `SimilarityFunction.DOT_PRODUCT`("dot"이라고도 함): 내적
@@ -91,8 +91,8 @@ A man is playing guitar
 
 Sentence Transformers는 임베딩 사이의 유사도를 계산하는 두 가지 메서드를 구현합니다.
 
-- [`SentenceTransformer.similarity`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity): 모든 임베딩 쌍 사이의 유사도를 계산합니다.
-- [`SentenceTransformer.similarity_pairwise`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity_pairwise): 임베딩 사이의 유사도를 짝지어진 쌍별로 계산합니다.
+- [`SentenceTransformer.similarity`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity): 모든 임베딩 쌍 사이의 유사도를 계산합니다.
+- [`SentenceTransformer.similarity_pairwise`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity_pairwise): 임베딩 사이의 유사도를 짝지어진 쌍별로 계산합니다.
 
 ```python
 from sentence_transformers import SentenceTransformer, SimilarityFunction
@@ -128,7 +128,7 @@ print(similarities)
 
 !!! note
 
-    Sentence Transformer 인스턴스가 [`Normalize`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Normalize) 모듈로 끝난다면 "cosine" 대신 "dot" 지표를 선택하는 것이 합리적입니다.
+    Sentence Transformer 인스턴스가 [`Normalize`](../../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Normalize) 모듈로 끝난다면 "cosine" 대신 "dot" 지표를 선택하는 것이 합리적입니다.
 
     정규화된 임베딩의 내적은 코사인 유사도와 같지만, "cosine"은 임베딩을 다시 정규화합니다. 따라서 "dot" 지표가 "cosine"보다 빠릅니다.
 

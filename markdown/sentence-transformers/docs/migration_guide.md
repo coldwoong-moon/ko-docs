@@ -4,7 +4,7 @@
 
 ## v5.x에서 v6.x로 마이그레이션하기
 
-v6.0 릴리스는 ColBERT 방식의 다중 벡터(후기 상호작용) 검색 모델을 위한 네 번째 모델 유형인 [`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)를 도입합니다. 이 클래스는 [PyLate](https://github.com/lightonai/pylate)와 [colpali-engine](https://github.com/illuin-tech/colpali)의 모델링, 학습, 평가를 흡수합니다. 둘 중 하나의 라이브러리에서 마이그레이션한다면 아래의 두 전용 절을 참고하세요.
+v6.0 릴리스는 ColBERT 방식의 다중 벡터(후기 상호작용) 검색 모델을 위한 네 번째 모델 유형인 [`MultiVectorEncoder`](package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)를 도입합니다. 이 클래스는 [PyLate](https://github.com/lightonai/pylate)와 [colpali-engine](https://github.com/illuin-tech/colpali)의 모델링, 학습, 평가를 흡수합니다. 둘 중 하나의 라이브러리에서 마이그레이션한다면 아래의 두 전용 절을 참고하세요.
 
 
 ### 호환되지 않는 변경 사항
@@ -13,12 +13,12 @@ v6.0에는 `transformers` v5.x(기존 4.41 이상), `torch` 2.2 이상(기존 1.
 
 #### 변경된 출력과 아티팩트
 
-- [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)의 `rank`는 이제 `"score"` 값으로 Python float를 반환합니다. 이전에는 `numpy.float32` 스칼라를, `convert_to_tensor=True`이면 0차원 텐서를 반환했습니다. 결과를 바로 JSON으로 직렬화할 수 있으며, 이는 [`semantic_search()`](https://www.sbert.net/docs/package_reference/util/retrieval.html#sentence_transformers.util.retrieval.semantic_search)가 이미 반환하던 형식과 일치합니다. `rank`의 `convert_to_numpy`와 `convert_to_tensor` 인수는 이제 아무 동작도 하지 않는 사용 중단된 인수이며 향후 버전에서 제거될 예정입니다. 점수를 배열이나 텐서로 받으려면 `predict`를 직접 호출하세요.
-- [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)의 `predict`(및 `rank`)는 이제 선택적인 활성화 함수를 적용하기 전에 점수를 `float32`로 업캐스트하므로, `float16`과 `bfloat16` 리랭커가 이전과 다르고 순서가 훨씬 더 정확한 점수를 반환합니다. 반정밀도의 시그모이드는 포화되어 상위 후보들이 동점이 됩니다. 기본 numpy 출력은 이미 `float32`였으므로, 반환되는 dtype은 `convert_to_tensor=True`나 `convert_to_numpy=False`를 사용한 `predict`에서만 바뀝니다.
-- [`quantize_embeddings()`](https://www.sbert.net/docs/package_reference/util/quantization.html#sentence_transformers.util.quantization.quantize_embeddings)는 2D 배열의 리스트를 받으면 입력별 행렬의 리스트를 반환합니다. 이전에는 이를 하나의 3D 배열로 쌓았습니다. 쌓인 배열을 인덱싱하던 호출 코드를 갱신하세요.
+- [`CrossEncoder`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)의 `rank`는 이제 `"score"` 값으로 Python float를 반환합니다. 이전에는 `numpy.float32` 스칼라를, `convert_to_tensor=True`이면 0차원 텐서를 반환했습니다. 결과를 바로 JSON으로 직렬화할 수 있으며, 이는 [`semantic_search()`](package_reference/util/retrieval.md#sentence_transformers.util.retrieval.semantic_search)가 이미 반환하던 형식과 일치합니다. `rank`의 `convert_to_numpy`와 `convert_to_tensor` 인수는 이제 아무 동작도 하지 않는 사용 중단된 인수이며 향후 버전에서 제거될 예정입니다. 점수를 배열이나 텐서로 받으려면 `predict`를 직접 호출하세요.
+- [`CrossEncoder`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)의 `predict`(및 `rank`)는 이제 선택적인 활성화 함수를 적용하기 전에 점수를 `float32`로 업캐스트하므로, `float16`과 `bfloat16` 리랭커가 이전과 다르고 순서가 훨씬 더 정확한 점수를 반환합니다. 반정밀도의 시그모이드는 포화되어 상위 후보들이 동점이 됩니다. 기본 numpy 출력은 이미 `float32`였으므로, 반환되는 dtype은 `convert_to_tensor=True`나 `convert_to_numpy=False`를 사용한 `predict`에서만 바뀝니다.
+- [`quantize_embeddings()`](package_reference/util/quantization.md#sentence_transformers.util.quantization.quantize_embeddings)는 2D 배열의 리스트를 받으면 입력별 행렬의 리스트를 반환합니다. 이전에는 이를 하나의 3D 배열로 쌓았습니다. 쌓인 배열을 인덱싱하던 호출 코드를 갱신하세요.
 - 다중 프로세스 `encode(pool=..., precision="int8")`(및 `"uint8"`)은 이제 작업자 결과를 병합한 뒤 한 번만 양자화하므로, 보정 범위가 단일 프로세스 인코딩과 일치합니다. v5.x의 다중 프로세스 인코딩으로 만든 양자화 인덱스는 비트 수준에서 호환되지 않으므로 다시 생성하세요. 양자화하기 전에 전체 `float32` 행렬을 구체화하므로 최대 메모리 사용량이 더 높습니다.
-- [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)의 `similarity`와 `similarity_pairwise`, 그리고 이들이 호출하는 [`cos_sim()`](https://www.sbert.net/docs/package_reference/util/similarity.html#sentence_transformers.util.similarity.cos_sim) 계열은 이제 `float16`과 `bfloat16` 임베딩에 대해 `float32` 점수를 반환합니다. 이전에는 입력 dtype으로 점수를 계산했습니다. 반정밀도는 동점이 너무 많아져 순위를 매기는 데 적합하지 않습니다.
-- `include_prompt=False`로 설정된 [`Pooling`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Pooling)은 더 이상 전달받은 특징의 `attention_mask`를 교체하지 않습니다. 프롬프트는 풀링 평균에서만 제외되며, 마스크는 함께 반환되는 `input_ids` 및 `token_embeddings`와 일치하도록 인코더가 어텐션을 적용한 모든 토큰을 계속 나타냅니다. 따라서 `encode(output_value=None)`은 이전에 프롬프트 위치를 0으로 만든 마스크를 보고하던 곳에서 전체 마스크를 보고하며, `Pooling` 뒤에 실행되어 `features["attention_mask"]`를 읽는 사용자 지정 모듈도 마찬가지입니다. `sentence_embedding`과 `output_value="token_embeddings"`는 변하지 않습니다. 좁혀진 마스크로 직접 풀링했다면, 같은 딕셔너리에 여전히 들어 있는 `prompt_length`를 사용해 각 행의 마스킹되지 않은 처음 `prompt_length`개 위치를 0으로 만들어 마스크를 다시 만드세요.
+- [`SentenceTransformer`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)의 `similarity`와 `similarity_pairwise`, 그리고 이들이 호출하는 [`cos_sim()`](package_reference/util/similarity.md#sentence_transformers.util.similarity.cos_sim) 계열은 이제 `float16`과 `bfloat16` 임베딩에 대해 `float32` 점수를 반환합니다. 이전에는 입력 dtype으로 점수를 계산했습니다. 반정밀도는 동점이 너무 많아져 순위를 매기는 데 적합하지 않습니다.
+- `include_prompt=False`로 설정된 [`Pooling`](package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Pooling)은 더 이상 전달받은 특징의 `attention_mask`를 교체하지 않습니다. 프롬프트는 풀링 평균에서만 제외되며, 마스크는 함께 반환되는 `input_ids` 및 `token_embeddings`와 일치하도록 인코더가 어텐션을 적용한 모든 토큰을 계속 나타냅니다. 따라서 `encode(output_value=None)`은 이전에 프롬프트 위치를 0으로 만든 마스크를 보고하던 곳에서 전체 마스크를 보고하며, `Pooling` 뒤에 실행되어 `features["attention_mask"]`를 읽는 사용자 지정 모듈도 마찬가지입니다. `sentence_embedding`과 `output_value="token_embeddings"`는 변하지 않습니다. 좁혀진 마스크로 직접 풀링했다면, 같은 딕셔너리에 여전히 들어 있는 `prompt_length`를 사용해 각 행의 마스킹되지 않은 처음 `prompt_length`개 위치를 0으로 만들어 마스크를 다시 만드세요.
 
 
 #### 사용자 지정 모듈 클래스에는 `trust_remote_code=True`가 필요함
@@ -29,7 +29,7 @@ v6.0에는 `transformers` v5.x(기존 4.41 이상), `torch` 2.2 이상(기존 1.
 
 ### PyLate에서 마이그레이션하기
 
-[`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)는 PyLate의 ColBERT 모델링, 학습, 평가를 흡수합니다. 기존 PyLate 체크포인트는 `MultiVectorEncoder("lightonai/GTE-ModernColBERT-v1")`처럼 직접 불러올 수 있으며, 접두사 토큰, 쿼리 확장, 문장 부호 스킵리스트는 저장된 설정에서 복원됩니다.
+[`MultiVectorEncoder`](package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)는 PyLate의 ColBERT 모델링, 학습, 평가를 흡수합니다. 기존 PyLate 체크포인트는 `MultiVectorEncoder("lightonai/GTE-ModernColBERT-v1")`처럼 직접 불러올 수 있으며, 접두사 토큰, 쿼리 확장, 문장 부호 스킵리스트는 저장된 설정에서 복원됩니다.
 
 **기본**(ColBERT가 아닌) 체크포인트에서는 한 가지 차이가 있습니다. PyLate의 `ColBERT("bert-base-uncased")`는 기본적으로 고전적인 레시피("[Q] " / "[D] " 접두사, 마스크 토큰 쿼리 확장, 문장 부호 스킵리스트)를 적용하지만, `MultiVectorEncoder("bert-base-uncased")`는 단순한 스택을 만들고 이런 항목은 명시적으로 선택하도록 남겨 둡니다. PyLate의 새 모델 동작을 재현하려면 이를 명시적으로 전달하세요(msmarco 학습 예제와 [사용자 지정 모델 만들기](multi_vector_encoder/usage/custom_models.md) 참고).
 
@@ -72,23 +72,23 @@ transformers 네이티브 `*ForRetrieval` 체크포인트(`vidore` 모델의 `-h
 
 ### 더 작은 변경 사항
 
-- [`TripletEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.TripletEvaluator)와 [`SparseTripletEvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseTripletEvaluator)는 이제 세 가지 모두에 `encode`를 사용하는 대신, 앵커는 `encode_query`로, 포지티브/네거티브는 `encode_document`로 임베딩합니다. `query` / `document` 프롬프트가 없는 모델에서는 아무 차이가 없지만, 비대칭 모델은 이제 프롬프트가 적용되므로 v5.x와 다른 트리플렛 정확도를 보고합니다.
+- [`TripletEvaluator`](package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.TripletEvaluator)와 [`SparseTripletEvaluator`](package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseTripletEvaluator)는 이제 세 가지 모두에 `encode`를 사용하는 대신, 앵커는 `encode_query`로, 포지티브/네거티브는 `encode_document`로 임베딩합니다. `query` / `document` 프롬프트가 없는 모델에서는 아무 차이가 없지만, 비대칭 모델은 이제 프롬프트가 적용되므로 v5.x와 다른 트리플렛 정확도를 보고합니다.
 - 채팅 메시지 딕셔너리만 있는 리스트는 이제 입력의 배치가 아니라 단일 대화로 읽습니다. 따라서 `model.encode([{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}])`는 임베딩 하나를 만듭니다. 배치를 인코딩하려면 각 대화를 자체 리스트로 감싸세요. `model.encode([[msg1], [msg2]])`.
-- [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer), [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder), [`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)의 `similarity`와 `similarity_pairwise`는 이제 유사도 함수를 반환하는 프로퍼티가 아니라 일반 메서드입니다. `model.similarity(embeddings1, embeddings2)` 같은 호출은 그대로 동작합니다. `model.similarity`에 사용자 지정 함수를 할당하는 것은 더 이상 지원하지 않습니다(이전에는 `AttributeError`가 발생했지만 이제는 조용히 메서드를 가립니다). 유사도 함수를 확인하거나 변경하려면 `similarity`와 `similarity_pairwise`를 모두 갱신하는 `model.similarity_fn_name`을 읽거나 설정하세요(예: `model.similarity_fn_name = "dot"`).
+- [`SentenceTransformer`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer), [`SparseEncoder`](package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder), [`MultiVectorEncoder`](package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)의 `similarity`와 `similarity_pairwise`는 이제 유사도 함수를 반환하는 프로퍼티가 아니라 일반 메서드입니다. `model.similarity(embeddings1, embeddings2)` 같은 호출은 그대로 동작합니다. `model.similarity`에 사용자 지정 함수를 할당하는 것은 더 이상 지원하지 않습니다(이전에는 `AttributeError`가 발생했지만 이제는 조용히 메서드를 가립니다). 유사도 함수를 확인하거나 변경하려면 `similarity`와 `similarity_pairwise`를 모두 갱신하는 `model.similarity_fn_name`을 읽거나 설정하세요(예: `model.similarity_fn_name = "dot"`).
 
 
 ## v5.x에서 v5.4 이상으로 마이그레이션하기
 
-v5.4 릴리스는 코드베이스를 공유 `base` 패키지로 재구성하고, [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)가 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 및 [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)와 같은 모듈식 아키텍처를 사용하도록 리팩터링합니다. 거의 모든 변경은 하위 호환됩니다. 이전 코드는 계속 동작하지만 사용 중단 경고가 발생할 수 있습니다.
+v5.4 릴리스는 코드베이스를 공유 `base` 패키지로 재구성하고, [`CrossEncoder`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)가 [`SentenceTransformer`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 및 [`SparseEncoder`](package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)와 같은 모듈식 아키텍처를 사용하도록 리팩터링합니다. 거의 모든 변경은 하위 호환됩니다. 이전 코드는 계속 동작하지만 사용 중단 경고가 발생할 수 있습니다.
 
 !!! warning
 
-    텍스트 입력으로 [`SentenceTransformer.encode`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)나 [`CrossEncoder.predict`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.predict)만 사용한다면 변경할 필요가 없을 가능성이 큽니다. 아래 절에서는 변경된 구체적인 API를 다룹니다.
+    텍스트 입력으로 [`SentenceTransformer.encode`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)나 [`CrossEncoder.predict`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.predict)만 사용한다면 변경할 필요가 없을 가능성이 큽니다. 아래 절에서는 변경된 구체적인 API를 다룹니다.
 
 
 ### 갱신된 임포트 경로
 
-[`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer), [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder), [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)가 공통 `base` 패키지를 공유하도록 코드베이스를 재구성했습니다. 그 결과 많은 내부 모듈이 새 위치로 옮겨졌습니다. 이전 임포트 경로는 모두 계속 동작하지만 사용 중단 경고가 발생합니다.
+[`SentenceTransformer`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer), [`SparseEncoder`](package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder), [`CrossEncoder`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)가 공통 `base` 패키지를 공유하도록 코드베이스를 재구성했습니다. 그 결과 많은 내부 모듈이 새 위치로 옮겨졌습니다. 이전 임포트 경로는 모두 계속 동작하지만 사용 중단 경고가 발생합니다.
 
 최상위 임포트는 바뀌지 않았습니다. `from sentence_transformers import SentenceTransformer, CrossEncoder, SparseEncoder`는 이전과 똑같이 동작합니다. 변경 사항은 내부 모듈, 손실, 평가기, 유틸리티의 임포트에만 영향을 줍니다.
 
@@ -120,7 +120,7 @@ v5.4 릴리스는 코드베이스를 공유 `base` 패키지로 재구성하고,
 | `SentenceTransformer.get_sentence_embedding_dimension()` | `SentenceTransformer.get_embedding_dimension()` |
 | `SparseEncoder.get_sentence_embedding_dimension()` | `SparseEncoder.get_embedding_dimension()` |
 | `SentenceTransformer.truncate_sentence_embeddings(dim)` | `SentenceTransformer.truncate_embeddings(dim)` |
-| `model.encode(sentences=...)` | `model.encode(inputs=...)`<br>[`encode_query()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query), [`encode_document()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document), 대응하는 [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder) 메서드, [`predict()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.predict), [`rank()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.rank)도 해당합니다 |
+| `model.encode(sentences=...)` | `model.encode(inputs=...)`<br>[`encode_query()`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query), [`encode_document()`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document), 대응하는 [`SparseEncoder`](package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder) 메서드, [`predict()`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.predict), [`rank()`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.rank)도 해당합니다 |
 
 **모듈 수준의 이름 변경**
 
@@ -146,17 +146,17 @@ v5.4 릴리스는 코드베이스를 공유 `base` 패키지로 재구성하고,
 
 ### ``CrossEncoder.max_length`` 프로퍼티의 이름이 ``max_seq_length``로 변경됨
 
-[`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)와의 일관성을 위해 [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)의 `max_length` 프로퍼티 이름을 `max_seq_length`로 바꾸었습니다. `model.max_length`에 접근해도 여전히 동작하지만 사용 중단 경고가 발생합니다.
+[`SentenceTransformer`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)와의 일관성을 위해 [`CrossEncoder`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)의 `max_length` 프로퍼티 이름을 `max_seq_length`로 바꾸었습니다. `model.max_length`에 접근해도 여전히 동작하지만 사용 중단 경고가 발생합니다.
 
 
 ### 트레이너 ``tokenizer`` 매개변수의 이름이 ``processing_class``로 변경됨
 
-업스트림 `transformers` [`Trainer`](https://huggingface.co/docs/transformers/main/en/main_classes/trainer#transformers.Trainer)에 맞춰 [`SentenceTransformerTrainer`](https://www.sbert.net/docs/package_reference/sentence_transformer/trainer.html#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer), [`CrossEncoderTrainer`](https://www.sbert.net/docs/package_reference/cross_encoder/trainer.html#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer), [`SparseEncoderTrainer`](https://www.sbert.net/docs/package_reference/sparse_encoder/trainer.html#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer)의 `tokenizer` 매개변수 이름을 `processing_class`로 바꾸었습니다. 이전 이름도 사용 중단 경고와 함께 받아들입니다.
+업스트림 `transformers` [`Trainer`](https://huggingface.co/docs/transformers/main/en/main_classes/trainer#transformers.Trainer)에 맞춰 [`SentenceTransformerTrainer`](package_reference/sentence_transformer/trainer.md#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer), [`CrossEncoderTrainer`](package_reference/cross_encoder/trainer.md#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer), [`SparseEncoderTrainer`](package_reference/sparse_encoder/trainer.md#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer)의 `tokenizer` 매개변수 이름을 `processing_class`로 바꾸었습니다. 이전 이름도 사용 중단 경고와 함께 받아들입니다.
 
 
 ### ``tokenizer_kwargs``의 이름이 ``processor_kwargs``로 변경됨
 
-멀티모달 모델이 토크나이저가 아니라 프로세서를 사용한다는 점을 반영해 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer), [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder), [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)의 `tokenizer_kwargs` 매개변수 이름을 `processor_kwargs`로 바꾸었습니다. 이전 이름도 사용 중단 경고와 함께 받아들입니다.
+멀티모달 모델이 토크나이저가 아니라 프로세서를 사용한다는 점을 반영해 [`SentenceTransformer`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer), [`SparseEncoder`](package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder), [`CrossEncoder`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)의 `tokenizer_kwargs` 매개변수 이름을 `processor_kwargs`로 바꾸었습니다. 이전 이름도 사용 중단 경고와 함께 받아들입니다.
 
 === "v5.x"
 
@@ -189,12 +189,12 @@ v5.4 릴리스는 코드베이스를 공유 `base` 패키지로 재구성하고,
 
 | v5.x | v5.4+ |
 | --- | --- |
-| `activation_fn`을 [`predict()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.predict)에 전달하면 모델 인스턴스에 유지됨 | [`predict()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.predict)에 전달한 `activation_fn`은 이제 해당 호출에만 적용되며 인스턴스를 수정하지 않습니다. |
+| `activation_fn`을 [`predict()`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.predict)에 전달하면 모델 인스턴스에 유지됨 | [`predict()`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.predict)에 전달한 `activation_fn`은 이제 해당 호출에만 적용되며 인스턴스를 수정하지 않습니다. |
 
 
 ### ``push_to_hub``에서 ``tags`` 매개변수 제거
 
-모든 모델 유형의 [`push_to_hub()`](https://www.sbert.net/docs/package_reference/base/model.html#sentence_transformers.base.model.BaseModel.push_to_hub)에서 `tags` 매개변수를 제거했습니다. 대신 [`push_to_hub()`](https://www.sbert.net/docs/package_reference/base/model.html#sentence_transformers.base.model.BaseModel.push_to_hub)를 호출하기 전에 `model.model_card_data.tags.append("my-tag")`를 사용하세요.
+모든 모델 유형의 [`push_to_hub()`](package_reference/base/model.md#sentence_transformers.base.model.BaseModel.push_to_hub)에서 `tags` 매개변수를 제거했습니다. 대신 [`push_to_hub()`](package_reference/base/model.md#sentence_transformers.base.model.BaseModel.push_to_hub)를 호출하기 전에 `model.model_card_data.tags.append("my-tag")`를 사용하세요.
 
 
 ### CausalLM 모델의 기본 풀링
@@ -215,19 +215,19 @@ model = SentenceTransformer(modules=[transformer, pooling])
 
 ### 사용자 지정 모듈과 손실 작성자를 위한 변경 사항
 
-다음 변경 사항은 사용자 지정 [`InputModule`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule) 서브클래스나 사용자 지정 [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 손실을 작성하는 경우에만 해당합니다.
+다음 변경 사항은 사용자 지정 [`InputModule`](package_reference/base/modules.md#sentence_transformers.base.modules.InputModule) 서브클래스나 사용자 지정 [`CrossEncoder`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 손실을 작성하는 경우에만 해당합니다.
 
 **tokenize가 preprocess로 대체됨**
 
-[`InputModule`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule) 서브클래스([`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 포함)의 `tokenize()` 메서드가, 프롬프트와 멀티모달 입력을 지원하는 더 넓은 시그니처의 [`preprocess()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule.preprocess)로 대체되었습니다. 이전 `tokenize` 메서드는 여전히 동작하지만 사용 중단되었으며 향후 버전에서 제거될 예정입니다. 사용자 지정 [`InputModule`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule) 서브클래스가 있다면 `tokenize` 대신 [`preprocess()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule.preprocess)를 구현하세요. (사용자 지정 손실 등에서) `tokenize`를 직접 호출하지 않는다면 영향을 받지 않습니다.
+[`InputModule`](package_reference/base/modules.md#sentence_transformers.base.modules.InputModule) 서브클래스([`Transformer`](package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 포함)의 `tokenize()` 메서드가, 프롬프트와 멀티모달 입력을 지원하는 더 넓은 시그니처의 [`preprocess()`](package_reference/base/modules.md#sentence_transformers.base.modules.InputModule.preprocess)로 대체되었습니다. 이전 `tokenize` 메서드는 여전히 동작하지만 사용 중단되었으며 향후 버전에서 제거될 예정입니다. 사용자 지정 [`InputModule`](package_reference/base/modules.md#sentence_transformers.base.modules.InputModule) 서브클래스가 있다면 `tokenize` 대신 [`preprocess()`](package_reference/base/modules.md#sentence_transformers.base.modules.InputModule.preprocess)를 구현하세요. (사용자 지정 손실 등에서) `tokenize`를 직접 호출하지 않는다면 영향을 받지 않습니다.
 
 **CrossEncoder.forward() 반환 유형**
 
-`CrossEncoder.forward()`는 이제 `SequenceClassifierOutput` 대신 `"scores"` 키가 있는 `dict[str, Tensor]`를 반환합니다. [`predict()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.predict)만 사용한다면 영향을 받지 않습니다.
+`CrossEncoder.forward()`는 이제 `SequenceClassifierOutput` 대신 `"scores"` 키가 있는 `dict[str, Tensor]`를 반환합니다. [`predict()`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.predict)만 사용한다면 영향을 받지 않습니다.
 
 **CrossEncoder 손실의 prompt와 task 키워드 인수**
 
-모든 CrossEncoder 손실의 `forward` 메서드는 이제 선택적인 `prompt`와 `task` 키워드 인수를 받습니다. 이 인수들은 학습 중에 [`CrossEncoder.preprocess`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.preprocess)로 전달됩니다. 이런 키워드 인수를 받지 않는 기존 사용자 지정 손실도 트레이너가 하위 호환성을 처리하므로 계속 동작합니다. 사용자 지정 손실을 사용하지 않는다면 영향을 받지 않습니다.
+모든 CrossEncoder 손실의 `forward` 메서드는 이제 선택적인 `prompt`와 `task` 키워드 인수를 받습니다. 이 인수들은 학습 중에 [`CrossEncoder.preprocess`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.preprocess)로 전달됩니다. 이런 키워드 인수를 받지 않는 기존 사용자 지정 손실도 트레이너가 하위 호환성을 처리하므로 계속 동작합니다. 사용자 지정 손실을 사용하지 않는다면 영향을 받지 않습니다.
 
 === "v5.x"
 
@@ -256,17 +256,17 @@ model = SentenceTransformer(modules=[transformer, pooling])
 
 ## v4.x에서 v5.x로 마이그레이션하기
 
-Sentence Transformers v5 릴리스는 [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder) 임베딩 모델(자세한 내용은 [Sparse Encoder 사용법](sparse_encoder/usage/usage.md) 참고)과 함께 [`SparseEncoderTrainer`](https://www.sbert.net/docs/package_reference/sparse_encoder/trainer.html#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer), [`SparseEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/sparse_encoder/training_args.html#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments)를 포함한 폭넓은 학습 도구를 도입했습니다. v3([`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 갱신)나 v4([`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 갱신)와 달리 이 업데이트에서는 어떤 학습 메서드도 사용 중단되지 않습니다.
+Sentence Transformers v5 릴리스는 [`SparseEncoder`](package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder) 임베딩 모델(자세한 내용은 [Sparse Encoder 사용법](sparse_encoder/usage/usage.md) 참고)과 함께 [`SparseEncoderTrainer`](package_reference/sparse_encoder/trainer.md#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer), [`SparseEncoderTrainingArguments`](package_reference/sparse_encoder/training_args.md#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments)를 포함한 폭넓은 학습 도구를 도입했습니다. v3([`SentenceTransformer`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 갱신)나 v4([`CrossEncoder`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 갱신)와 달리 이 업데이트에서는 어떤 학습 메서드도 사용 중단되지 않습니다.
 
 
 ### model.encode 마이그레이션
 
-두 개의 새 메서드 [`encode_query()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)와 [`encode_document()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document)를 도입합니다. 정보 검색 작업에서는 [`encode()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode) 메서드 대신 이 메서드를 사용하는 것이 좋습니다. 이 메서드들은 [`encode()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)의 특화된 버전으로, 정확히 두 가지 점에서 다릅니다.
+두 개의 새 메서드 [`encode_query()`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)와 [`encode_document()`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document)를 도입합니다. 정보 검색 작업에서는 [`encode()`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode) 메서드 대신 이 메서드를 사용하는 것이 좋습니다. 이 메서드들은 [`encode()`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)의 특화된 버전으로, 정확히 두 가지 점에서 다릅니다.
 
 1. `prompt_name`이나 `prompt`를 제공하지 않으면, 모델의 `prompts` 딕셔너리에 있는 경우 미리 정의된 "query" 프롬프트를 사용합니다.
-2. `task`를 "query"로 설정합니다. 모델에 [`Router`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Router) 모듈이 있으면 "query" 작업 유형을 사용해 입력을 적절한 하위 모듈로 라우팅합니다.
+2. `task`를 "query"로 설정합니다. 모델에 [`Router`](package_reference/base/modules.md#sentence_transformers.base.modules.Router) 모듈이 있으면 "query" 작업 유형을 사용해 입력을 적절한 하위 모듈로 라우팅합니다.
 
-같은 메서드가 [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder) 모델에도 적용됩니다.
+같은 메서드가 [`SparseEncoder`](package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder) 모델에도 적용됩니다.
 
 **encode_query와 encode_document**
 
@@ -307,7 +307,7 @@ Sentence Transformers v5 릴리스는 [`SparseEncoder`](https://www.sbert.net/do
     # => (1, 768) (1, 768)
     ```
 
-여러 프로세스를 사용해 대규모 데이터세트를 병렬로 인코딩하던 [`encode_multi_process()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_multi_process) 메서드도 사용 중단했습니다. 이 메서드는 이제 `device`, `pool`, `chunk_size` 인수가 있는 [`encode()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode) 메서드에 통합되었습니다. 여러 프로세스를 사용하려면 `device` 인수에 디바이스 리스트를, 단일 프로세스를 사용하려면 디바이스 하나를 제공하세요. `pool` 인수로는 여러 호출에서 재사용할 다중 처리 풀을 전달할 수 있고, `chunk_size` 인수로는 각 프로세스에 병렬로 보내는 청크의 크기를 제어할 수 있습니다.
+여러 프로세스를 사용해 대규모 데이터세트를 병렬로 인코딩하던 [`encode_multi_process()`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_multi_process) 메서드도 사용 중단했습니다. 이 메서드는 이제 `device`, `pool`, `chunk_size` 인수가 있는 [`encode()`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode) 메서드에 통합되었습니다. 여러 프로세스를 사용하려면 `device` 인수에 디바이스 리스트를, 단일 프로세스를 사용하려면 디바이스 하나를 제공하세요. `pool` 인수로는 여러 호출에서 재사용할 다중 처리 풀을 전달할 수 있고, `chunk_size` 인수로는 각 프로세스에 병렬로 보내는 청크의 크기를 제어할 수 있습니다.
 
 **encode_multi_process 사용 중단 -> encode**
 
@@ -397,9 +397,9 @@ Sentence Transformers v5 릴리스는 [`SparseEncoder`](https://www.sbert.net/do
 
 ### Asym에서 Router로 마이그레이션
 
-`Asym` 모듈은 새로운 [`Router`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Router) 모듈로 이름이 바뀌고 갱신되었습니다. 이 모듈은 같은 기능을 더 일관된 API와 추가 기능으로 제공합니다. 새 [`Router`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Router) 모듈을 사용하면 쿼리 임베딩과 문서 임베딩 같은 여러 작업을 더 유연하게 라우팅할 수 있으며, 작업마다, 특히 쿼리와 문서마다 다른 처리가 필요한 비대칭 모델을 다룰 때 권장됩니다.
+`Asym` 모듈은 새로운 [`Router`](package_reference/base/modules.md#sentence_transformers.base.modules.Router) 모듈로 이름이 바뀌고 갱신되었습니다. 이 모듈은 같은 기능을 더 일관된 API와 추가 기능으로 제공합니다. 새 [`Router`](package_reference/base/modules.md#sentence_transformers.base.modules.Router) 모듈을 사용하면 쿼리 임베딩과 문서 임베딩 같은 여러 작업을 더 유연하게 라우팅할 수 있으며, 작업마다, 특히 쿼리와 문서마다 다른 처리가 필요한 비대칭 모델을 다룰 때 권장됩니다.
 
-[`encode_query()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)와 [`encode_document()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document) 메서드는 [`Router`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Router) 모듈이 입력을 각각 쿼리 또는 문서 하위 모듈로 라우팅하는 데 사용하는 `task` 매개변수를 자동으로 설정합니다.
+[`encode_query()`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)와 [`encode_document()`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document) 메서드는 [`Router`](package_reference/base/modules.md#sentence_transformers.base.modules.Router) 모듈이 입력을 각각 쿼리 또는 문서 하위 모듈로 라우팅하는 데 사용하는 `task` 매개변수를 자동으로 설정합니다.
 
 ??? note "Asym -> Router"
 
@@ -941,11 +941,11 @@ Sentence Transformers v5 릴리스는 [`SparseEncoder`](https://www.sbert.net/do
 
 ## v3.x에서 v4.x로 마이그레이션하기
 
-Sentence Transformers v4 릴리스는 [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 리랭커/쌍 분류 모델의 학습을 리팩터링해 [`CrossEncoder.fit`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit)을 [`CrossEncoderTrainer`](https://www.sbert.net/docs/package_reference/cross_encoder/trainer.html#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)와 [`CrossEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/cross_encoder/training_args.html#sentence_transformers.cross_encoder.training_args.CrossEncoderTrainingArguments)로 대체했습니다. v3에서 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델에 했던 것처럼, 이 업데이트는 [`CrossEncoder.fit`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.fit)을 약하게 사용 중단했습니다. 즉, 여전히 동작하지만 새로운 v4.x 학습 형식으로 전환하는 것이 좋습니다. 내부적으로 이 메서드는 이제 새 트레이너를 사용합니다.
+Sentence Transformers v4 릴리스는 [`CrossEncoder`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 리랭커/쌍 분류 모델의 학습을 리팩터링해 [`CrossEncoder.fit`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit)을 [`CrossEncoderTrainer`](package_reference/cross_encoder/trainer.md#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)와 [`CrossEncoderTrainingArguments`](package_reference/cross_encoder/training_args.md#sentence_transformers.cross_encoder.training_args.CrossEncoderTrainingArguments)로 대체했습니다. v3에서 [`SentenceTransformer`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델에 했던 것처럼, 이 업데이트는 [`CrossEncoder.fit`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.fit)을 약하게 사용 중단했습니다. 즉, 여전히 동작하지만 새로운 v4.x 학습 형식으로 전환하는 것이 좋습니다. 내부적으로 이 메서드는 이제 새 트레이너를 사용합니다.
 
 !!! warning
 
-    [`CrossEncoder.fit`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.fit)을 사용하는 코드가 없다면 v3.x에서 v4.x로 업데이트하기 위해 코드를 변경할 필요가 없습니다.
+    [`CrossEncoder.fit`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.fit)을 사용하는 코드가 없다면 v3.x에서 v4.x로 업데이트하기 위해 코드를 변경할 필요가 없습니다.
 
     사용하는 코드가 있다면 여전히 동작하지만, 더 많은 학습 인수와 기능을 사용할 수 있는 새로운 v4.x 학습 형식으로 전환하는 것이 좋습니다. 자세한 내용은 [학습 개요](cross_encoder/training_overview.md)를 참고하세요.
 
@@ -1595,19 +1595,19 @@ Sentence Transformers v4 릴리스는 [`CrossEncoder`](https://www.sbert.net/doc
 
 !!! note
 
-    이전 [`CrossEncoder.fit`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.fit) 메서드는 약하게 사용 중단되었을 뿐 여전히 동작합니다. 이제 내부적으로 새로운 [`CrossEncoderTrainer`](https://www.sbert.net/docs/package_reference/cross_encoder/trainer.html#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)를 사용합니다.
+    이전 [`CrossEncoder.fit`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.fit) 메서드는 약하게 사용 중단되었을 뿐 여전히 동작합니다. 이제 내부적으로 새로운 [`CrossEncoderTrainer`](package_reference/cross_encoder/trainer.md#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)를 사용합니다.
 
 
 ### CrossEncoder 평가기 마이그레이션
 
 | v3.x | v4.x(권장) |
 | --- | --- |
-| `CEBinaryAccuracyEvaluator` | 같은 입력과 출력을 사용하는 포괄적인 평가기인 [`CrossEncoderClassificationEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderClassificationEvaluator)를 사용하세요. |
-| `CEBinaryClassificationEvaluator` | 같은 입력과 출력을 사용하는 포괄적인 평가기인 [`CrossEncoderClassificationEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderClassificationEvaluator)를 사용하세요. |
-| `CECorrelationEvaluator` | [`CrossEncoderCorrelationEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderCorrelationEvaluator)를 사용하세요. 이 평가기는 이름이 바뀌었습니다. |
-| `CEF1Evaluator` | 같은 입력과 출력을 사용하는 포괄적인 평가기인 [`CrossEncoderClassificationEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderClassificationEvaluator)를 사용하세요. |
-| `CESoftmaxAccuracyEvaluator` | 같은 입력과 출력을 사용하는 포괄적인 평가기인 [`CrossEncoderClassificationEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderClassificationEvaluator)를 사용하세요. |
-| `CERerankingEvaluator` | [`CrossEncoderRerankingEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator)로 이름 변경. 이 평가기는 이름이 바뀌었습니다 |
+| `CEBinaryAccuracyEvaluator` | 같은 입력과 출력을 사용하는 포괄적인 평가기인 [`CrossEncoderClassificationEvaluator`](package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderClassificationEvaluator)를 사용하세요. |
+| `CEBinaryClassificationEvaluator` | 같은 입력과 출력을 사용하는 포괄적인 평가기인 [`CrossEncoderClassificationEvaluator`](package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderClassificationEvaluator)를 사용하세요. |
+| `CECorrelationEvaluator` | [`CrossEncoderCorrelationEvaluator`](package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderCorrelationEvaluator)를 사용하세요. 이 평가기는 이름이 바뀌었습니다. |
+| `CEF1Evaluator` | 같은 입력과 출력을 사용하는 포괄적인 평가기인 [`CrossEncoderClassificationEvaluator`](package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderClassificationEvaluator)를 사용하세요. |
+| `CESoftmaxAccuracyEvaluator` | 같은 입력과 출력을 사용하는 포괄적인 평가기인 [`CrossEncoderClassificationEvaluator`](package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderClassificationEvaluator)를 사용하세요. |
+| `CERerankingEvaluator` | [`CrossEncoderRerankingEvaluator`](package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator)로 이름 변경. 이 평가기는 이름이 바뀌었습니다 |
 
 !!! note
 
@@ -1616,11 +1616,11 @@ Sentence Transformers v4 릴리스는 [`CrossEncoder`](https://www.sbert.net/doc
 
 ## v2.x에서 v3.x로 마이그레이션하기
 
-Sentence Transformers v3 릴리스는 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 임베딩 모델의 학습을 리팩터링해 [`SentenceTransformer.fit`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit)을 [`SentenceTransformerTrainer`](https://www.sbert.net/docs/package_reference/sentence_transformer/trainer.html#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)와 [`SentenceTransformerTrainingArguments`](https://www.sbert.net/docs/package_reference/sentence_transformer/training_args.html#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments)로 대체했습니다. 이 업데이트는 [`SentenceTransformer.fit`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit)을 약하게 사용 중단했습니다. 즉, 여전히 동작하지만 새로운 v3.x 학습 형식으로 전환하는 것이 좋습니다. 내부적으로 이 메서드는 이제 새 트레이너를 사용합니다.
+Sentence Transformers v3 릴리스는 [`SentenceTransformer`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 임베딩 모델의 학습을 리팩터링해 [`SentenceTransformer.fit`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit)을 [`SentenceTransformerTrainer`](package_reference/sentence_transformer/trainer.md#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)와 [`SentenceTransformerTrainingArguments`](package_reference/sentence_transformer/training_args.md#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments)로 대체했습니다. 이 업데이트는 [`SentenceTransformer.fit`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit)을 약하게 사용 중단했습니다. 즉, 여전히 동작하지만 새로운 v3.x 학습 형식으로 전환하는 것이 좋습니다. 내부적으로 이 메서드는 이제 새 트레이너를 사용합니다.
 
 !!! warning
 
-    [`SentenceTransformer.fit`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit)을 사용하는 코드가 없다면 v2.x에서 v3.x로 업데이트하기 위해 코드를 변경할 필요가 없습니다.
+    [`SentenceTransformer.fit`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit)을 사용하는 코드가 없다면 v2.x에서 v3.x로 업데이트하기 위해 코드를 변경할 필요가 없습니다.
 
     사용하는 코드가 있다면 여전히 동작하지만, 더 많은 학습 인수와 기능을 사용할 수 있는 새로운 v3.x 학습 형식으로 전환하는 것이 좋습니다. 자세한 내용은 [학습 개요](sentence_transformer/training_overview.md)를 참고하세요.
 
@@ -2276,6 +2276,6 @@ Sentence Transformers v3 릴리스는 [`SentenceTransformer`](https://www.sbert.
 | v2.x | v3.x(권장) |
 | --- | --- |
 | `ParallelSentencesDataset` | [`Dataset`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.Dataset)을 직접 만들고 임베딩용 `label` 열을 추가합니다. 또는 미리 제공하는 [병렬 문장 데이터세트](https://huggingface.co/collections/sentence-transformers/parallel-sentences-datasets-6644d644123d31ba5b1c8785) 중 하나를 불러오는 것도 고려해 보세요. |
-| `SentenceLabelDataset` | [`Dataset`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.Dataset)을 불러오거나 만들고 `SentenceTransformerTrainingArguments(batch_sampler=BatchSamplers.GROUP_BY_LABEL)`을 사용합니다([`GroupByLabelBatchSampler`](https://www.sbert.net/docs/package_reference/base/sampler.html#sentence_transformers.base.sampler.GroupByLabelBatchSampler) 사용). 서로 다른 레이블이 최소 2개, 레이블마다 샘플이 최소 2개 있도록 각 배치를 구성합니다. BatchTripletLosses에 권장됩니다. |
+| `SentenceLabelDataset` | [`Dataset`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.Dataset)을 불러오거나 만들고 `SentenceTransformerTrainingArguments(batch_sampler=BatchSamplers.GROUP_BY_LABEL)`을 사용합니다([`GroupByLabelBatchSampler`](package_reference/base/sampler.md#sentence_transformers.base.sampler.GroupByLabelBatchSampler) 사용). 서로 다른 레이블이 최소 2개, 레이블마다 샘플이 최소 2개 있도록 각 배치를 구성합니다. BatchTripletLosses에 권장됩니다. |
 | `DenoisingAutoEncoderDataset` | [`Dataset.map`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.Dataset.map) 등을 사용해 텍스트가 있는 [`Dataset`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.Dataset)에 노이즈가 있는 텍스트 열을 직접 추가합니다. |
-| `NoDuplicatesDataLoader` | [`Dataset`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.Dataset)을 불러오거나 만들고 `SentenceTransformerTrainingArguments(batch_sampler=BatchSamplers.NO_DUPLICATES)`를 사용합니다([`NoDuplicatesBatchSampler`](https://www.sbert.net/docs/package_reference/base/sampler.html#sentence_transformers.base.sampler.NoDuplicatesBatchSampler) 사용). [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)에 권장됩니다. |
+| `NoDuplicatesDataLoader` | [`Dataset`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.Dataset)을 불러오거나 만들고 `SentenceTransformerTrainingArguments(batch_sampler=BatchSamplers.NO_DUPLICATES)`를 사용합니다([`NoDuplicatesBatchSampler`](package_reference/base/sampler.md#sentence_transformers.base.sampler.NoDuplicatesBatchSampler) 사용). [`MultipleNegativesRankingLoss`](package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)에 권장됩니다. |

@@ -255,7 +255,7 @@ SQLAlchemy 표현식 언어 구성 요소를 만들 때 사용하는, `sqlalchem
 
       더 보기
 
-      [New “post compile” bound parameters used for LIMIT/OFFSET in Oracle, SQL Server](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-4808).
+      [Oracle, SQL Server에서 LIMIT/OFFSET에 새로운 “컴파일 후” 바인드 매개변수 사용](../changelog/migration_14.md#change-4808).
 
   더 보기
 
@@ -6012,7 +6012,7 @@ SQLAlchemy 표현식 언어 구성 요소를 만들 때 사용하는, `sqlalchem
 
   더 보기
 
-  [Improved column labeling for simple column expressions using CAST or similar](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-4449)
+  [CAST 또는 유사한 것을 사용하는 단순 열 표현식의 열 레이블 개선](../changelog/migration_14.md#change-4449)
 
 ***class* sqlalchemy.sql.expression.True_**
   *상속 원본*: `sqlalchemy.sql.expression.SingletonConstant`, `sqlalchemy.sql.roles.ConstExprRole`, [`sqlalchemy.sql.expression.ColumnElement`](#sqlalchemy.sql.expression.ColumnElement "sqlalchemy.sql.expression.ColumnElement")

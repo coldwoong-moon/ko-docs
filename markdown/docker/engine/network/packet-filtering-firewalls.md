@@ -20,7 +20,7 @@ Linux에서 Docker는 네트워크 격리, [포트 게시](port-publishing.md), 
 
 브리지 네트워크의 경우 iptables와 nftables는 기능이 같습니다.
 
-Docker Engine 옵션 `firewall-backend`를 사용해 iptables와 nftables 가운데 무엇을 사용할지 선택할 수 있습니다. [데몬 구성](https://docs.docker.com/reference/cli/dockerd/)을 참고하세요.
+Docker Engine 옵션 `firewall-backend`를 사용해 iptables와 nftables 가운데 무엇을 사용할지 선택할 수 있습니다. [데몬 구성](../../reference/cli/dockerd.md)을 참고하세요.
 
 ## 라우터에서 Docker 사용하기
 
@@ -36,7 +36,7 @@ Docker가 포워딩 정책을 "drop"으로 설정하지 못하게 하려면 `/et
 
 ## Docker가 방화벽 규칙을 조작하지 못하게 하기
 
-[데몬 구성](https://docs.docker.com/reference/cli/dockerd/)에서 `iptables`나 `ip6tables` 키를 `false`로 설정하면 Docker가 대부분의 `iptables` 또는 `nftables` 규칙을 만들지 않습니다. 하지만 이 옵션은 대부분의 사용자에게 적합하지 않으며 Docker Engine의 컨테이너 네트워킹을 망가뜨릴 가능성이 높습니다.
+[데몬 구성](../../reference/cli/dockerd.md)에서 `iptables`나 `ip6tables` 키를 `false`로 설정하면 Docker가 대부분의 `iptables` 또는 `nftables` 규칙을 만들지 않습니다. 하지만 이 옵션은 대부분의 사용자에게 적합하지 않으며 Docker Engine의 컨테이너 네트워킹을 망가뜨릴 가능성이 높습니다.
 
 예를 들어 Docker의 방화벽을 비활성화하고 대체 규칙이 없으면, 브리지 네트워크의 컨테이너는 매스커레이딩으로 인터넷 호스트에 접근할 수 없지만 모든 포트가 로컬 네트워크의 호스트에서 접근할 수 있게 됩니다.
 

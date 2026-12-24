@@ -7,14 +7,14 @@
     추론 과정을 따라가 보려면 [멀티모달 임베딩과 리랭커 모델](https://huggingface.co/blog/multimodal-sentence-transformers) 블로그 글을, 이 페이지에서 설명하는 스크립트를 바탕으로 만든 전체 시각적 문서 검색 학습 예제는 [멀티모달 임베딩과 리랭커 모델 학습과 파인튜닝](https://huggingface.co/blog/train-multimodal-sentence-transformers) 블로그 글을 참고하세요.
 
 
-Sentence Transformer 모델은 멀티모달 입력(텍스트, 이미지, 오디오, 비디오)을 처리할 수 있으므로, 텍스트로 이미지 검색하기나 오디오와 텍스트 매칭 같은 교차 모달 검색 작업이 가능합니다. 핵심은 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 모듈의 자동 모달리티 감지입니다. 이 모듈은 내부 모델의 프로세서를 검사해 지원되는 모달리티를 판단한 다음, 각 모달리티의 전처리를 투명하게 처리합니다.
+Sentence Transformer 모델은 멀티모달 입력(텍스트, 이미지, 오디오, 비디오)을 처리할 수 있으므로, 텍스트로 이미지 검색하기나 오디오와 텍스트 매칭 같은 교차 모달 검색 작업이 가능합니다. 핵심은 [`Transformer`](../../../../docs/package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 모듈의 자동 모달리티 감지입니다. 이 모듈은 내부 모델의 프로세서를 검사해 지원되는 모달리티를 판단한 다음, 각 모달리티의 전처리를 투명하게 처리합니다.
 
 따라서 멀티모달 학습은 텍스트 전용 학습과 똑같은 파이프라인, 즉 같은 손실, 같은 트레이너, 같은 평가 도구를 사용합니다. 데이터 콜레이터가 멀티모달 전처리를 자동으로 처리합니다.
 
 
 ## 지원되는 입력 유형
 
-모달리티 지원 여부는 [`model.modalities`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.modalities)와 [`model.supports()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.supports)로 확인하세요. 허용되는 표현, 메타데이터, 모달리티를 결합하는 예제는 [입력 형식](../../../../docs/input_formats.md)을 참고하세요.
+모달리티 지원 여부는 [`model.modalities`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.modalities)와 [`model.supports()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.supports)로 확인하세요. 허용되는 표현, 메타데이터, 모달리티를 결합하는 예제는 [입력 형식](../../../../docs/input_formats.md)을 참고하세요.
 
 ## 학습
 
@@ -47,7 +47,7 @@ train_dataset = load_dataset("tomaarsen/llamaindex-vdr-en-train-preprocessed", "
 eval_dataset = load_dataset("tomaarsen/llamaindex-vdr-en-train-preprocessed", "eval", split="train")
 ```
 
-**3. 손실 함수 정의하기**: [`MatryoshkaLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.MatryoshkaLoss)로 감싼 [`CachedMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.CachedMultipleNegativesRankingLoss)를 사용합니다. 이 조합은 배치 내 네거티브를 사용해 검색용으로 모델을 학습하면서, 더 작은 차원으로 잘라도 효과적인 임베딩을 만들게 합니다.
+**3. 손실 함수 정의하기**: [`MatryoshkaLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.MatryoshkaLoss)로 감싼 [`CachedMultipleNegativesRankingLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.CachedMultipleNegativesRankingLoss)를 사용합니다. 이 조합은 배치 내 네거티브를 사용해 검색용으로 모델을 학습하면서, 더 작은 차원으로 잘라도 효과적인 임베딩을 만들게 합니다.
 
 ```python
 from sentence_transformers.sentence_transformer.losses import CachedMultipleNegativesRankingLoss, MatryoshkaLoss
@@ -56,7 +56,7 @@ loss = CachedMultipleNegativesRankingLoss(model, mini_batch_size=1)
 loss = MatryoshkaLoss(model, loss, matryoshka_dims=[2048, 1536, 1024, 512, 256, 128, 64])
 ```
 
-**4. 평가하기**: 이미지 말뭉치에 대한 텍스트 쿼리로 [`InformationRetrievalEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.InformationRetrievalEvaluator)를 사용해 교차 모달 검색 성능을 측정합니다.
+**4. 평가하기**: 이미지 말뭉치에 대한 텍스트 쿼리로 [`InformationRetrievalEvaluator`](../../../../docs/package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.InformationRetrievalEvaluator)를 사용해 교차 모달 검색 성능을 측정합니다.
 
 ```python
 from sentence_transformers.sentence_transformer.evaluation import InformationRetrievalEvaluator
@@ -69,7 +69,7 @@ eval_evaluator = InformationRetrievalEvaluator(
 )
 ```
 
-**5. 학습하기**: 표준 [`SentenceTransformerTrainer`](https://www.sbert.net/docs/package_reference/sentence_transformer/trainer.html#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)를 사용합니다.
+**5. 학습하기**: 표준 [`SentenceTransformerTrainer`](../../../../docs/package_reference/sentence_transformer/trainer.md#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)를 사용합니다.
 
 ```python
 from sentence_transformers.sentence_transformer.trainer import SentenceTransformerTrainer
@@ -90,9 +90,9 @@ trainer.train()
 
 ## 참고 자료
 
-- [`CachedMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.CachedMultipleNegativesRankingLoss)
-- [`MatryoshkaLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.MatryoshkaLoss)
-- [`InformationRetrievalEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.InformationRetrievalEvaluator)
+- [`CachedMultipleNegativesRankingLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.CachedMultipleNegativesRankingLoss)
+- [`MatryoshkaLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.MatryoshkaLoss)
+- [`InformationRetrievalEvaluator`](../../../../docs/package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.InformationRetrievalEvaluator)
 - [학습 개요](../../../../docs/sentence_transformer/training_overview.md)
 - [손실 개요](../../../../docs/sentence_transformer/loss_overview.md)
 - [사전 학습된 모델](../../../../docs/sentence_transformer/pretrained_models.md)

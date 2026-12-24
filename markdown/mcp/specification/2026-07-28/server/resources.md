@@ -231,7 +231,7 @@ MCP의 리소스는 **애플리케이션이 주도**하도록 설계되었으며
 
 전체 프로토콜 메커니즘(확인, `subscriptionId` 연관, 취소)은 [구독][subscriptions]을 참고하세요.
 
-[subscriptions-listen]: https://modelcontextprotocol.io/specification/2026-07-28/schema#subscriptionslistenrequest
+[subscriptions-listen]: ../schema.md#subscriptionslistenrequest
 [subscriptions]: ../basic/patterns/subscriptions.md
 
 ## 메시지 흐름

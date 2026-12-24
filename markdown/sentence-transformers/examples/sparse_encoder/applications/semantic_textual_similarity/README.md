@@ -6,9 +6,9 @@
 
 !!! info "문서"
 
-    1. [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)
-    2. [`SparseEncoder.encode`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode)
-    3. [`SparseEncoder.similarity`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity)
+    1. [`SparseEncoder`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)
+    2. [`SparseEncoder.encode`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode)
+    3. [`SparseEncoder.similarity`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity)
 
 ```python
 from sentence_transformers import SparseEncoder
@@ -58,11 +58,11 @@ A man is playing guitar
 - A woman watches TV            : 1.5672
 ```
 
-이 예제에서 [`SparseEncoder.similarity`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity) 메서드는 `embeddings1`과 `embeddings2` 사이의 가능한 모든 쌍에 대한 코사인 유사도 점수가 든 3x3 행렬을 반환합니다.
+이 예제에서 [`SparseEncoder.similarity`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity) 메서드는 `embeddings1`과 `embeddings2` 사이의 가능한 모든 쌍에 대한 코사인 유사도 점수가 든 3x3 행렬을 반환합니다.
 
 ## 유사도 계산
 
-사용하는 유사도 지표는 SparseEncoder 인스턴스의 [`SparseEncoder.similarity_fn_name`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity_fn_name)에 저장됩니다. 유효한 옵션은 다음과 같습니다.
+사용하는 유사도 지표는 SparseEncoder 인스턴스의 [`SparseEncoder.similarity_fn_name`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity_fn_name)에 저장됩니다. 유효한 옵션은 다음과 같습니다.
 
 - `SimilarityFunction.DOT_PRODUCT`("dot"이라고도 함): 내적(**기본값**)
 - `SimilarityFunction.COSINE`("cosine"이라고도 함): 코사인 유사도
@@ -71,7 +71,7 @@ A man is playing guitar
 
 이 값은 몇 가지 방법으로 바꿀 수 있습니다.
 
-1. 원하는 유사도 함수로 [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder) 인스턴스를 초기화합니다.
+1. 원하는 유사도 함수로 [`SparseEncoder`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder) 인스턴스를 초기화합니다.
 
     ```python
     from sentence_transformers import SparseEncoder, SimilarityFunction
@@ -82,7 +82,7 @@ A man is playing guitar
     )
     ```
 
-2. [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder) 인스턴스에 값을 직접 설정합니다.
+2. [`SparseEncoder`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder) 인스턴스에 값을 직접 설정합니다.
 
     ```python
     from sentence_transformers import SparseEncoder, SimilarityFunction
@@ -93,10 +93,10 @@ A man is playing guitar
 
 3. 저장된 모델의 `config_sentence_transformers.json` 파일에서 `"similarity_fn_name"` 키에 값을 설정합니다. Sparse Encoder 모델을 저장하면 이 값도 자동으로 저장됩니다.
 
-[`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder) 클래스는 임베딩 사이의 유사도를 계산하는 두 가지 메서드를 구현합니다.
+[`SparseEncoder`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder) 클래스는 임베딩 사이의 유사도를 계산하는 두 가지 메서드를 구현합니다.
 
-- [`SparseEncoder.similarity`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity): 모든 임베딩 쌍 사이의 유사도를 계산합니다.
-- [`SparseEncoder.similarity_pairwise`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity_pairwise): 임베딩 사이의 유사도를 짝지어진 쌍별로 계산합니다.
+- [`SparseEncoder.similarity`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity): 모든 임베딩 쌍 사이의 유사도를 계산합니다.
+- [`SparseEncoder.similarity_pairwise`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity_pairwise): 임베딩 사이의 유사도를 짝지어진 쌍별로 계산합니다.
 
 ```python
 from sentence_transformers import SparseEncoder, SimilarityFunction

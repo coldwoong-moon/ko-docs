@@ -20,7 +20,7 @@ Notary 서버를 배포하는 가장 쉬운 방법은 Docker Compose를 사용�
 
 3. Notary 서버와 상호 작용하기 전에 Docker 또는 Notary 클라이언트가 Notary 서버의 인증서를 신뢰하는지 확인합니다.
 
-사용하는 클라이언트에 따라 [Docker](https://docs.docker.com/reference/cli/docker/#notary) 또는 [Notary](https://github.com/docker/notary#using-notary)의 안내를 참고하세요.
+사용하는 클라이언트에 따라 [Docker](../../../reference/cli/docker/index.md#notary) 또는 [Notary](https://github.com/docker/notary#using-notary)의 안내를 참고하세요.
 
 ## 프로덕션에서 Notary를 사용하려는 경우
 

@@ -707,7 +707,7 @@ CREATE TABLE data (
 
         시퀀스의 시작 인덱스입니다. 이 값은 CREATE SEQUENCE 명령이 데이터베이스에 내보내질 때 “START WITH” 절의 값으로 사용됩니다. `None`이면 절이 생략되며, 대부분의 플랫폼에서 이는 시작 값이 1임을 나타냅니다.
 
-        버전 2.0에서 변경: DDL이 “START WITH”를 내보내게 하려면 [`Sequence.start`](#sqlalchemy.schema.Sequence.params.start "sqlalchemy.schema.Sequence") 매개변수가 필요합니다. 이는 [`Sequence.start`](#sqlalchemy.schema.Sequence.params.start "sqlalchemy.schema.Sequence")가 포함되지 않으면 암묵적으로 “START WITH 1”을 렌더링하던 버전 1.4의 변경을 되돌린 것입니다. 자세한 내용은 [The Sequence construct reverts to not having any explicit default “start” value; impacts MS SQL Server](https://docs.sqlalchemy.org/en/21/changelog/whatsnew_20.html#change-7211)을 참고하세요.
+        버전 2.0에서 변경: DDL이 “START WITH”를 내보내게 하려면 [`Sequence.start`](#sqlalchemy.schema.Sequence.params.start "sqlalchemy.schema.Sequence") 매개변수가 필요합니다. 이는 [`Sequence.start`](#sqlalchemy.schema.Sequence.params.start "sqlalchemy.schema.Sequence")가 포함되지 않으면 암묵적으로 “START WITH 1”을 렌더링하던 버전 1.4의 변경을 되돌린 것입니다. 자세한 내용은 [Sequence 구문이 명시적인 기본 “start” 값을 갖지 않는 방식으로 되돌아감. MS SQL Server에 영향](../changelog/whatsnew_20.md#change-7211)을 참고하세요.
       - **increment** – 시퀀스의 증가 값입니다. 이 값은 CREATE SEQUENCE 명령이 데이터베이스에 내보내질 때 “INCREMENT BY” 절의 값으로 사용됩니다. `None`이면 절이 생략되며, 대부분의 플랫폼에서 이는 증가 값이 1임을 나타냅니다.
       - **minvalue** – 시퀀스의 최솟값입니다. 이 값은 CREATE SEQUENCE 명령이 데이터베이스에 내보내질 때 “MINVALUE” 절의 값으로 사용됩니다. `None`이면 절이 생략되며, 대부분의 플랫폼에서 이는 오름차순 시퀀스와 내림차순 시퀀스에 대해 각각 최솟값이 1과 -2^63-1임을 나타냅니다.
       - **maxvalue** – 시퀀스의 최댓값입니다. 이 값은 CREATE SEQUENCE 명령이 데이터베이스에 내보내질 때 “MAXVALUE” 절의 값으로 사용됩니다. `None`이면 절이 생략되며, 대부분의 플랫폼에서 이는 오름차순 시퀀스와 내림차순 시퀀스에 대해 각각 최댓값이 2^63-1과 -1임을 나타냅니다.

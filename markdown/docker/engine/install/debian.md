@@ -54,7 +54,7 @@ Docker를 제거해도 `/var/lib/docker/`에 저장된 이미지, 컨테이너, 
 
 필요에 따라 여러 방법으로 Docker Engine을 설치할 수 있습니다.
 
-- Docker Engine은 [Linux용 Docker Desktop](https://docs.docker.com/desktop/setup/install/linux/)에 함께 들어 있습니다. 가장 쉽고 빠르게 시작하는 방법입니다.
+- Docker Engine은 [Linux용 Docker Desktop](../../desktop/setup/install/linux/index.md)에 함께 들어 있습니다. 가장 쉽고 빠르게 시작하는 방법입니다.
 
 - [Docker의 `apt` 저장소](#install-using-the-repository)를 설정하고 그 저장소에서 Docker Engine을 설치합니다.
 

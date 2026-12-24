@@ -117,7 +117,7 @@ $ docker run -v .:/project:ro,rshared
 
 ## 바인드 마운트와 함께 컨테이너 시작하기
 
-`source` 디렉터리가 있고, 소스 코드를 빌드하면 아티팩트가 다른 디렉터리 `source/target/`에 저장되는 경우를 생각해 보세요. 컨테이너가 `/app/`에서 아티팩트를 사용할 수 있게 하고, 개발 호스트에서 소스를 빌드할 때마다 컨테이너가 새 빌드에 접근하게 하고 싶습니다. 다음 명령을 사용해 `target/` 디렉터리를 컨테이너의 `/app/`에 바인드 마운트합니다. `source` 디렉터리 안에서 명령을 실행하세요. `$(pwd)` 하위 명령은 Linux나 macOS 호스트에서 현재 작업 디렉터리로 확장됩니다. Windows를 사용한다면 [Windows의 경로 변환](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/topics/)도 참고하세요.
+`source` 디렉터리가 있고, 소스 코드를 빌드하면 아티팩트가 다른 디렉터리 `source/target/`에 저장되는 경우를 생각해 보세요. 컨테이너가 `/app/`에서 아티팩트를 사용할 수 있게 하고, 개발 호스트에서 소스를 빌드할 때마다 컨테이너가 새 빌드에 접근하게 하고 싶습니다. 다음 명령을 사용해 `target/` 디렉터리를 컨테이너의 `/app/`에 바인드 마운트합니다. `source` 디렉터리 안에서 명령을 실행하세요. `$(pwd)` 하위 명령은 Linux나 macOS 호스트에서 현재 작업 디렉터리로 확장됩니다. Windows를 사용한다면 [Windows의 경로 변환](../../desktop/troubleshoot-and-support/troubleshoot/topics.md)도 참고하세요.
 
 다음 `--mount`와 `-v` 예의 결과는 같습니다. 첫 번째 예를 실행한 뒤 `devtest` 컨테이너를 제거하지 않으면 둘 다 실행할 수 없습니다.
 

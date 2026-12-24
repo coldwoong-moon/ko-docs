@@ -6,7 +6,7 @@
 
 > 참고: OpenMetrics 2.0은 현재 실험적(릴리스 후보 버전)이므로 일부 세부 사항이 바뀔 수 있습니다. 진행 상황은 [OpenMetrics 2.0 작업 그룹 이슈](https://github.com/prometheus/OpenMetrics/issues/276)에서 확인하세요.
 
-이 가이드는 클라이언트 라이브러리/노출자 작성자와 가장 관련 있는 변경 사항을 다룹니다. ABNF 문법, 적합성 요구 사항, 수집자 규칙을 포함한 완전한 명세는 전체 [OpenMetrics 2.0 명세](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/)를 참고하세요. 오류를 발견하거나 질문이 있으면 [OpenMetrics 저장소](https://github.com/prometheus/OpenMetrics)에 이슈를 등록하세요.
+이 가이드는 클라이언트 라이브러리/노출자 작성자와 가장 관련 있는 변경 사항을 다룹니다. ABNF 문법, 적합성 요구 사항, 수집자 규칙을 포함한 완전한 명세는 전체 [OpenMetrics 2.0 명세](../specs/om/open_metrics_spec_2_0.md)를 참고하세요. 오류를 발견하거나 질문이 있으면 [OpenMetrics 저장소](https://github.com/prometheus/OpenMetrics)에 이슈를 등록하세요.
 
 ## 이 가이드를 사용하는 방법
 
@@ -74,7 +74,7 @@ OM 2.0은 더 이상 공식 protobuf 형식을 명시하지 않습니다. 1.0에
 
 Prometheus protobuf 와이어 형식은 여전히 중요하며 유지 관리됩니다. [노출 형식 문서](../instrumenting/exposition_formats.md)를 참고하세요.
 
-OM 2.0 명세의 [Protocol Negotiation](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#protocol-negotiation)을 참고하세요.
+OM 2.0 명세의 [Protocol Negotiation](../specs/om/open_metrics_spec_2_0.md#protocol-negotiation)을 참고하세요.
 
 ## 이름 짓기 변경 사항
 
@@ -128,7 +128,7 @@ http_requests_total 1027
 
 이제 TYPE 줄과 HELP 줄이 샘플 이름과 정확히 일치하도록 `http_requests_total`을 사용한다는 점에 주목하세요. 이는 필요한 변경 중 가장 흔한 것입니다. 이전에는 샘플에만 있던 접미사를 포함하도록 TYPE과 HELP 메타데이터 이름을 업데이트하세요.
 
-OM 2.0 명세의 [MetricFamily](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#metricfamily)를 참고하세요.
+OM 2.0 명세의 [MetricFamily](../specs/om/open_metrics_spec_2_0.md#metricfamily)를 참고하세요.
 
 ### 카운터 접미사 규칙
 
@@ -172,7 +172,7 @@ MetricFamily 이름은 다음 예약된 접미사로 끝나지 않아야 합니�
 
 이는 must not이 아니라 should not이므로, 이 접미사가 붙은 기존 메트릭도 여전히 파싱됩니다. 그러나 이름을 바꾸면 복합 타입을 클래식 표현으로 펼치는 시스템에서 메트릭을 소비할 때 충돌 버그를 피할 수 있습니다.
 
-OM 2.0 명세의 [MetricFamily](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#metricfamily)를 참고하세요.
+OM 2.0 명세의 [MetricFamily](../specs/om/open_metrics_spec_2_0.md#metricfamily)를 참고하세요.
 
 ### 이름 짓기 변경 사항의 실제
 
@@ -222,7 +222,7 @@ OM 2.0에서는 메트릭과 레이블 이름에 전통적인 `[a-zA-Z0-9_:]` �
 {"process.cpu.seconds"} 4.20072246e+06
 ```
 
-OM 2.0 명세의 [UTF-8 Quoting](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#utf-8-quoting)을 참고하세요.
+OM 2.0 명세의 [UTF-8 Quoting](../specs/om/open_metrics_spec_2_0.md#utf-8-quoting)을 참고하세요.
 
 ### 레이블 이름 따옴표
 
@@ -232,7 +232,7 @@ OM 2.0 명세의 [UTF-8 Quoting](https://prometheus.io/docs/specs/om/open_metric
 {"process.cpu.seconds","node.name"="my_node"} 4.20072246e+06
 ```
 
-OM 2.0 명세의 [UTF-8 Quoting](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#utf-8-quoting)을 참고하세요.
+OM 2.0 명세의 [UTF-8 Quoting](../specs/om/open_metrics_spec_2_0.md#utf-8-quoting)을 참고하세요.
 
 ### 대체 중괄호 문법
 
@@ -247,7 +247,7 @@ OM 2.0 명세의 [UTF-8 Quoting](https://prometheus.io/docs/specs/om/open_metric
 {"process.cpu.seconds","node.name"="my_node"} 4.20072246e+06
 ```
 
-OM 2.0 명세의 [UTF-8 Quoting](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#utf-8-quoting)을 참고하세요.
+OM 2.0 명세의 [UTF-8 Quoting](../specs/om/open_metrics_spec_2_0.md#utf-8-quoting)을 참고하세요.
 
 ## 시작 타임스탬프
 
@@ -320,7 +320,7 @@ http_request_duration_seconds{method="GET"} {count:1027,sum:172.5,bucket:[0.1:80
 
 [예시](#exemplars)도 참고하세요.
 
-OM 2.0 명세의 [Counter](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#counter)와 [Histogram with Classic Buckets](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#histogram-with-classic-buckets)를 참고하세요.
+OM 2.0 명세의 [Counter](../specs/om/open_metrics_spec_2_0.md#counter)와 [Histogram with Classic Buckets](../specs/om/open_metrics_spec_2_0.md#histogram-with-classic-buckets)를 참고하세요.
 
 ## CompositeValue
 
@@ -367,7 +367,7 @@ CompositeValue는 중괄호로 묶이며 공백 없이 쉼표로 구분된 `key:
 
 여기서 `<n>`은 숫자, `<i>`는 정수, `<r>`은 실수, `<off>`는 정수 오프셋, `<len>`은 양의 정수 길이, `<le>`는 실수 값의 버킷 경계입니다. 필드는 표시된 순서대로 나타나야 합니다. 중괄호 안에는 어떤 공백도 있으면 안 됩니다.
 
-OM 2.0 명세의 [CompositeValues](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#compositevalues)를 참고하세요.
+OM 2.0 명세의 [CompositeValues](../specs/om/open_metrics_spec_2_0.md#compositevalues)를 참고하세요.
 
 ### 요약
 
@@ -393,7 +393,7 @@ http_request_duration_seconds_summary {count:1027,sum:172.5,quantile:[0.5:0.013,
 
 샘플 줄 다섯 개가 모두 하나로 합쳐집니다. 분위수 맵은 CompositeValue 블록 안으로 이동합니다. 이제 count와 sum은 필수 필드입니다. 관측값이 없으면 `quantile:[]`(빈 분위수 목록)을 사용합니다.
 
-OM 2.0 명세의 [Summary](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#summary)를 참고하세요.
+OM 2.0 명세의 [Summary](../specs/om/open_metrics_spec_2_0.md#summary)를 참고하세요.
 
 ### 히스토그램
 
@@ -417,7 +417,7 @@ http_request_duration_seconds {count:1027,sum:172.5,bucket:[0.1:800,0.5:950,+Inf
 
 모든 `_bucket`, `_sum`, `_count` 샘플 줄이 단일 CompositeValue로 병합됩니다. 버킷 목록은 +Inf 버킷을 포함한 `threshold:count` 쌍을 사용합니다. 필드는 `count`, `sum`, `bucket` 순서로 나타나야 합니다. `_sum`과 `_count` 접미사는 완전히 사라집니다.
 
-OM 2.0 명세의 [Histogram with Classic Buckets](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#histogram-with-classic-buckets)를 참고하세요.
+OM 2.0 명세의 [Histogram with Classic Buckets](../specs/om/open_metrics_spec_2_0.md#histogram-with-classic-buckets)를 참고하세요.
 
 ### GaugeHistogram
 
@@ -443,7 +443,7 @@ queue_depth_bytes {gcount:23,gsum:1048576,bucket:[1024:5,65536:18,+Inf:23]}
 
 CompositeValue 형식은 클래식 히스토그램과 비슷하지만 `count`와 `sum` 대신 `gcount`와 `gsum`을 사용합니다. `TYPE` 줄도 이 둘을 구분합니다. 필드는 `gcount`, `gsum`, `bucket` 순서로 나타나야 합니다. GaugeHistogram에는 시작 타임스탬프가 없습니다(생성 의미 체계 없음).
 
-OM 2.0 명세의 [GaugeHistogram with Classic Buckets](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#gaugehistogram-with-classic-buckets)를 참고하세요.
+OM 2.0 명세의 [GaugeHistogram with Classic Buckets](../specs/om/open_metrics_spec_2_0.md#gaugehistogram-with-classic-buckets)를 참고하세요.
 
 ### CompositeValue의 실제
 
@@ -506,7 +506,7 @@ OM 2.0:
 queue_depth_bytes {gcount:23,gsum:1048576,bucket:[1024:5,65536:18,+Inf:23]}
 ```
 
-OM 2.0 명세의 [Histogram](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#histogram)과 [GaugeHistogram](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#gaugehistogram)을 참고하세요.
+OM 2.0 명세의 [Histogram](../specs/om/open_metrics_spec_2_0.md#histogram)과 [GaugeHistogram](../specs/om/open_metrics_spec_2_0.md#gaugehistogram)을 참고하세요.
 
 ## 네이티브 히스토그램
 
@@ -528,7 +528,7 @@ OM 2.0 명세의 [Histogram](https://prometheus.io/docs/specs/om/open_metrics_sp
 - `positive_spans` -- 버킷 인덱스를 매핑하는 `offset:length` 쌍의 목록(아래 참고).
 - `positive_buckets` -- 버킷마다 하나씩 있는 관측 횟수의 목록.
 
-스팬은 어떤 지수 버킷이 채워져 있는지 설명하는 `offset:length` 쌍입니다. 첫 번째 스팬의 오프셋은 시작 버킷 인덱스입니다(음수일 수 있음). 길이는 그 인덱스부터 시작하는 연속된 채워진 버킷의 수입니다. 이후 각 스팬의 오프셋은 다음 그룹 전에 건너뛸 빈 버킷의 수입니다. 모든 스팬 길이의 합은 버킷 목록에 있는 값의 총수와 같습니다. 버킷 경계 공식은 명세의 [Native Buckets](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#native-buckets)를 참고하세요.
+스팬은 어떤 지수 버킷이 채워져 있는지 설명하는 `offset:length` 쌍입니다. 첫 번째 스팬의 오프셋은 시작 버킷 인덱스입니다(음수일 수 있음). 길이는 그 인덱스부터 시작하는 연속된 채워진 버킷의 수입니다. 이후 각 스팬의 오프셋은 다음 그룹 전에 건너뛸 빈 버킷의 수입니다. 모든 스팬 길이의 합은 버킷 목록에 있는 값의 총수와 같습니다. 버킷 경계 공식은 명세의 [Native Buckets](../specs/om/open_metrics_spec_2_0.md#native-buckets)를 참고하세요.
 
 음수 스팬과 버킷(`negative_spans`, `negative_buckets`)은 음수 관측값에 대해 같은 문법을 사용합니다.
 
@@ -541,7 +541,7 @@ http_request_duration_seconds {count:59,sum:120.0,schema:3,zero_threshold:1e-4,z
 
 이 예에는 스팬이 두 개 있습니다. 첫 번째는 버킷 인덱스 0에서 시작해 연속된 버킷 3개가 있고, 빈 버킷 2개를 건너뛴 다음, 연속된 버킷 2개가 더 있습니다. 총 버킷 수는 3 + 2 = 5이며 `positive_buckets`의 값 다섯 개와 일치합니다.
 
-OM 2.0 명세의 [Histogram with Native Buckets](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#histogram-with-native-buckets)를 참고하세요.
+OM 2.0 명세의 [Histogram with Native Buckets](../specs/om/open_metrics_spec_2_0.md#histogram-with-native-buckets)를 참고하세요.
 
 ### 클래식과 네이티브의 결합
 
@@ -552,13 +552,13 @@ OM 2.0 명세의 [Histogram with Native Buckets](https://prometheus.io/docs/spec
 http_request_duration_seconds {count:59,sum:120.0,schema:3,zero_threshold:1e-4,zero_count:2,positive_spans:[0:3,2:2],positive_buckets:[10,15,12,8,12],bucket:[0.01:5,0.1:25,1.0:47,10.0:57,+Inf:59]} st@1000000000
 ```
 
-OM 2.0 명세의 [Histogram with both Classic and Native Buckets](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#histogram-with-both-classic-and-native-buckets)를 참고하세요.
+OM 2.0 명세의 [Histogram with both Classic and Native Buckets](../specs/om/open_metrics_spec_2_0.md#histogram-with-both-classic-and-native-buckets)를 참고하세요.
 
 ### 네이티브 버킷이 있는 GaugeHistogram
 
 네이티브 버킷이 있는 GaugeHistogram Sample은 `count`와 `sum` 대신 `gcount`와 `gsum`을 사용한다는 점을 제외하면 히스토그램과 같은 문법을 따릅니다. TYPE 줄도 이 둘을 구분합니다.
 
-OM 2.0 명세의 [GaugeHistogram with Native Buckets](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#gaugehistogram-with-native-buckets)를 참고하세요.
+OM 2.0 명세의 [GaugeHistogram with Native Buckets](../specs/om/open_metrics_spec_2_0.md#gaugehistogram-with-native-buckets)를 참고하세요.
 
 ### 네이티브 히스토그램의 실제
 
@@ -611,7 +611,7 @@ OM 1.0에서 예시 레이블 집합에는 128자라는 엄격한 제한이 있�
 
 OM 1.0에서 히스토그램 예시는 개별 `_bucket` 줄에 나타났습니다. CompositeValue 문법을 사용하는 OM 2.0에서 예시는 CompositeValue 뒤에서 단일 샘플 줄에 붙습니다. 레이블이 없는 예시는 빈 LabelSet `{}`을 사용해야 합니다. Sample에 여러 예시를 붙일 때는 그 Sample의 모든 예시에서 일관된 레이블 이름을 사용하세요.
 
-OM 2.0 명세의 [Exemplars](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#exemplars)를 참고하세요.
+OM 2.0 명세의 [Exemplars](../specs/om/open_metrics_spec_2_0.md#exemplars)를 참고하세요.
 
 ## Unknown 타입
 
@@ -621,4 +621,4 @@ OM 1.0에서 Unknown 타입 메트릭의 Sample은 Number 값만 가질 수 있�
 
 Unknown 타입은 일반적으로 사용하지 않아야 하므로(타입을 확정할 수 없는 제3자 메트릭을 위해 존재함) 이는 사소한 변경입니다. 주로 임의의 Unknown 타입 데이터를 처리해야 하는 수집자와 라이브러리에 영향을 줍니다.
 
-OM 2.0 명세의 [Unknown](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/#unknown)을 참고하세요.
+OM 2.0 명세의 [Unknown](../specs/om/open_metrics_spec_2_0.md#unknown)을 참고하세요.

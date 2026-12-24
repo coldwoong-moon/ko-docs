@@ -24,7 +24,7 @@ Dockerfile은 이미지 빌드의 핵심 입력이며, 고유한 구성에 따�
 
 Dockerfile에 사용하는 기본 파일 이름은 확장자가 없는 `Dockerfile`입니다. 기본 이름을 사용하면 추가 명령 플래그를 지정하지 않고 `docker build` 명령을 실행할 수 있습니다.
 
-일부 프로젝트에서는 특정 목적을 위한 별도의 Dockerfile이 필요할 수 있습니다. 흔한 관례는 이런 파일의 이름을 `<something>.Dockerfile`로 짓는 것입니다. `docker build` 명령의 `--file` 플래그로 Dockerfile 파일 이름을 지정할 수 있습니다. `--file` 플래그에 대해서는 [`docker build` CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/buildx/build/#file)를 참고하세요.
+일부 프로젝트에서는 특정 목적을 위한 별도의 Dockerfile이 필요할 수 있습니다. 흔한 관례는 이런 파일의 이름을 `<something>.Dockerfile`로 짓는 것입니다. `docker build` 명령의 `--file` 플래그로 Dockerfile 파일 이름을 지정할 수 있습니다. `--file` 플래그에 대해서는 [`docker build` CLI 레퍼런스](../../reference/cli/docker/buildx/build.md#file)를 참고하세요.
 
 !!! note "Note"
 

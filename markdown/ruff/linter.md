@@ -23,13 +23,13 @@ $ ruff check path/to/code/    # Lint files in `path/to/code`.
 
 ## 규칙 선택
 
-활성화된 규칙 집합은 [`lint.select`](https://docs.astral.sh/ruff/settings/#lint_select), [`lint.extend-select`](https://docs.astral.sh/ruff/settings/#lint_extend-select),
-[`lint.ignore`](https://docs.astral.sh/ruff/settings/#lint_ignore) 설정으로 제어합니다.
+활성화된 규칙 집합은 [`lint.select`](settings.md#lint_select), [`lint.extend-select`](settings.md#lint_extend-select),
+[`lint.ignore`](settings.md#lint_ignore) 설정으로 제어합니다.
 
 Ruff의 린터는 Flake8 방식의 규칙 코드, 즉 알파벳 접두사 뒤에 숫자가 오는 코드(예: `F401`)를 사용합니다. 접두사는 규칙의 출처를
 나타냅니다(예: `F`는 Pyflakes, `E`는 pycodestyle, `ANN`은 flake8-annotations).
 
-[`lint.select`](https://docs.astral.sh/ruff/settings/#lint_select)와 [`lint.ignore`](https://docs.astral.sh/ruff/settings/#lint_ignore) 같은 규칙 선택자는 전체 규칙 코드(예:
+[`lint.select`](settings.md#lint_select)와 [`lint.ignore`](settings.md#lint_ignore) 같은 규칙 선택자는 전체 규칙 코드(예:
 `F401`)나 유효한 접두사(예: `F`)를 받습니다. 예를 들어 다음과 같은 구성 파일이 있다고 합시다.
 
 === "pyproject.toml"
@@ -56,7 +56,7 @@ Ruff는 `F401`을 제외하고 `E`(pycodestyle)나 `F`(Pyflakes) 접두사가 �
 
 Ruff를 어떻게 구성해야 할지 궁금하다면 다음 **권장 지침**을 참고하세요.
 
-- 규칙 집합을 명시적으로 만들기 위해 [`lint.extend-select`](https://docs.astral.sh/ruff/settings/#lint_extend-select)보다 [`lint.select`](https://docs.astral.sh/ruff/settings/#lint_select)를 사용하세요.
+- 규칙 집합을 명시적으로 만들기 위해 [`lint.extend-select`](settings.md#lint_extend-select)보다 [`lint.select`](settings.md#lint_select)를 사용하세요.
 - `ALL`은 신중하게 사용하세요. `ALL`을 활성화하면 업그레이드할 때마다 새 규칙이 암시적으로 활성화됩니다.
 - 작은 규칙 집합(`select = ["E", "F"]`)으로 시작하여 한 번에 한 그룹씩 추가하세요. 예를 들어 널리 쓰이는 flake8-bugbear 확장을
     활성화하기 위해 `select = ["E", "F", "B"]`로 확장하는 것을 고려할 수 있습니다.
@@ -104,11 +104,11 @@ Ruff를 어떻게 구성해야 할지 궁금하다면 다음 **권장 지침**�
     ```
 
 활성화된 규칙 집합을 결정하기 위해 Ruff는 현재 `pyproject.toml`, 상속된 `pyproject.toml` 파일, CLI(예:
-[`--select`](https://docs.astral.sh/ruff/settings/#lint_select)) 등 다양한 출처의 [`lint.select`](https://docs.astral.sh/ruff/settings/#lint_select)와
-[`lint.ignore`](https://docs.astral.sh/ruff/settings/#lint_ignore)를 조정해야 할 수 있습니다.
+[`--select`](settings.md#lint_select)) 등 다양한 출처의 [`lint.select`](settings.md#lint_select)와
+[`lint.ignore`](settings.md#lint_ignore)를 조정해야 할 수 있습니다.
 
-이런 경우 Ruff는 "우선순위가 가장 높은" [`select`](https://docs.astral.sh/ruff/settings/#lint_select)를 규칙 집합의 기준으로 사용한 다음
-[`extend-select`](https://docs.astral.sh/ruff/settings/#lint_extend-select)와 [`ignore`](https://docs.astral.sh/ruff/settings/#lint_ignore) 조정을 적용합니다. CLI 옵션은
+이런 경우 Ruff는 "우선순위가 가장 높은" [`select`](settings.md#lint_select)를 규칙 집합의 기준으로 사용한 다음
+[`extend-select`](settings.md#lint_extend-select)와 [`ignore`](settings.md#lint_ignore) 조정을 적용합니다. CLI 옵션은
 `pyproject.toml` 옵션보다 우선순위가 높고, 현재 `pyproject.toml` 파일은 상속된 `pyproject.toml` 파일보다 우선순위가 높습니다.
 
 예를 들어 다음과 같은 구성 파일이 있다고 합시다.
@@ -288,7 +288,7 @@ Ruff는 다양한 린트 오류의 자동 수정을 지원합니다. 예를 들�
 $ ruff check --fix
 ```
 
-기본적으로 Ruff는 안전한 수정이 있는 모든 위반을 수정합니다. 규칙이 수정을 지원하는지 확인하려면 [_규칙_](https://docs.astral.sh/ruff/rules/)을 참고하세요.
+기본적으로 Ruff는 안전한 수정이 있는 모든 위반을 수정합니다. 규칙이 수정을 지원하는지 확인하려면 [_규칙_](rules.md)을 참고하세요.
 
 ### 수정의 안전성
 
@@ -298,7 +298,7 @@ Ruff는 수정에 "안전함"과 "안전하지 않음"이라는 레이블을 붙
 구체적으로 안전하지 않은 수정은 런타임 동작의 변경이나 주석의 제거, 또는 둘 다를 초래할 수 있습니다. 반면 안전한 수정은 런타임
 동작을 유지하도록 의도되었으며, 문이나 표현식 전체를 삭제할 때(예: 사용되지 않는 임포트 제거)만 주석을 제거합니다.
 
-예를 들어 [`unnecessary-iterable-allocation-for-first-element`](https://docs.astral.sh/ruff/rules/unnecessary-iterable-allocation-for-first-element/)
+예를 들어 [`unnecessary-iterable-allocation-for-first-element`](rules/unnecessary-iterable-allocation-for-first-element.md)
 (`RUF015`)는 성능이 좋지 않을 수 있는 `list(...)[0]`의 사용을 검사하는 규칙입니다. 수정은 이 패턴을 `next(iter(...))`로 바꾸며,
 그 결과 속도가 크게 빨라질 수 있습니다.
 
@@ -330,7 +330,7 @@ StopIteration
 
 예외 타입의 변경은 상위의 오류 처리를 깨뜨릴 수 있으므로 이 수정은 안전하지 않은 것으로 분류됩니다.
 
-Ruff는 기본적으로 안전한 수정만 적용합니다. 안전하지 않은 수정도 적용하려면 구성 파일에서 [`unsafe-fixes`](https://docs.astral.sh/ruff/settings/#unsafe-fixes)를 활성화하거나 `--fix`와 함께 `--unsafe-fixes` 플래그를 전달하세요.
+Ruff는 기본적으로 안전한 수정만 적용합니다. 안전하지 않은 수정도 적용하려면 구성 파일에서 [`unsafe-fixes`](settings.md#unsafe-fixes)를 활성화하거나 `--fix`와 함께 `--unsafe-fixes` 플래그를 전달하세요.
 
 ```console
 # Apply unsafe fixes
@@ -341,10 +341,10 @@ ruff check --fix --unsafe-fixes
 `--unsafe-fixes`를 사용해도 자동으로 적용할 수 없는 수정이 포함됩니다.
 
 기본적으로 Ruff는 안전하지 않은 수정이 있지만 적용되지 않았을 때 `--unsafe-fixes`를 사용하라는 힌트를 표시합니다.
-[`unsafe-fixes`](https://docs.astral.sh/ruff/settings/#unsafe-fixes) 설정을 `false`로 지정하거나 `--no-unsafe-fixes` 플래그를 사용하면 이 제안을 표시하지
+[`unsafe-fixes`](settings.md#unsafe-fixes) 설정을 `false`로 지정하거나 `--no-unsafe-fixes` 플래그를 사용하면 이 제안을 표시하지
 않을 수 있습니다.
 
-수정의 안전성은 [`lint.extend-safe-fixes`](https://docs.astral.sh/ruff/settings/#lint_extend-safe-fixes)와 [`lint.extend-unsafe-fixes`](https://docs.astral.sh/ruff/settings/#lint_extend-unsafe-fixes) 설정을 사용하여 규칙별로 조정할 수 있습니다.
+수정의 안전성은 [`lint.extend-safe-fixes`](settings.md#lint_extend-safe-fixes)와 [`lint.extend-unsafe-fixes`](settings.md#lint_extend-unsafe-fixes) 설정을 사용하여 규칙별로 조정할 수 있습니다.
 
 예를 들어 다음 구성은 `F601`의 안전하지 않은 수정을 안전한 수정으로 승격하고, `UP034`의 안전한 수정을 안전하지 않은 수정으로 강등합니다.
 
@@ -371,11 +371,11 @@ ruff check --fix --unsafe-fixes
 
 ### 수정 비활성화하기
 
-Ruff가 수정할 규칙 집합을 제한하려면 [`lint.fixable`](https://docs.astral.sh/ruff/settings/#lint_fixable)이나
-[`lint.extend-fixable`](https://docs.astral.sh/ruff/settings/#lint_extend-fixable), 그리고 [`lint.unfixable`](https://docs.astral.sh/ruff/settings/#lint_unfixable) 설정을
+Ruff가 수정할 규칙 집합을 제한하려면 [`lint.fixable`](settings.md#lint_fixable)이나
+[`lint.extend-fixable`](settings.md#lint_extend-fixable), 그리고 [`lint.unfixable`](settings.md#lint_unfixable) 설정을
 사용하세요.
 
-예를 들어 다음 구성은 [`unused-imports`](https://docs.astral.sh/ruff/rules/unused-import/) (`F401`)를 제외한 모든 규칙의 수정을 활성화합니다.
+예를 들어 다음 구성은 [`unused-imports`](rules/unused-import.md) (`F401`)를 제외한 모든 규칙의 수정을 활성화합니다.
 
 === "pyproject.toml"
 
@@ -416,10 +416,10 @@ Ruff는 거짓 양성이든 허용할 수 있는 위반이든 린트 오류를 �
 ### 구성
 
 모든 곳에서 린트 규칙을 제외하려면 명령줄에서, 또는 `pyproject.toml`이나 `ruff.toml` 파일에서
-[`lint.ignore`](https://docs.astral.sh/ruff/settings/#lint_ignore) 설정으로 "무시" 목록에 추가하세요.
+[`lint.ignore`](settings.md#lint_ignore) 설정으로 "무시" 목록에 추가하세요.
 
 파일 경로 접두사나 패턴에 따라 특정 파일에서 린트 규칙을 제외하려면
-[`lint.per-file-ignores`](https://docs.astral.sh/ruff/settings/#lint_per-file-ignores) 설정을 참고하세요.
+[`lint.per-file-ignores`](settings.md#lint_per-file-ignores) 설정을 참고하세요.
 
 ### 주석
 

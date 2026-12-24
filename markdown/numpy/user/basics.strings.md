@@ -7,11 +7,11 @@ NumPy는 주로 수치 라이브러리이지만, 문자열이나 바이트의 Nu
 - 데이터 파일에서 로드하거나 메모리 매핑한 데이터로 작업하는 경우. 데이터의 필드 중 하나 이상이 문자열이나 바이트 문자열이고 필드의 최대 길이를 미리 알고 있습니다. 이는 이름이나 레이블 필드에 자주 사용됩니다.
 - 길이를 알 수 없고 모든 값에 데이터가 정의되어 있을 수도 있고 아닐 수도 있는 Python 문자열의 배열에 NumPy 인덱싱과 브로드캐스팅을 사용하는 경우.
 
-첫 번째 사용 사례를 위해 NumPy는 고정 폭 데이터 타입인 [`numpy.void`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.void "(numpyref에서)"), [`numpy.str_`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.str_ "(numpyref에서)"), [`numpy.bytes_`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.bytes_ "(numpyref에서)")를 제공합니다. 두 번째 사용 사례를 위해 numpy는 `numpy.dtypes.StringDType`을 제공합니다. 아래에서는 고정 폭 문자열 배열과 가변 폭 문자열 배열을 모두 다루는 방법, 두 표현 간에 변환하는 방법을 설명하고, NumPy에서 문자열 데이터를 가장 효율적으로 다루기 위한 몇 가지 조언을 제공합니다.
+첫 번째 사용 사례를 위해 NumPy는 고정 폭 데이터 타입인 [`numpy.void`](../reference/arrays.scalars.md#numpy.void "numpy.void"), [`numpy.str_`](../reference/arrays.scalars.md#numpy.str_ "numpy.str_"), [`numpy.bytes_`](../reference/arrays.scalars.md#numpy.bytes_ "numpy.bytes_")를 제공합니다. 두 번째 사용 사례를 위해 numpy는 [`numpy.dtypes.StringDType`](../reference/routines.dtypes.md#numpy.dtypes.StringDType "numpy.dtypes.StringDType")을 제공합니다. 아래에서는 고정 폭 문자열 배열과 가변 폭 문자열 배열을 모두 다루는 방법, 두 표현 간에 변환하는 방법을 설명하고, NumPy에서 문자열 데이터를 가장 효율적으로 다루기 위한 몇 가지 조언을 제공합니다.
 
 ## 고정 폭 데이터 타입
 
-NumPy 2.0 이전에는 고정 폭 데이터 타입인 [`numpy.str_`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.str_ "(numpyref에서)"), [`numpy.bytes_`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.bytes_ "(numpyref에서)"), [`numpy.void`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.void "(numpyref에서)")가 NumPy에서 문자열과 바이트 문자열을 다루는 데 사용할 수 있는 유일한 타입이었습니다. 이러한 이유로 이들은 각각 문자열과 바이트 문자열의 기본 dtype으로 사용됩니다.
+NumPy 2.0 이전에는 고정 폭 데이터 타입인 [`numpy.str_`](../reference/arrays.scalars.md#numpy.str_ "numpy.str_"), [`numpy.bytes_`](../reference/arrays.scalars.md#numpy.bytes_ "numpy.bytes_"), [`numpy.void`](../reference/arrays.scalars.md#numpy.void "numpy.void")가 NumPy에서 문자열과 바이트 문자열을 다루는 데 사용할 수 있는 유일한 타입이었습니다. 이러한 이유로 이들은 각각 문자열과 바이트 문자열의 기본 dtype으로 사용됩니다.
 
 ```python
 >>> np.array(["hello", "world"])
@@ -29,7 +29,7 @@ array([b'hello', b'world'], dtype='|S5')
 
 이는 1바이트 인코딩이므로 바이트 순서는 *‘|’*(해당 없음)이고, 감지된 데이터 타입은 최대 5문자의 바이트 문자열입니다.
 
-[`numpy.void`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.void "(numpyref에서)")를 사용해 바이트 문자열을 나타낼 수도 있습니다.
+[`numpy.void`](../reference/arrays.scalars.md#numpy.void "numpy.void")를 사용해 바이트 문자열을 나타낼 수도 있습니다.
 
 ```python
 >>> np.array([b"hello", b"world"]).astype(np.void)
@@ -44,11 +44,11 @@ array([b'\x68\x65\x6C\x6C\x6F', b'\x77\x6F\x72\x6C\x64'], dtype='|V5')
 
 참고
 
-`numpy.dtypes.StringDType`은 NumPy에 새로 추가된 것으로, 유연한 사용자 정의 데이터 타입에 대한 NumPy의 새로운 지원을 사용해 구현되었으며, 오래된 NumPy 데이터 타입만큼 프로덕션 워크플로에서 광범위하게 테스트되지는 않았습니다.
+[`numpy.dtypes.StringDType`](../reference/routines.dtypes.md#numpy.dtypes.StringDType "numpy.dtypes.StringDType")은 NumPy에 새로 추가된 것으로, 유연한 사용자 정의 데이터 타입에 대한 NumPy의 새로운 지원을 사용해 구현되었으며, 오래된 NumPy 데이터 타입만큼 프로덕션 워크플로에서 광범위하게 테스트되지는 않았습니다.
 
 실제 문자열 데이터는 길이를 예측할 수 없는 경우가 많습니다. 이런 경우 고정 폭 문자열을 사용하는 것은 불편합니다. 잘라 내지 않고 모든 데이터를 저장하려면 배열을 만들기 전에 배열에 저장할 가장 긴 문자열의 길이를 알아야 하기 때문입니다.
 
-이런 상황을 지원하기 위해 NumPy는 가변 폭 문자열 데이터를 UTF-8 인코딩으로 NumPy 배열에 저장하는 `numpy.dtypes.StringDType`을 제공합니다.
+이런 상황을 지원하기 위해 NumPy는 가변 폭 문자열 데이터를 UTF-8 인코딩으로 NumPy 배열에 저장하는 [`numpy.dtypes.StringDType`](../reference/routines.dtypes.md#numpy.dtypes.StringDType "numpy.dtypes.StringDType")을 제공합니다.
 
 ```python
 >>> from numpy.dtypes import StringDType
@@ -83,7 +83,7 @@ array(['this array has', None, 'as an entry'],
 True
 ```
 
-`na_object`는 어떤 임의의 python 객체든 될 수 있습니다. 흔히 선택하는 것은 [`numpy.nan`](https://numpy.org/doc/2.5/reference/constants.html#numpy.nan "(numpyref에서)"), `float('nan')`, `None`, `pandas.NA`처럼 누락된 데이터를 나타내기 위해 특별히 만든 객체, 또는 `"__placeholder__"`처럼 (아마도) 고유한 문자열입니다.
+`na_object`는 어떤 임의의 python 객체든 될 수 있습니다. 흔히 선택하는 것은 [`numpy.nan`](../reference/constants.md#numpy.nan "numpy.nan"), `float('nan')`, `None`, `pandas.NA`처럼 누락된 데이터를 나타내기 위해 특별히 만든 객체, 또는 `"__placeholder__"`처럼 (아마도) 고유한 문자열입니다.
 
 NumPy는 NaN과 유사한 센티널과 문자열 센티널을 특별히 처리합니다.
 
@@ -144,7 +144,7 @@ ValueError: StringDType only allows string data when string coercion is disabled
 
 ### 고정 폭 문자열과의 상호 캐스팅
 
-`StringDType`은 [`numpy.str_`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.str_ "(numpyref에서)"), [`numpy.bytes_`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.bytes_ "(numpyref에서)"), [`numpy.void`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.void "(numpyref에서)")와의 왕복 캐스트를 지원합니다. 고정 폭 문자열로 캐스팅하는 것은 문자열을 ndarray에 메모리 매핑해야 하거나, 최대 문자열 길이를 아는 열 기반 데이터 형식을 읽고 쓰기 위해 고정 폭 문자열이 필요할 때 가장 유용합니다.
+`StringDType`은 [`numpy.str_`](../reference/arrays.scalars.md#numpy.str_ "numpy.str_"), [`numpy.bytes_`](../reference/arrays.scalars.md#numpy.bytes_ "numpy.bytes_"), [`numpy.void`](../reference/arrays.scalars.md#numpy.void "numpy.void")와의 왕복 캐스트를 지원합니다. 고정 폭 문자열로 캐스팅하는 것은 문자열을 ndarray에 메모리 매핑해야 하거나, 최대 문자열 길이를 아는 열 기반 데이터 형식을 읽고 쓰기 위해 고정 폭 문자열이 필요할 때 가장 유용합니다.
 
 모든 경우에 고정 폭 문자열로 캐스팅하려면 허용되는 최대 문자열 길이를 지정해야 합니다:
 
@@ -165,11 +165,11 @@ TypeError: cannot cast dtype StringDType() to <class 'numpy.dtypes.StrDType'>.
 array(['hello', 'world'], dtype='<U5')
 ```
 
-[`numpy.bytes_`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.bytes_ "(numpyref에서)") 캐스트는 ASCII 문자만 포함하는 것으로 알려진 문자열 데이터에 가장 유용합니다. 이 범위를 벗어난 문자는 UTF-8 인코딩에서 단일 바이트로 표현할 수 없어 거부되기 때문입니다.
+[`numpy.bytes_`](../reference/arrays.scalars.md#numpy.bytes_ "numpy.bytes_") 캐스트는 ASCII 문자만 포함하는 것으로 알려진 문자열 데이터에 가장 유용합니다. 이 범위를 벗어난 문자는 UTF-8 인코딩에서 단일 바이트로 표현할 수 없어 거부되기 때문입니다.
 
-유효한 모든 유니코드 문자열은 [`numpy.str_`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.str_ "(numpyref에서)")로 캐스팅할 수 있습니다. 다만 [`numpy.str_`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.str_ "(numpyref에서)")는 모든 문자에 32비트 UCS4 인코딩을 사용하므로, 메모리 효율이 더 높은 인코딩으로 잘 표현할 수 있는 실제 텍스트 데이터에서는 메모리를 낭비하는 경우가 많습니다.
+유효한 모든 유니코드 문자열은 [`numpy.str_`](../reference/arrays.scalars.md#numpy.str_ "numpy.str_")로 캐스팅할 수 있습니다. 다만 [`numpy.str_`](../reference/arrays.scalars.md#numpy.str_ "numpy.str_")는 모든 문자에 32비트 UCS4 인코딩을 사용하므로, 메모리 효율이 더 높은 인코딩으로 잘 표현할 수 있는 실제 텍스트 데이터에서는 메모리를 낭비하는 경우가 많습니다.
 
-또한 유효한 모든 유니코드 문자열은 [`numpy.void`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.void "(numpyref에서)")로 캐스팅하여 UTF-8 바이트를 출력 배열에 직접 저장할 수 있습니다.
+또한 유효한 모든 유니코드 문자열은 [`numpy.void`](../reference/arrays.scalars.md#numpy.void "numpy.void")로 캐스팅하여 UTF-8 바이트를 출력 배열에 직접 저장할 수 있습니다.
 
 ```python
 >>> arr = np.array(["hello", "world"], dtype=StringDType())

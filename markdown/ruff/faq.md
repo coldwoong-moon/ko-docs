@@ -4,17 +4,17 @@
 
 ## Ruff 린터는 Black과 호환되나요?
 
-네. [`line-length`](https://docs.astral.sh/ruff/settings/#line-length) 설정이 둘 사이에 일치하기만 하면 Ruff 린터는 별도의 설정 없이
+네. [`line-length`](settings.md#line-length) 설정이 둘 사이에 일치하기만 하면 Ruff 린터는 별도의 설정 없이
 [Black](https://github.com/psf/black)과 호환됩니다.
 
 Ruff는 (Ruff 자체의 포매터나 Black 같은) 포매터와 함께 사용하도록 설계되었으므로, 자동 형식 지정으로 불필요해지는 스타일 규칙의
 구현은 미룹니다.
 
-Ruff의 린터와 Black은 줄 길이 제한을 조금 다르게 처리합니다. Black은 Ruff의 포매터처럼 [`line-length`](https://docs.astral.sh/ruff/settings/#line-length)를
-지키려고 최선을 다하지만, 일부 경우(예: 주석 안)에는 자동 줄 바꿈을 피합니다. Ruff의 [`line-too-long`](https://docs.astral.sh/ruff/rules/line-too-long/)
-(`E501`) 규칙은 규칙에 문서화된 예외를 제외하고 [`line-length`](https://docs.astral.sh/ruff/settings/#line-length)를 기준으로 줄을 검사합니다.
-[`lint.pycodestyle.max-line-length`](https://docs.astral.sh/ruff/settings/#lint_pycodestyle_max-line-length)로 린터의 제한을 재정의할 수 있습니다. 따라서
-[`line-too-long`](https://docs.astral.sh/ruff/rules/line-too-long/) (`E501`)을 활성화하면 Black이나 `ruff format`을 사용하더라도 Ruff가 줄 길이 위반을
+Ruff의 린터와 Black은 줄 길이 제한을 조금 다르게 처리합니다. Black은 Ruff의 포매터처럼 [`line-length`](settings.md#line-length)를
+지키려고 최선을 다하지만, 일부 경우(예: 주석 안)에는 자동 줄 바꿈을 피합니다. Ruff의 [`line-too-long`](rules/line-too-long.md)
+(`E501`) 규칙은 규칙에 문서화된 예외를 제외하고 [`line-length`](settings.md#line-length)를 기준으로 줄을 검사합니다.
+[`lint.pycodestyle.max-line-length`](settings.md#lint_pycodestyle_max-line-length)로 린터의 제한을 재정의할 수 있습니다. 따라서
+[`line-too-long`](rules/line-too-long.md) (`E501`)을 활성화하면 Black이나 `ruff format`을 사용하더라도 Ruff가 줄 길이 위반을
 발생시킬 수 있습니다.
 
 ## Ruff의 포매터는 Black과 비교하면 어떤가요?
@@ -118,9 +118,9 @@ Flake8처럼 Pylint도 ("checker"라고 하는) 플러그인을 지원하지만,
 규칙을 지원하지 않습니다. Pylint와 달리 Ruff는 자신의 린트 위반을 자동으로 수정할 수 있습니다.
 
 경우에 따라 Ruff의 규칙은 대응하는 Pylint 규칙과 약간 다른 결과를 낼 수 있습니다. 예를 들어 Ruff의
-[`too-many-branches`](https://docs.astral.sh/ruff/rules/too-many-branches/)는 Pylint의 `R0912`와 달리 `try` 블록을 별도의 분기로 세지 않습니다. Ruff의
+[`too-many-branches`](rules/too-many-branches.md)는 Pylint의 `R0912`와 달리 `try` 블록을 별도의 분기로 세지 않습니다. Ruff의
 `PL` 규칙 그룹에는 Pylint를 사용할 때 명시적으로 활성화해야 하는 Pylint _확장_ 의
-규칙([`magic-value-comparison`](https://docs.astral.sh/ruff/rules/magic-value-comparison/) 등)도 몇 가지 포함되어 있습니다. Ruff의 `PL` 그룹을 활성화하면
+규칙([`magic-value-comparison`](rules/magic-value-comparison.md) 등)도 몇 가지 포함되어 있습니다. Ruff의 `PL` 그룹을 활성화하면
 이전의 Pylint 구성에서 활성화되지 않았던 규칙의 위반이 나타날 수 있습니다.
 
 Pylint와의 동등성은 [#970](https://github.com/astral-sh/ruff/issues/970)에서 추적하고 있습니다.
@@ -293,7 +293,7 @@ my_project
 Ruff는 `import foo` 같은 임포트를 보면 `src` 디렉터리를 순회하면서 대응하는 Python 모듈(실제로는 `foo`라는 이름의 디렉터리나 `foo.py`라는 이름의 파일)을 찾습니다. `import foo.bar`처럼 구성 요소가 여러 개인 모듈 경로의 경우, Ruff는 전체 상대 경로 `foo/bar`가 디렉터리로 존재하거나 `foo/bar.py` 또는 `foo/bar.pyi`가 파일로 존재할 것을 요구합니다. 마지막으로 `from foo import bar` 형태의 임포트의 경우, Ruff는 모듈이 퍼스트 파티인지 서드 파티인지 판단할 때 `foo`만 사용합니다.
 
 이름이 서드 파티 패키지와 일치하지만 Python 코드가 들어 있지 않은 디렉터리가 있으면, 위 알고리즘이 임포트를 퍼스트 파티로 잘못
-추론할 수 있습니다. 이를 막으려면 [`known-third-party`](https://docs.astral.sh/ruff/settings/#lint_isort_known-third-party) 설정을 수정하면 됩니다. 예를
+추론할 수 있습니다. 이를 막으려면 [`known-third-party`](settings.md#lint_isort_known-third-party) 설정을 수정하면 됩니다. 예를
 들어 `wandb` 패키지를 임포트하는데 `src`의 하위 디렉터리 중에 같은 이름이 있다면 다음을 추가할 수 있습니다.
 
 === "pyproject.toml"
@@ -359,10 +359,10 @@ Ruff는 `import foo` 같은 임포트를 보면 `src` 디렉터리를 순회하�
 시작하는 Python 패키지의 일부로 식별되므로, `baz.py`에서 `foo`로 시작하는 모든 임포트(`import foo.bar` 등)는 이 같은 패키지
 휴리스틱에 따라 퍼스트 파티로 간주됩니다.
 
-`src` 해석에 대한 자세한 설명은 [기여 가이드](https://docs.astral.sh/ruff/contributing/)를 참고하세요.
+`src` 해석에 대한 자세한 설명은 [기여 가이드](contributing.md)를 참고하세요.
 
 파일 시스템에서의 위치와 관계없이 특정 모듈을 예를 들어 항상 퍼스트 파티로 취급하도록 Ruff를 구성할 수도 있습니다. 예를 들어 다음과
-같이 [`known-first-party`](https://docs.astral.sh/ruff/settings/#lint_isort_known-first-party)를 설정할 수 있습니다.
+같이 [`known-first-party`](settings.md#lint_isort_known-first-party)를 설정할 수 있습니다.
 
 === "pyproject.toml"
 
@@ -406,7 +406,7 @@ Ruff는 `import foo` 같은 임포트를 보면 `src` 디렉터리를 순회하�
     ```
 
 Ruff는 isort의 구성 옵션 중 많은 것을 지원하지만 아직 전부를 지원하지는 않습니다. 지원되는 설정은
-[API 레퍼런스](https://docs.astral.sh/ruff/settings/#lintisort)에서 확인할 수 있습니다.
+[API 레퍼런스](settings.md#lintisort)에서 확인할 수 있습니다.
 
 ## Ruff는 Jupyter Notebook을 지원하나요?
 
@@ -428,7 +428,7 @@ Found 3 errors.
 
 ## Ruff는 NumPy 또는 Google 스타일 독스트링을 지원하나요?
 
-네! 독스트링 규약을 적용하려면 구성 파일에 다음 [`convention`](https://docs.astral.sh/ruff/settings/#lint_pydocstyle_convention) 설정을 추가하세요.
+네! 독스트링 규약을 적용하려면 구성 파일에 다음 [`convention`](settings.md#lint_pydocstyle_convention) 설정을 추가하세요.
 
 === "pyproject.toml"
 
@@ -447,7 +447,7 @@ Found 3 errors.
 예를 들어 flake8-docstrings에서 옮겨 왔고 원래 구성에서 `--docstring-convention=numpy`를 사용한다면, 위와 같이 `pyproject.toml`에
 `convention = "numpy"`를 설정하면 됩니다.
 
-`D` 규칙은 기본적으로 활성화되어 있지 않으므로 [`convention`](https://docs.astral.sh/ruff/settings/#lint_pydocstyle_convention)과 함께 `D` 규칙 코드
+`D` 규칙은 기본적으로 활성화되어 있지 않으므로 [`convention`](settings.md#lint_pydocstyle_convention)과 함께 `D` 규칙 코드
 접두사도 명시적으로 활성화해야 합니다.
 
 === "pyproject.toml"
@@ -470,7 +470,7 @@ Found 3 errors.
     convention = "google"
     ```
 
-[`convention`](https://docs.astral.sh/ruff/settings/#lint_pydocstyle_convention)을 활성화하면 지정한 규약에 포함되지 않은 규칙이 비활성화됩니다. 따라서
+[`convention`](settings.md#lint_pydocstyle_convention)을 활성화하면 지정한 규약에 포함되지 않은 규칙이 비활성화됩니다. 따라서
 의도된 워크플로는 규약을 활성화한 다음 그 위에 추가 규칙을 선택적으로 활성화하거나 비활성화하는 것입니다.
 
 === "pyproject.toml"
@@ -511,13 +511,13 @@ Found 3 errors.
     convention = "google"
     ```
 
-기본적으로는 [`convention`](https://docs.astral.sh/ruff/settings/#lint_pydocstyle_convention)이 설정되어 있지 않으므로, 활성화된 규칙은
-[`select`](https://docs.astral.sh/ruff/settings/#lint_select) 설정만으로 결정됩니다.
+기본적으로는 [`convention`](settings.md#lint_pydocstyle_convention)이 설정되어 있지 않으므로, 활성화된 규칙은
+[`select`](settings.md#lint_select) 설정만으로 결정됩니다.
 
 ## "미리 보기"란 무엇인가요?
 
 미리 보기는 실험적이거나 불안정한 것으로 간주되는 새로운 규칙과 수정 모음을 활성화합니다. 자세한 내용은
-[미리 보기 문서](preview.md)를 참고하세요. 현재 어떤 규칙이 미리 보기에 있는지 보려면 [규칙 레퍼런스](https://docs.astral.sh/ruff/rules/)를 방문하세요.
+[미리 보기 문서](preview.md)를 참고하세요. 현재 어떤 규칙이 미리 보기에 있는지 보려면 [규칙 레퍼런스](rules.md)를 방문하세요.
 
 ## Ruff가 코드를 검사하는 데 어떤 설정을 사용하는지 어떻게 알 수 있나요?
 
@@ -567,8 +567,8 @@ Windows에서 Ruff는 이 파일이 `~\AppData\Roaming\ruff\ruff.toml`에 있을
 ## Ruff가 무언가를 수정하려고 했는데 코드가 망가졌습니다. 어떻게 된 건가요?
 
 Ruff는 수정에 "안전함"과 "안전하지 않음"이라는 레이블을 붙입니다. 기본적으로 Ruff는 안전한 수정이 있는 모든 위반을 수정하며, 안전하지
-않은 수정은 [`unsafe-fixes`](https://docs.astral.sh/ruff/settings/#unsafe-fixes) 설정이나 `ruff check`에 전달하는
-[`--unsafe-fixes`](https://docs.astral.sh/ruff/settings/#unsafe-fixes) 플래그로 적용할 수 있습니다. 자세한 내용은 [수정 문서](linter.md#fixes)를 참고하세요.
+않은 수정은 [`unsafe-fixes`](settings.md#unsafe-fixes) 설정이나 `ruff check`에 전달하는
+[`--unsafe-fixes`](settings.md#unsafe-fixes) 플래그로 적용할 수 있습니다. 자세한 내용은 [수정 문서](linter.md#fixes)를 참고하세요.
 
 그렇더라도 Python의 동적인 특성을 고려하면, 사소해 보이는 수정이라도 코드를 변경할 때 _완전한_ 확신을 갖기는 어렵습니다. "안전한"
 수정이 코드를 망가뜨린다면 [이슈를 등록](https://github.com/astral-sh/ruff/issues/new)해 주세요.

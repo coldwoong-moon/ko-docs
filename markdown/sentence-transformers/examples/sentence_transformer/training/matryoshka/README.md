@@ -45,7 +45,7 @@ base_loss = CoSENTLoss(model=model)
 loss = MatryoshkaLoss(model=model, loss=base_loss, matryoshka_dims=[768, 512, 256, 128, 64])
 ```
 
-- **레퍼런스**: [`MatryoshkaLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#matryoshkaloss)
+- **레퍼런스**: [`MatryoshkaLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#matryoshkaloss)
 
 또한 이를 `AdaptiveLayerLoss`와 결합하면, 만들어진 모델의 출력 차원 크기뿐만 아니라 레이어 수도 줄여 추론을 더 빠르게 할 수 있습니다. 모델 레이어 수를 줄이는 방법에 관한 자세한 내용은 [적응형 레이어](../adaptive_layer/README.md)도 참고하세요. Sentence Transformers에서는 이 두 손실의 결합을 `Matryoshka2dLoss`라고 하며, 더 간단히 학습할 수 있도록 단축 형태를 제공합니다.
 
@@ -59,11 +59,11 @@ base_loss = CoSENTLoss(model=model)
 loss = Matryoshka2dLoss(model=model, loss=base_loss, matryoshka_dims=[768, 512, 256, 128, 64])
 ```
 
-- **레퍼런스**: [`Matryoshka2dLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#matryoshka2dloss)
+- **레퍼런스**: [`Matryoshka2dLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#matryoshka2dloss)
 
 ## 추론
 
-마트료시카 손실로 모델을 학습한 뒤에는 [`SentenceTransformers.encode`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)를 사용해 추론을 실행할 수 있습니다.
+마트료시카 손실로 모델을 학습한 뒤에는 [`SentenceTransformers.encode`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)를 사용해 추론을 실행할 수 있습니다.
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -95,14 +95,14 @@ similarities = model.similarity(embeddings[0], embeddings[1:])
 
 ## 코드 예제
 
-[`MatryoshkaLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#matryoshkaloss)를 실제로 적용하는 예제로 다음 스크립트를 참고하세요.
+[`MatryoshkaLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#matryoshkaloss)를 실제로 적용하는 예제로 다음 스크립트를 참고하세요.
 
 - **[matryoshka_nli.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/matryoshka/matryoshka_nli.py)**: 이 예제는 MultipleNegativesRankingLoss와 MatryoshkaLoss를 함께 사용해 자연어 추론(NLI) 데이터로 강력한 임베딩 모델을 학습합니다. [NLI](../nli/README.md) 문서를 응용한 것입니다.
 - **[matryoshka_nli_reduced_dim.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/matryoshka/matryoshka_nli_reduced_dim.py)**: 이 예제는 MultipleNegativesRankingLoss와 MatryoshkaLoss를 함께 사용해 최대 출력 차원이 256으로 작은 강력한 임베딩 모델을 학습합니다. 자연어 추론(NLI) 데이터로 학습하며, [NLI](../nli/README.md) 문서를 응용한 것입니다.
 - **[matryoshka_eval_stsb.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/matryoshka/matryoshka_eval_stsb.py)**: 이 예제는 [matryoshka_nli.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/matryoshka/matryoshka_nli.py)에서 MatryoshkaLoss로 학습한 임베딩 모델을 STSBenchmark 데이터세트의 테스트 세트에서 평가하고, 마트료시카로 학습하지 않은 모델과 비교합니다.
 - **[matryoshka_sts.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/matryoshka/matryoshka_sts.py)**: 이 예제는 CoSENTLoss와 MatryoshkaLoss를 함께 사용해 STSBenchmark 데이터세트의 학습 세트로 임베딩 모델을 학습합니다. [STS](../sts/README.md) 문서를 응용한 것입니다.
 
-[`Matryoshka2dLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#matryoshka2dloss)를 적용하는 방법은 다음 스크립트를 참고하세요.
+[`Matryoshka2dLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#matryoshka2dloss)를 적용하는 방법은 다음 스크립트를 참고하세요.
 
 - **[2d_matryoshka_nli.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/matryoshka/2d_matryoshka_nli.py)**: 이 예제는 `MultipleNegativesRankingLoss`와 `Matryoshka2dLoss`를 함께 사용해 자연어 추론(NLI) 데이터로 강력한 임베딩 모델을 학습합니다. [NLI](../nli/README.md) 문서를 응용한 것입니다.
 - **[2d_matryoshka_sts.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/matryoshka/2d_matryoshka_sts.py)**: 이 예제는 `CoSENTLoss`와 `Matryoshka2dLoss`를 함께 사용해 STSBenchmark 데이터세트의 학습 세트로 임베딩 모델을 학습합니다. [STS](../sts/README.md) 문서를 응용한 것입니다.

@@ -53,7 +53,7 @@ Docker 클라이언트(`docker`)는 많은 Docker 사용자가 Docker와 상호 
 
 ### Docker Desktop
 
-Docker Desktop은 Mac, Windows, Linux 환경에 쉽게 설치할 수 있는 애플리케이션으로, 컨테이너화된 애플리케이션과 마이크로서비스를 빌드하고 공유할 수 있게 해 줍니다. Docker Desktop에는 Docker 데몬(`dockerd`), Docker 클라이언트(`docker`), Docker Compose, Docker Content Trust, Kubernetes, Credential Helper가 포함됩니다. 자세한 내용은 [Docker Desktop](https://docs.docker.com/desktop/)을 참고하세요.
+Docker Desktop은 Mac, Windows, Linux 환경에 쉽게 설치할 수 있는 애플리케이션으로, 컨테이너화된 애플리케이션과 마이크로서비스를 빌드하고 공유할 수 있게 해 줍니다. Docker Desktop에는 Docker 데몬(`dockerd`), Docker 클라이언트(`docker`), Docker Compose, Docker Content Trust, Kubernetes, Credential Helper가 포함됩니다. 자세한 내용은 [Docker Desktop](../desktop/index.md)을 참고하세요.
 
 ### Docker 레지스트리
 

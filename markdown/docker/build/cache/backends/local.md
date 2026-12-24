@@ -4,7 +4,7 @@
 
 `local` 캐시 저장소는 기본 디렉터리 구조로 [OCI 이미지 레이아웃](https://github.com/opencontainers/image-spec/blob/main/image-layout.md)을 사용해 파일 시스템의 디렉터리에 캐시를 파일로 저장하는 간단한 캐시 옵션입니다. 단순히 테스트하거나 공유 스토리지 솔루션을 직접 관리하는 유연성을 원한다면 로컬 캐시가 좋은 선택입니다.
 
-이 캐시 스토리지 백엔드는 [containerd 이미지 저장소](https://docs.docker.com/desktop/features/containerd/)가 활성화된 경우에만 기본 `docker` 드라이버에서 동작합니다. containerd 이미지 저장소가 활성화되어 있지 않으면 다른 드라이버를 사용하세요. 자세한 내용은 [빌드 드라이버](../../builders/drivers/index.md)를 참고하세요.
+이 캐시 스토리지 백엔드는 [containerd 이미지 저장소](../../../desktop/features/containerd.md)가 활성화된 경우에만 기본 `docker` 드라이버에서 동작합니다. containerd 이미지 저장소가 활성화되어 있지 않으면 다른 드라이버를 사용하세요. 자세한 내용은 [빌드 드라이버](../../builders/drivers/index.md)를 참고하세요.
 
 ## 개요
 

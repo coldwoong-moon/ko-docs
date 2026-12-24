@@ -8,7 +8,7 @@
 - 최종 단계만이 아니라 `max` 모드에서 다단계 빌드를 효율적으로 캐시할 수 있습니다.
 - `image` 익스포터뿐 아니라 다른 익스포터와도 동작하므로 더 유연합니다.
 
-이 캐시 스토리지 백엔드는 [containerd 이미지 저장소](https://docs.docker.com/desktop/features/containerd/)가 활성화된 경우에만 기본 `docker` 드라이버에서 동작합니다. containerd 이미지 저장소가 활성화되어 있지 않으면 다른 드라이버를 사용하세요. 자세한 내용은 [빌드 드라이버](../../builders/drivers/index.md)를 참고하세요.
+이 캐시 스토리지 백엔드는 [containerd 이미지 저장소](../../../desktop/features/containerd.md)가 활성화된 경우에만 기본 `docker` 드라이버에서 동작합니다. containerd 이미지 저장소가 활성화되어 있지 않으면 다른 드라이버를 사용하세요. 자세한 내용은 [빌드 드라이버](../../builders/drivers/index.md)를 참고하세요.
 
 ## 개요
 

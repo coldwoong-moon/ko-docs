@@ -69,7 +69,7 @@ In [4]: def integrate_f(a, b, N):
 
 ```ipython
 In [5]: %timeit df.apply(lambda x: integrate_f(x["a"], x["b"], x["N"]), axis=1)
-45.3 ms +- 511 us per loop (mean +- std. dev. of 7 runs, 10 loops each)
+51.4 ms +- 10.6 ms per loop (mean +- std. dev. of 7 runs, 10 loops each)
 ```
 
 [prun ipython 매직 함수](https://ipython.readthedocs.io/en/stable/interactive/magics.html#magic-prun)를 사용해 이 연산 중에 시간이 어디에서 소비되는지 살펴봅시다.
@@ -77,15 +77,15 @@ In [5]: %timeit df.apply(lambda x: integrate_f(x["a"], x["b"], x["N"]), axis=1)
 ```ipython
 # most time consuming 4 calls
 In [6]: %prun -l 4 df.apply(lambda x: integrate_f(x['a'], x['b'], x['N']), axis=1)
-         617888 function calls (617863 primitive calls) in 0.186 seconds
+         617888 function calls (617863 primitive calls) in 0.222 seconds
 
    Ordered by: internal time
    List reduced from 173 to 4 due to restriction <4>
 
    ncalls  tottime  percall  cumtime  percall filename:lineno(function)
-     1000    0.105    0.000    0.156    0.000 <ipython-input-4-c2a74e076cf0>:1(integrate_f)
-   552423    0.051    0.000    0.051    0.000 <ipython-input-3-c138bdd570e3>:1(f)
-     3000    0.004    0.000    0.021    0.000 series.py:1088(__getitem__)
+     1000    0.128    0.000    0.187    0.000 <ipython-input-4-c2a74e076cf0>:1(integrate_f)
+   552423    0.058    0.000    0.058    0.000 <ipython-input-3-c138bdd570e3>:1(f)
+     3000    0.005    0.000    0.024    0.000 series.py:1088(__getitem__)
     19098    0.003    0.000    0.004    0.000 {built-in method builtins.isinstance}
 ```
 
@@ -116,7 +116,7 @@ In [8]: %%cython
 
 ```ipython
 In [9]: %timeit df.apply(lambda x: integrate_f_plain(x["a"], x["b"], x["N"]), axis=1)
-40.4 ms +- 937 us per loop (mean +- std. dev. of 7 runs, 10 loops each)
+42.3 ms +- 3.75 ms per loop (mean +- std. dev. of 7 runs, 10 loops each)
 ```
 
 이렇게 하면 순수 Python 방식에 비해 성능이 3분의 1만큼 향상됩니다.
@@ -142,7 +142,7 @@ In [10]: %%cython
 
 ```ipython
 In [11]: %timeit df.apply(lambda x: integrate_f_typed(x["a"], x["b"], x["N"]), axis=1)
-5.67 ms +- 104 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+8.2 ms +- 956 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
 함수에 C 타입 어노테이션을 달면 원래 Python 구현에 비해 성능이 10배 넘게 향상됩니다.
@@ -153,16 +153,16 @@ In [11]: %timeit df.apply(lambda x: integrate_f_typed(x["a"], x["b"], x["N"]), a
 
 ```ipython
 In [12]: %prun -l 4 df.apply(lambda x: integrate_f_typed(x['a'], x['b'], x['N']), axis=1)
-         64465 function calls (64440 primitive calls) in 0.026 seconds
+         64465 function calls (64440 primitive calls) in 0.036 seconds
 
    Ordered by: internal time
    List reduced from 171 to 4 due to restriction <4>
 
    ncalls  tottime  percall  cumtime  percall filename:lineno(function)
-     3000    0.003    0.000    0.019    0.000 series.py:1088(__getitem__)
-    19098    0.002    0.000    0.003    0.000 {built-in method builtins.isinstance}
-     3000    0.002    0.000    0.003    0.000 indexing.py:3765(check_dict_or_set_indexers)
-     3000    0.002    0.000    0.009    0.000 series.py:1172(_get_value)
+     3000    0.005    0.000    0.025    0.000 series.py:1088(__getitem__)
+    19098    0.003    0.000    0.005    0.000 {built-in method builtins.isinstance}
+     3000    0.003    0.000    0.013    0.000 series.py:1172(_get_value)
+     3000    0.003    0.000    0.007    0.000 series.py:1063(_ixs)
 ```
 
 ```ipython
@@ -199,7 +199,7 @@ In [13]: %%cython
 
 ```ipython
 In [14]: %timeit apply_integrate_f(df['a'].to_numpy(), df['b'].to_numpy(), df['N'].to_numpy())
-760 us +- 5.01 us per loop (mean +- std. dev. of 7 runs, 1,000 loops each)
+1.07 ms +- 210 us per loop (mean +- std. dev. of 7 runs, 1,000 loops each)
 ```
 
 이전 구현보다 성능이 거의 10배 향상되었습니다.
@@ -210,16 +210,16 @@ In [14]: %timeit apply_integrate_f(df['a'].to_numpy(), df['b'].to_numpy(), df['N
 
 ```ipython
 In [15]: %prun -l 4 apply_integrate_f(df['a'].to_numpy(), df['b'].to_numpy(), df['N'].to_numpy())
-         195 function calls in 0.001 seconds
+         195 function calls in 0.002 seconds
 
    Ordered by: internal time
    List reduced from 48 to 4 due to restriction <4>
 
    ncalls  tottime  percall  cumtime  percall filename:lineno(function)
-        1    0.001    0.001    0.001    0.001 <string>:1(<module>)
-        1    0.000    0.000    0.001    0.001 {built-in method builtins.exec}
+        1    0.001    0.001    0.002    0.002 <string>:1(<module>)
+        3    0.000    0.000    0.000    0.000 managers.py:1241(iget)
         1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
-        6    0.000    0.000    0.000    0.000 base.py:3771(get_loc)
+        1    0.000    0.000    0.002    0.002 {built-in method builtins.exec}
 ```
 
 ```ipython
@@ -255,7 +255,7 @@ In [16]: %%cython
 
 ```ipython
 In [17]: %timeit apply_integrate_f_wrap(df['a'].to_numpy(), df['b'].to_numpy(), df['N'].to_numpy())
-654 us +- 24.7 us per loop (mean +- std. dev. of 7 runs, 1,000 loops each)
+890 us +- 202 us per loop (mean +- std. dev. of 7 runs, 1,000 loops each)
 ```
 
 그러나 메모리 접근을 검사하지 않으므로, 배열의 유효하지 않은 위치에 접근하는 반복문 인덱서 `i`는 세그멘테이션 오류를 일으킵니다. `boundscheck`와 `wraparound`에 관한 자세한 내용은 [컴파일러 지시문](https://cython.readthedocs.io/en/latest/src/userguide/source_files_and_compilation.html#compiler-directives)에 관한 Cython 문서를 참고하세요.
@@ -577,12 +577,12 @@ Out[39]: np.True_
 
 ```ipython
 In [40]: %timeit df1 + df2 + df3 + df4
-4.47 ms +- 131 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+20.5 ms +- 765 us per loop (mean +- std. dev. of 7 runs, 10 loops each)
 ```
 
 ```ipython
 In [41]: %timeit pd.eval("df1 + df2 + df3 + df4", engine="python")
-5.82 ms +- 243 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+22.8 ms +- 3 ms per loop (mean +- std. dev. of 7 runs, 10 loops each)
 ```
 
 ### [`DataFrame.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.eval.html#pandas.DataFrame.eval "(pandasref에서)") 메서드
@@ -710,24 +710,24 @@ In [59]: df1, df2, df3, df4 = [pd.DataFrame(np.random.randn(nrows, ncols)) for _
 
 ```ipython
 In [60]: %timeit df1 + df2 + df3 + df4
-2.65 ms +- 96.9 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+10.8 ms +- 390 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
 ```ipython
 In [61]: %timeit pd.eval("df1 + df2 + df3 + df4")
-4.06 ms +- 48.4 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+14 ms +- 410 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 비교:
 
 ```ipython
 In [62]: %timeit (df1 > 0) & (df2 > 0) & (df3 > 0) & (df4 > 0)
-6.12 ms +- 155 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+17.2 ms +- 636 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
 ```ipython
 In [63]: %timeit pd.eval("(df1 > 0) & (df2 > 0) & (df3 > 0) & (df4 > 0)")
-10.4 ms +- 1.14 ms per loop (mean +- std. dev. of 7 runs, 100 loops each)
+22.5 ms +- 1.97 ms per loop (mean +- std. dev. of 7 runs, 10 loops each)
 ```
 
 축이 정렬되지 않은 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 산술.
@@ -736,12 +736,12 @@ In [63]: %timeit pd.eval("(df1 > 0) & (df2 > 0) & (df3 > 0) & (df4 > 0)")
 In [64]: s = pd.Series(np.random.randn(50))
 
 In [65]: %timeit df1 + df2 + df3 + df4 + s
-4.93 ms +- 579 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+14.1 ms +- 646 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
 ```ipython
 In [66]: %timeit pd.eval("df1 + df2 + df3 + df4 + s")
-5.14 ms +- 193 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+16.2 ms +- 761 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
 참고

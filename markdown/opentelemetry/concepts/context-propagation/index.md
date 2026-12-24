@@ -96,12 +96,12 @@
 앞서 언급한 전파자 API를 활용해야 한다.
 
 - 보내는 쪽에서는 컨텍스트를 캐리어(예: HTTP 요청 헤더)에
-  [주입한다](https://opentelemetry.io/docs/specs/otel/context/api-propagators/#inject). 그 외의 경우에는
-  요청의 메타데이터를 저장할 수 있는 위치를 찾아야 한다.
+    [주입한다](https://opentelemetry.io/docs/specs/otel/context/api-propagators/#inject). 그 외의 경우에는
+    요청의 메타데이터를 저장할 수 있는 위치를 찾아야 한다.
 - 받는 쪽에서는 캐리어에서 컨텍스트를
-  [추출한다](https://opentelemetry.io/docs/specs/otel/context/api-propagators/#extract). 마찬가지로
-  HTTP의 경우에는 헤더에서 가져온다. 그 외의 경우에는 보내는 쪽에서 컨텍스트를
-  저장하기로 선택한 위치를 사용한다.
+    [추출한다](https://opentelemetry.io/docs/specs/otel/context/api-propagators/#extract). 마찬가지로
+    HTTP의 경우에는 헤더에서 가져온다. 그 외의 경우에는 보내는 쪽에서 컨텍스트를
+    저장하기로 선택한 위치를 사용한다.
 
 메타데이터 전용 필드가 없는 프로토콜에서도 컨텍스트를 전파할 수 있지만, 받는
 쪽에서 데이터를 처리하기 전에 반드시 컨텍스트를 추출하고 제거해야 하며, 그렇지
@@ -125,13 +125,13 @@
 때는 다음 사항을 고려한다.
 
 - **수신 컨텍스트**: 외부에서 컨텍스트를 받아들일 때는 주의해야 한다. 악의적인
-  행위자는 위조된 트레이스 헤더를 보내 트레이싱 데이터를 조작하거나 컨텍스트
-  파싱의 취약점을 악용할 수 있다. 신뢰할 수 없는 출처에서 들어오는 컨텍스트를
-  무시하거나 안전하게 정제하는 방안을 고려한다.
+    행위자는 위조된 트레이스 헤더를 보내 트레이싱 데이터를 조작하거나 컨텍스트
+    파싱의 취약점을 악용할 수 있다. 신뢰할 수 없는 출처에서 들어오는 컨텍스트를
+    무시하거나 안전하게 정제하는 방안을 고려한다.
 - **송신 컨텍스트**: 외부 서비스에 전파하는 정보에 주의해야 한다. 내부 트레이스
-  ID, 스팬 ID 또는 배기지 항목은 내부 아키텍처나 비즈니스 로직에 관한 민감한
-  정보를 노출할 수 있다. 외부 또는 공개 엔드포인트에 컨텍스트를 보내지 않도록
-  전파자를 설정하는 방안을 고려한다.
+    ID, 스팬 ID 또는 배기지 항목은 내부 아키텍처나 비즈니스 로직에 관한 민감한
+    정보를 노출할 수 있다. 외부 또는 공개 엔드포인트에 컨텍스트를 보내지 않도록
+    전파자를 설정하는 방안을 고려한다.
 
 ### 배기지 {#baggage}
 
@@ -145,7 +145,7 @@
 오픈텔레메트리 API 및 SDK의 각 언어별 구현에서 제공하는 컨텍스트 전파 지원에
 대한 자세한 내용은 해당 문서에서 확인할 수 있다.
 
-- [C++](https://opentelemetry.io/docs/languages/cpp/instrumentation/#context-propagation)
+- [C++](../../languages/cpp/instrumentation.md#context-propagation)
 - .NET
 - [Erlang](https://opentelemetry.io/docs/languages/erlang/propagation/)
 - [Go](../../languages/go/instrumentation.md#propagators-and-context)
@@ -161,7 +161,7 @@
 
     .NET, Rust, Swift에는 컨텍스트 전파에 대한 언어별 문서가 아직 없습니다. 해당
     언어를 다룰 수 있고 도움을 주고자 한다면,
-    [기여 방법을 참고해주세요](https://opentelemetry.io/docs/contributing/)!
+    [기여 방법을 참고해주세요](../../contributing/index.md)!
 
 
 ## 명세 {#specification}

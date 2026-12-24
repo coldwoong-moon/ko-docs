@@ -35,9 +35,9 @@ HTTPXClientInstrumentor().instrument()
 계측한다.
 
 - `opentelemetry-instrumentation-mcp` — FastMCP 서버가 처리하는 인바운드 MCP
-  도구 호출에 대한 스팬.
+    도구 호출에 대한 스팬.
 - `opentelemetry-instrumentation-httpx` — 각 도구가 프론트엔드 API로 보내는
-  아웃바운드 HTTP 호출에 대한 클라이언트 스팬.
+    아웃바운드 HTTP 호출에 대한 클라이언트 스팬.
 
 에이전트와 이 서비스는 동일한 MCP 계측으로 계측되므로, MCP 전송을 통해
 컨텍스트가 전파되고 에이전트의 도구 호출은 이 서비스가 수행하는 작업과 동일한

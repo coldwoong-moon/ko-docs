@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자동 계측 | OpenTelemetry 1.46.2 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="opentelemetry/platforms/kubernetes/operator/automatic.html" data-col="opentelemetry">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>OpenTelemetry 1.46.2</span><span class="st ok">완료</span><a href="https://opentelemetry.io/docs/platforms/kubernetes/operator/automatic/" rel="noopener">영어 원문</a><a href="../../../../markdown/opentelemetry/platforms/kubernetes/operator/automatic.md">Markdown</a></div>
+<article><div><h1 id="injecting-auto-instrumentation">자동 계측 주입하기</h1>
+<p>오픈텔레메트리 오퍼레이터는 .NET, Java, Node.js, Python, Go 서비스에 자동 계측 라이브러리를 주입하고 구성하는 기능을 지원한다.</p>
+<h2 id="installation">설치<a class="anchor" href="#installation" aria-label="이 절의 링크">#</a></h2>
+<p>먼저 <a href="https://github.com/open-telemetry/opentelemetry-operator">오픈텔레메트리 오퍼레이터</a>를 클러스터에 설치한다.</p>
+<p><a href="https://github.com/open-telemetry/opentelemetry-operator#getting-started">오퍼레이터 릴리스 매니페스트</a>, <a href="https://github.com/open-telemetry/opentelemetry-helm-charts/tree/main/charts/opentelemetry-operator#opentelemetry-operator-helm-chart">오퍼레이터 Helm 차트</a> 또는 <a href="https://operatorhub.io/operator/opentelemetry-operator">Operator Hub</a>를 사용해 설치할 수 있다.</p>
+<p>대부분의 경우 <a href="https://cert-manager.io/docs/installation/">cert-manager</a>를 설치해야 한다. Helm 차트를 사용하면 그 대신 자체 서명 인증서를 생성하는 옵션이 있다.</p>
+<blockquote>
+<p>Go 자동 계측을 사용하려면 기능 게이트를 활성화해야 한다. 자세한 내용은 <a href="#controlling-instrumentation-capabilities">계측 기능 제어하기</a>를 참고한다.</p>
+</blockquote>
+<h2 id="create-an-opentelemetry-collector-optional">오픈텔레메트리 컬렉터 만들기(선택 사항)<a class="anchor" href="#create-an-opentelemetry-collector-optional" aria-label="이 절의 링크">#</a></h2>
+<p>컨테이너의 텔레메트리는 백엔드로 직접 보내지 않고 <a href="../collector/index.html">오픈텔레메트리 컬렉터</a>로 보내는 것이 모범 사례이다. 컬렉터는 비밀 정보 관리를 단순하게 하고, 재시도의 필요성과 같은 데이터 내보내기 문제를 앱에서 분리하며, <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/k8sattributesprocessor">k8sattributesprocessor</a> 컴포넌트 등을 사용해 텔레메트리에 데이터를 추가할 수 있게 한다. 컬렉터를 사용하지 않기로 했다면 다음 섹션으로 건너뛰어도 된다.</p>
+<p>오퍼레이터는 <a href="https://github.com/open-telemetry/opentelemetry-operator/blob/main/docs/api/opentelemetrycollectors.md">오픈텔레메트리 컬렉터용 커스텀 리소스 정의(Custom Resource Definition, CRD)</a>를 제공하며, 이를 사용해 오퍼레이터가 관리하는 컬렉터 인스턴스를 만든다. 다음 예시는 컬렉터를 디플로이먼트(기본값)로 배포하지만, 사용할 수 있는 다른 <a href="https://github.com/open-telemetry/opentelemetry-operator/blob/main/docs/collector/deployment-modes.md">배포 모드</a>도 있다.</p>
+<p><code>Deployment</code> 모드를 사용하면 오퍼레이터는 컬렉터와 상호작용하는 데 사용할 수 있는 Service도 만든다. 서비스의 이름은 <code>-collector</code> 앞에 <code>OpenTelemetryCollector</code> 리소스의 이름을 붙인 것이다. 이 예시에서는 <code>demo-collector</code>가 된다.</p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;EOF</span>
+<span class="s">apiVersion: opentelemetry.io/v1beta1</span>
+<span class="s">kind: OpenTelemetryCollector</span>
+<span class="s">metadata:</span>
+<span class="s">  name: demo</span>
+<span class="s">spec:</span>
+<span class="s">  config:</span>
+<span class="s">    receivers:</span>
+<span class="s">      otlp:</span>
+<span class="s">        protocols:</span>
+<span class="s">          grpc:</span>
+<span class="s">            endpoint: 0.0.0.0:4317</span>
+<span class="s">          http:</span>
+<span class="s">            endpoint: 0.0.0.0:4318</span>
+<span class="s">    processors:</span>
+<span class="s">      memory_limiter:</span>
+<span class="s">        check_interval: 1s</span>
+<span class="s">        limit_percentage: 75</span>
+<span class="s">        spike_limit_percentage: 15</span>
+<span class="s">    exporters:</span>
+<span class="s">      debug:</span>
+<span class="s">        verbosity: basic</span>
+
+<span class="s">    service:</span>
+<span class="s">      pipelines:</span>
+<span class="s">        traces:</span>
+<span class="s">          receivers: [otlp]</span>
+<span class="s">          processors: [memory_limiter]</span>
+<span class="s">          exporters: [debug]</span>
+<span class="s">        metrics:</span>
+<span class="s">          receivers: [otlp]</span>
+<span class="s">          processors: [memory_limiter]</span>
+<span class="s">          exporters: [debug]</span>
+<span class="s">        logs:</span>
+<span class="s">          receivers: [otlp]</span>
+<span class="s">          processors: [memory_limiter]</span>
+<span class="s">          exporters: [debug]</span>
+<span class="s">EOF</span>
+</code></pre></div>
+<p>위 명령을 실행하면 컬렉터가 배포되며, 이를 파드의 자동 계측을 위한 엔드포인트로 사용할 수 있다.</p>
+<h2 id="configure-automatic-instrumentation">자동 계측 구성하기<a class="anchor" href="#configure-automatic-instrumentation" aria-label="이 절의 링크">#</a></h2>
+<p>자동 계측을 관리하려면 어떤 파드를 계측할지, 그 파드에 어떤 자동 계측을 사용할지 알 수 있도록 오퍼레이터를 구성해야 한다. 이 작업은 <a href="https://github.com/open-telemetry/opentelemetry-operator/blob/main/docs/api/instrumentations.md">Instrumentation CRD</a>를 통해 이루어진다.</p>
+<p>자동 계측이 작동하게 하려면 Instrumentation 리소스를 올바르게 만드는 것이 가장 중요하다. 자동 계측이 제대로 작동하려면 모든 엔드포인트와 환경 변수가 올바른지 확인해야 한다.</p>
+<h3 id="net">.NET<a class="anchor" href="#net" aria-label="이 절의 링크">#</a></h3>
+<p>다음 명령은 .NET 서비스를 계측하도록 구성된 기본 Instrumentation 리소스를 만든다.</p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;EOF</span>
+<span class="s">apiVersion: opentelemetry.io/v1alpha1</span>
+<span class="s">kind: Instrumentation</span>
+<span class="s">metadata:</span>
+<span class="s">  name: demo-instrumentation</span>
+<span class="s">spec:</span>
+<span class="s">  exporter:</span>
+<span class="s">    endpoint: http://demo-collector:4318</span>
+<span class="s">  propagators:</span>
+<span class="s">    - tracecontext</span>
+<span class="s">    - baggage</span>
+<span class="s">  sampler:</span>
+<span class="s">    type: parentbased_traceidratio</span>
+<span class="s">    argument: "1"</span>
+<span class="s">EOF</span>
+</code></pre></div>
+<p>기본적으로 .NET 서비스를 자동 계측하는 Instrumentation 리소스는 <code>http/protobuf</code> 프로토콜로 <code>otlp</code>를 사용한다. 이는 구성된 엔드포인트가 <code>http/protobuf</code>로 OTLP를 수신할 수 있어야 한다는 뜻이다. 따라서 이 예시에서는 <code>http://demo-collector:4318</code>을 사용하며, 이는 이전 단계에서 만든 컬렉터의 <code>otlpreceiver</code>의 <code>http</code> 포트에 연결된다.</p>
+<h4 id="dotnet-excluding-auto-instrumentation">자동 계측 제외하기<a class="anchor" href="#dotnet-excluding-auto-instrumentation" aria-label="이 절의 링크">#</a></h4>
+<p>기본적으로 .NET 자동 계측에는 <a href="https://github.com/open-telemetry/opentelemetry-dotnet-instrumentation/blob/main/docs/config.md#instrumentations">여러 계측 라이브러리</a>가 함께 제공된다. 덕분에 계측이 쉬워지지만, 데이터가 너무 많아지거나 원하지 않는 데이터가 생길 수 있다. 사용하고 싶지 않은 라이브러리가 있다면 <code>OTEL_DOTNET_AUTO_[SIGNAL]_[NAME]_INSTRUMENTATION_ENABLED=false</code>를 설정할 수 있다. 여기서 <code>[SIGNAL]</code>은 신호의 유형이고 <code>[NAME]</code>은 대소문자를 구분하는 라이브러리 이름이다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">opentelemetry.io/v1alpha1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Instrumentation</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">demo-instrumentation</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">exporter</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://demo-collector:4318</span>
+<span class="w">  </span><span class="nt">propagators</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tracecontext</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">baggage</span>
+<span class="w">  </span><span class="nt">sampler</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">parentbased_traceidratio</span>
+<span class="w">    </span><span class="nt">argument</span><span class="p">:</span><span class="w"> </span><span class="s">'1'</span>
+<span class="w">  </span><span class="nt">dotnet</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">env</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OTEL_DOTNET_AUTO_TRACES_GRPCNETCLIENT_INSTRUMENTATION_ENABLED</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OTEL_DOTNET_AUTO_METRICS_PROCESS_INSTRUMENTATION_ENABLED</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</code></pre></div>
+<p>.NET 자동 계측은 .NET <a href="https://learn.microsoft.com/en-us/dotnet/core/rid-catalog">런타임 식별자(Runtime Identifier, RID)</a>를 설정하는 런타임 어노테이션도 지원한다. 현재 <code>linux-x64</code>(기본값)와 <code>linux-musl-x64</code>가 지원된다.</p>
+<div class="language-bash highlight"><pre><span></span><code>instrumentation.opentelemetry.io/inject-dotnet:<span class="w"> </span><span class="s2">"true"</span>
+instrumentation.opentelemetry.io/otel-dotnet-auto-runtime:<span class="w"> </span><span class="s2">"linux-x64"</span><span class="w">   </span><span class="c1"># default, can be omitted</span>
+instrumentation.opentelemetry.io/otel-dotnet-auto-runtime:<span class="w"> </span><span class="s2">"linux-musl-x64"</span><span class="w">  </span><span class="c1"># for musl-based images</span>
+</code></pre></div>
+<blockquote>
+<p><strong>참고:</strong> 기본적으로 오퍼레이터는 <code>OTEL_DOTNET_AUTO_TRACES_ENABLED_INSTRUMENTATIONS</code>를 사용 중인 <code>opentelemetry-dotnet-instrumentation</code> 릴리스가 지원하는 모든 사용 가능한 계측으로 설정한다(예: <code>AspNet,HttpClient,SqlClient</code>). 이 값은 환경 변수를 명시적으로 구성하여 재정의할 수 있다.</p>
+</blockquote>
+<h4 id="dotnet-learn-more">더 알아보기<a class="anchor" href="#dotnet-learn-more" aria-label="이 절의 링크">#</a></h4>
+<p>자세한 내용은 <a href="../../../zero-code/dotnet/index.html">.NET 자동 계측 문서</a>를 참고한다.</p>
+<h3 id="deno">Deno<a class="anchor" href="#deno" aria-label="이 절의 링크">#</a></h3>
+<p>다음 명령은 <a href="https://deno.com">Deno</a> 서비스를 계측하도록 구성된 기본 Instrumentation 리소스를 만든다.</p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;EOF</span>
+<span class="s">apiVersion: opentelemetry.io/v1alpha1</span>
+<span class="s">kind: Instrumentation</span>
+<span class="s">metadata:</span>
+<span class="s">  name: demo-instrumentation</span>
+<span class="s">spec:</span>
+<span class="s">  env:</span>
+<span class="s">    - name: OTEL_DENO</span>
+<span class="s">      value: 'true'</span>
+<span class="s">  exporter:</span>
+<span class="s">    endpoint: http://demo-collector:4318</span>
+<span class="s">  propagators:</span>
+<span class="s">    - tracecontext</span>
+<span class="s">    - baggage</span>
+<span class="s">  sampler:</span>
+<span class="s">    type: parentbased_traceidratio</span>
+<span class="s">    argument: '1'</span>
+<span class="s">EOF</span>
+</code></pre></div>
+<p>Deno 프로세스는 <code>OTEL_DENO=true</code> 환경 변수와 함께 시작되면 구성된 엔드포인트로 텔레메트리 데이터를 자동으로 내보낸다. 따라서 이 예시에서는 Instrumentation 리소스의 <code>env</code> 필드에 이 환경 변수를 지정하여, 이 Instrumentation 리소스로 환경 변수가 주입되는 모든 서비스에 설정되도록 한다.</p>
+<p>기본적으로 Deno 서비스를 자동 계측하는 Instrumentation 리소스는 <code>http/proto</code> 프로토콜로 <code>otlp</code>를 사용한다. 이는 구성된 엔드포인트가 <code>http/proto</code>로 OTLP를 수신할 수 있어야 한다는 뜻이다. 따라서 이 예시에서는 <code>http://demo-collector:4318</code>을 사용하며, 이는 이전 단계에서 만든 컬렉터의 <code>otlpreceiver</code>의 <code>http/proto</code> 포트에 연결된다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><a href="https://docs.deno.com/runtime/fundamentals/open_telemetry/">Deno의 오픈텔레메트리 통합</a>은 아직 안정 상태가 아니다. 그 결과 Deno로 계측하려는 모든 워크로드는 Deno 프로세스를 시작할 때 <code>--unstable-otel</code> 플래그를 설정해야 한다.</p>
+</div>
+<h4 id="deno-configuration-options">구성 옵션<a class="anchor" href="#deno-configuration-options" aria-label="이 절의 링크">#</a></h4>
+<p>기본적으로 Deno 오픈텔레메트리 통합은 <code>console.log()</code> 출력을 <a href="../../../concepts/signals/logs.html">로그</a>로 내보내면서 로그를 계속 stdout / stderr에도 출력한다. 다음과 같은 다른 동작을 구성할 수 있다.</p>
+<ul>
+<li><code>OTEL_DENO_CONSOLE=replace</code>: <code>console.log()</code> 출력을 로그로만 내보내고 stdout / stderr에는 출력하지 않는다.</li>
+<li><code>OTEL_DENO_CONSOLE=ignore</code>: <code>console.log()</code> 출력을 로그로 내보내지 않고 stdout / stderr에 출력한다.</li>
+</ul>
+<h4 id="deno-learn-more">더 알아보기<a class="anchor" href="#deno-learn-more" aria-label="이 절의 링크">#</a></h4>
+<p>자세한 내용은 Deno의 <a href="https://docs.deno.com/runtime/fundamentals/open_telemetry/">오픈텔레메트리 통합</a> 문서를 참고한다.</p>
+<h3 id="go">Go<a class="anchor" href="#go" aria-label="이 절의 링크">#</a></h3>
+<p>다음 명령은 Go 서비스를 계측하도록 구성된 기본 Instrumentation 리소스를 만든다.</p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;EOF</span>
+<span class="s">apiVersion: opentelemetry.io/v1alpha1</span>
+<span class="s">kind: Instrumentation</span>
+<span class="s">metadata:</span>
+<span class="s">  name: demo-instrumentation</span>
+<span class="s">spec:</span>
+<span class="s">  exporter:</span>
+<span class="s">    endpoint: http://demo-collector:4318</span>
+<span class="s">  propagators:</span>
+<span class="s">    - tracecontext</span>
+<span class="s">    - baggage</span>
+<span class="s">  sampler:</span>
+<span class="s">    type: parentbased_traceidratio</span>
+<span class="s">    argument: "1"</span>
+<span class="s">EOF</span>
+</code></pre></div>
+<p>기본적으로 Go 서비스를 자동 계측하는 Instrumentation 리소스는 <code>http/protobuf</code> 프로토콜로 <code>otlp</code>를 사용한다. 이는 구성된 엔드포인트가 <code>http/protobuf</code>로 OTLP를 수신할 수 있어야 한다는 뜻이다. 따라서 이 예시에서는 <code>http://demo-collector:4318</code>을 사용하며, 이는 이전 단계에서 만든 컬렉터의 <code>otlpreceiver</code>의 <code>http/protobuf</code> 포트에 연결된다.</p>
+<p>Go 자동 계측은 계측을 비활성화하는 기능을 지원하지 않는다. <a href="https://github.com/open-telemetry/opentelemetry-go-instrumentation">자세한 내용은 Go 자동 계측 저장소를 참고한다.</a></p>
+<h3 id="java">Java<a class="anchor" href="#java" aria-label="이 절의 링크">#</a></h3>
+<p>다음 명령은 Java 서비스를 계측하도록 구성된 기본 Instrumentation 리소스를 만든다.</p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;EOF</span>
+<span class="s">apiVersion: opentelemetry.io/v1alpha1</span>
+<span class="s">kind: Instrumentation</span>
+<span class="s">metadata:</span>
+<span class="s">  name: demo-instrumentation</span>
+<span class="s">spec:</span>
+<span class="s">  exporter:</span>
+<span class="s">    endpoint: http://demo-collector:4318</span>
+<span class="s">  propagators:</span>
+<span class="s">    - tracecontext</span>
+<span class="s">    - baggage</span>
+<span class="s">  sampler:</span>
+<span class="s">    type: parentbased_traceidratio</span>
+<span class="s">    argument: "1"</span>
+<span class="s">EOF</span>
+</code></pre></div>
+<p>기본적으로 Java 서비스를 자동 계측하는 Instrumentation 리소스는 <code>http/protobuf</code> 프로토콜로 <code>otlp</code>를 사용한다. 이는 구성된 엔드포인트가 <code>protobuf</code> 페이로드를 통해 <code>http</code>로 OTLP를 수신할 수 있어야 한다는 뜻이다. 따라서 이 예시에서는 <code>http://demo-collector:4318</code>을 사용하며, 이는 이전 단계에서 만든 컬렉터의 otlpreceiver의 <code>http</code> 포트에 연결된다.</p>
+<h4 id="java-excluding-auto-instrumentation">자동 계측 제외하기<a class="anchor" href="#java-excluding-auto-instrumentation" aria-label="이 절의 링크">#</a></h4>
+<p>기본적으로 Java 자동 계측에는 <a href="https://opentelemetry.io/docs/zero-code/java/agent/getting-started/#supported-libraries-frameworks-application-services-and-jvms">여러 계측 라이브러리</a>가 함께 제공된다. 덕분에 계측이 쉬워지지만, 데이터가 너무 많아지거나 원하지 않는 데이터가 생길 수 있다. 사용하고 싶지 않은 라이브러리가 있다면 <code>OTEL_INSTRUMENTATION_[NAME]_ENABLED=false</code>를 설정할 수 있다. 여기서 <code>[NAME]</code>은 라이브러리의 이름이다. 사용할 라이브러리를 정확히 알고 있다면 <code>OTEL_INSTRUMENTATION_COMMON_DEFAULT_ENABLED=false</code>를 설정해 기본 라이브러리를 비활성화한 다음 <code>OTEL_INSTRUMENTATION_[NAME]_ENABLED=true</code>를 사용할 수 있다. 여기서 <code>[NAME]</code>은 라이브러리의 이름이다. 자세한 내용은 <a href="https://opentelemetry.io/docs/zero-code/java/agent/disable/">특정 계측 억제하기</a>를 참고한다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">opentelemetry.io/v1alpha1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Instrumentation</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">demo-instrumentation</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">exporter</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://demo-collector:4318</span>
+<span class="w">  </span><span class="nt">propagators</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tracecontext</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">baggage</span>
+<span class="w">  </span><span class="nt">sampler</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">parentbased_traceidratio</span>
+<span class="w">    </span><span class="nt">argument</span><span class="p">:</span><span class="w"> </span><span class="s">'1'</span>
+<span class="w">  </span><span class="nt">java</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">env</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OTEL_INSTRUMENTATION_KAFKA_ENABLED</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OTEL_INSTRUMENTATION_REDISCALA_ENABLED</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</code></pre></div>
+<h4 id="java-learn-more">더 알아보기<a class="anchor" href="#java-learn-more" aria-label="이 절의 링크">#</a></h4>
+<p>자세한 내용은 <a href="https://opentelemetry.io/docs/zero-code/java/agent/configuration/">Java 에이전트 구성</a>을 참고한다.</p>
+<h3 id="nodejs">Node.js<a class="anchor" href="#nodejs" aria-label="이 절의 링크">#</a></h3>
+<p>다음 명령은 Node.js 서비스를 계측하도록 구성된 기본 Instrumentation 리소스를 만든다.</p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;EOF</span>
+<span class="s">apiVersion: opentelemetry.io/v1alpha1</span>
+<span class="s">kind: Instrumentation</span>
+<span class="s">metadata:</span>
+<span class="s">  name: demo-instrumentation</span>
+<span class="s">spec:</span>
+<span class="s">  exporter:</span>
+<span class="s">    endpoint: http://demo-collector:4317</span>
+<span class="s">  propagators:</span>
+<span class="s">    - tracecontext</span>
+<span class="s">    - baggage</span>
+<span class="s">  sampler:</span>
+<span class="s">    type: parentbased_traceidratio</span>
+<span class="s">    argument: "1"</span>
+<span class="s">EOF</span>
+</code></pre></div>
+<p>기본적으로 Node.js 서비스를 자동 계측하는 Instrumentation 리소스는 <code>grpc</code> 프로토콜로 <code>otlp</code>를 사용한다. 이는 구성된 엔드포인트가 <code>grpc</code>로 OTLP를 수신할 수 있어야 한다는 뜻이다. 따라서 이 예시에서는 <code>http://demo-collector:4317</code>을 사용하며, 이는 이전 단계에서 만든 컬렉터의 <code>otlpreceiver</code>의 <code>grpc</code> 포트에 연결된다.</p>
+<h4 id="js-excluding-instrumentation-libraries">계측 라이브러리 제외하기<a class="anchor" href="#js-excluding-instrumentation-libraries" aria-label="이 절의 링크">#</a></h4>
+<p>기본적으로 Node.js 제로 코드 계측에는 모든 계측 라이브러리가 활성화되어 있다.</p>
+<p>특정 계측 라이브러리만 활성화하려면 <a href="https://opentelemetry.io/docs/zero-code/js/configuration/#excluding-instrumentation-libraries">Node.js 제로 코드 계측 문서</a>에 설명된 대로 <code>OTEL_NODE_ENABLED_INSTRUMENTATIONS</code> 환경 변수를 사용할 수 있다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">opentelemetry.io/v1alpha1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Instrumentation</span>
+<span class="c1"># ... other fields skipped from this example</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="c1"># ... other fields skipped from this example</span>
+<span class="w">  </span><span class="nt">nodejs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">env</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OTEL_NODE_ENABLED_INSTRUMENTATIONS</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http,nestjs-core</span><span class="w"> </span><span class="c1"># comma-separated list of the instrumentation package names without the `@opentelemetry/instrumentation-` prefix.</span>
+</code></pre></div>
+<p>모든 기본 라이브러리를 유지하고 특정 계측 라이브러리만 비활성화하려면 <code>OTEL_NODE_DISABLED_INSTRUMENTATIONS</code> 환경 변수를 사용할 수 있다. 자세한 내용은 <a href="https://opentelemetry.io/docs/zero-code/js/configuration/#excluding-instrumentation-libraries">계측 라이브러리 제외하기</a>를 참고한다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">opentelemetry.io/v1alpha1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Instrumentation</span>
+<span class="c1"># ... other fields skipped from this example</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="c1"># ... other fields skipped from this example</span>
+<span class="w">  </span><span class="nt">nodejs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">env</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OTEL_NODE_DISABLED_INSTRUMENTATIONS</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fs,grpc</span><span class="w"> </span><span class="c1"># comma-separated list of the instrumentation package names without the `@opentelemetry/instrumentation-` prefix.</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>두 환경 변수가 모두 설정되어 있으면 <code>OTEL_NODE_ENABLED_INSTRUMENTATIONS</code>가 먼저 적용되고, 그 목록에 <code>OTEL_NODE_DISABLED_INSTRUMENTATIONS</code>가 적용된다. 따라서 같은 계측이 두 목록에 모두 포함되어 있으면 그 계측은 비활성화된다.</p>
+</div>
+<h4 id="js-learn-more">더 알아보기<a class="anchor" href="#js-learn-more" aria-label="이 절의 링크">#</a></h4>
+<p>자세한 내용은 <a href="https://opentelemetry.io/docs/languages/js/libraries/#registration">Node.js 자동 계측</a>을 참고한다.</p>
+<h3 id="python">Python<a class="anchor" href="#python" aria-label="이 절의 링크">#</a></h3>
+<p>다음 명령은 Python 서비스를 계측하도록 구성된 기본 Instrumentation 리소스를 만든다.</p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;EOF</span>
+<span class="s">apiVersion: opentelemetry.io/v1alpha1</span>
+<span class="s">kind: Instrumentation</span>
+<span class="s">metadata:</span>
+<span class="s">  name: demo-instrumentation</span>
+<span class="s">spec:</span>
+<span class="s">  exporter:</span>
+<span class="s">    endpoint: http://demo-collector:4318</span>
+<span class="s">  propagators:</span>
+<span class="s">    - tracecontext</span>
+<span class="s">    - baggage</span>
+<span class="s">  sampler:</span>
+<span class="s">    type: parentbased_traceidratio</span>
+<span class="s">    argument: "1"</span>
+<span class="s">EOF</span>
+</code></pre></div>
+<p>기본적으로 Python 서비스를 자동 계측하는 <code>Instrumentation</code> 리소스는 <code>http/protobuf</code> 프로토콜로 <code>otlp</code>를 사용한다(현재 gRPC는 지원되지 않는다). 이는 구성된 엔드포인트가 <code>http/protobuf</code>로 OTLP를 수신할 수 있어야 한다는 뜻이다. 따라서 이 예시에서는 <code>http://demo-collector:4318</code>을 사용하며, 이는 이전 단계에서 만든 컬렉터의 <code>otlpreceiver</code>의 <code>http</code> 포트에 연결된다.</p>
+<blockquote>
+<p>오퍼레이터 v0.108.0부터 Instrumentation 리소스는 Python 서비스에 대해 <code>OTEL_EXPORTER_OTLP_PROTOCOL</code>을 <code>http/protobuf</code>로 자동 설정한다. 이전 버전의 오퍼레이터를 사용한다면 이 환경 변수를 반드시 <code>http/protobuf</code>로 설정해야 하며(<strong>MUST</strong>), 그렇지 않으면 Python 자동 계측이 작동하지 않는다.</p>
+</blockquote>
+<h4 id="auto-instrumenting-python-logs">Python 로그 자동 계측하기<a class="anchor" href="#auto-instrumenting-python-logs" aria-label="이 절의 링크">#</a></h4>
+<p>기본적으로 Python 로그 자동 계측은 비활성화되어 있다. 이 기능을 활성화하려면 다음과 같이 <code>OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED</code> 환경 변수를 설정해야 한다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">opentelemetry.io/v1alpha1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Instrumentation</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">python-instrumentation</span>
+<span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">application</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">exporter</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://demo-collector:4318</span>
+<span class="w">  </span><span class="nt">env</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">propagators</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tracecontext</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">baggage</span>
+<span class="w">  </span><span class="nt">python</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">env</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">'true'</span>
+</code></pre></div>
+<blockquote>
+<p>오퍼레이터 v0.111.0부터는 <code>OTEL_LOGS_EXPORTER</code>를 <code>otlp</code>로 설정할 필요가 없다.</p>
+</blockquote>
+<h4 id="python-excluding-auto-instrumentation">자동 계측 제외하기<a class="anchor" href="#python-excluding-auto-instrumentation" aria-label="이 절의 링크">#</a></h4>
+<p>기본적으로 Python 자동 계측에는 <a href="https://github.com/open-telemetry/opentelemetry-operator/blob/main/autoinstrumentation/python/requirements.txt">여러 계측 라이브러리</a>가 함께 제공된다. 덕분에 계측이 쉬워지지만, 데이터가 너무 많아지거나 원하지 않는 데이터가 생길 수 있다. 계측하고 싶지 않은 패키지가 있다면 <code>OTEL_PYTHON_DISABLED_INSTRUMENTATIONS</code> 환경 변수를 설정할 수 있다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">opentelemetry.io/v1alpha1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Instrumentation</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">demo-instrumentation</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">exporter</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://demo-collector:4318</span>
+<span class="w">  </span><span class="nt">propagators</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tracecontext</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">baggage</span>
+<span class="w">  </span><span class="nt">sampler</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">parentbased_traceidratio</span>
+<span class="w">    </span><span class="nt">argument</span><span class="p">:</span><span class="w"> </span><span class="s">'1'</span>
+<span class="w">  </span><span class="nt">python</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">env</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OTEL_PYTHON_DISABLED_INSTRUMENTATIONS</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span>
+<span class="w">          </span><span class="l l-Scalar l-Scalar-Plain">&lt;comma-separated list of package names to exclude from</span>
+<span class="w">          </span><span class="l l-Scalar l-Scalar-Plain">instrumentation&gt;</span>
+</code></pre></div>
+<p>자세한 내용은 <a href="../../../zero-code/python/configuration.html#disabling-specific-instrumentations">Python 에이전트 구성 문서</a>를 참고한다.</p>
+<h4 id="python-learn-more">더 알아보기<a class="anchor" href="#python-learn-more" aria-label="이 절의 링크">#</a></h4>
+<p>Python 고유의 특이 사항은 <a href="../../../zero-code/python/operator.html#python-specific-topics">Python 오픈텔레메트리 오퍼레이터 문서</a>와 <a href="../../../zero-code/python/configuration.html">Python 에이전트 구성 문서</a>를 참고한다.</p>
+<hr>
+<p>이제 Instrumentation 객체를 만들었으므로 클러스터는 서비스를 자동 계측하고 엔드포인트로 데이터를 보낼 수 있다. 하지만 오픈텔레메트리 오퍼레이터를 사용한 자동 계측은 옵트인 모델을 따른다. 자동 계측을 활성화하려면 디플로이먼트에 어노테이션을 추가해야 한다.</p>
+<h2 id="add-annotations-to-existing-deployments">기존 디플로이먼트에 어노테이션 추가하기<a class="anchor" href="#add-annotations-to-existing-deployments" aria-label="이 절의 링크">#</a></h2>
+<p>마지막 단계는 서비스를 자동 계측에 옵트인하는 것이다. 서비스의 <code>spec.template.metadata.annotations</code>에 언어별 어노테이션을 포함하도록 업데이트하면 된다.</p>
+<ul>
+<li>.NET: <code>instrumentation.opentelemetry.io/inject-dotnet: "true"</code></li>
+<li>Deno: <code>instrumentation.opentelemetry.io/inject-sdk: "true"</code></li>
+<li>Go: <code>instrumentation.opentelemetry.io/inject-go: "true"</code></li>
+<li>Java: <code>instrumentation.opentelemetry.io/inject-java: "true"</code></li>
+<li>Node.js: <code>instrumentation.opentelemetry.io/inject-nodejs: "true"</code></li>
+<li>Python: <code>instrumentation.opentelemetry.io/inject-python: "true"</code></li>
+</ul>
+<p>어노테이션에 사용할 수 있는 값은 다음과 같다.</p>
+<ul>
+<li><code>"true"</code> - 현재 네임스페이스에서 기본 이름을 가진 <code>Instrumentation</code> 리소스를 주입한다.</li>
+<li><code>"my-instrumentation"</code> - 현재 네임스페이스에서 이름이 <code>"my-instrumentation"</code>인 <code>Instrumentation</code> CR 인스턴스를 주입한다.</li>
+<li><code>"my-other-namespace/my-instrumentation"</code> - 다른 네임스페이스 <code>"my-other-namespace"</code>에서 이름이 <code>"my-instrumentation"</code>인 <code>Instrumentation</code> CR 인스턴스를 주입한다.</li>
+<li><code>"false"</code> - 주입하지 않는다.</li>
+</ul>
+<p>또는 네임스페이스에 어노테이션을 추가할 수도 있으며, 그러면 해당 네임스페이스의 모든 서비스가 자동 계측에 옵트인된다. 자세한 내용은 <a href="https://github.com/open-telemetry/opentelemetry-operator/blob/main/docs/auto-instrumentation/README.md">오퍼레이터의 자동 계측 문서</a>를 참고한다.</p>
+<h3 id="opt-in-a-go-service">Go 서비스 옵트인하기<a class="anchor" href="#opt-in-a-go-service" aria-label="이 절의 링크">#</a></h3>
+<p>다른 언어의 자동 계측과 달리 Go는 사이드카로 실행되는 eBPF 에이전트를 통해 작동한다. 옵트인하면 오퍼레이터가 이 사이드카를 파드에 주입한다. 위에서 언급한 <code>instrumentation.opentelemetry.io/inject-go</code> 어노테이션 외에 <a href="https://github.com/open-telemetry/opentelemetry-go-instrumentation/blob/main/docs/how-it-works.md"><code>OTEL_GO_AUTO_TARGET_EXE</code> 환경 변수</a>의 값도 제공해야 한다.</p>
+<p>이 환경 변수는 <code>instrumentation.opentelemetry.io/otel-go-auto-target-exe</code> 어노테이션으로 설정할 수 있다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">instrumentation.opentelemetry.io/inject-go</span><span class="p">:</span><span class="w"> </span><span class="s">'true'</span>
+<span class="nt">instrumentation.opentelemetry.io/otel-go-auto-target-exe</span><span class="p">:</span><span class="w"> </span><span class="s">'/path/to/container/executable'</span>
+</code></pre></div>
+<p>이 환경 변수는 Instrumentation 리소스로도 설정할 수 있으며, 어노테이션이 우선한다. Go 자동 계측에는 <code>OTEL_GO_AUTO_TARGET_EXE</code> 설정이 필요하므로, 어노테이션이나 Instrumentation 리소스를 통해 유효한 실행 파일 경로를 제공해야 한다. 이 값을 설정하지 않으면 계측 주입이 중단되고 원래 파드는 변경되지 않은 채로 남는다.</p>
+<p>Go 자동 계측은 eBPF를 사용하므로 상승된 권한도 필요하다. 옵트인하면 오퍼레이터가 주입하는 사이드카에 다음 권한이 필요하다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">securityContext</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">privileged</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">runAsUser</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+</code></pre></div>
+<h3 id="annotations-python-musl">Python musl 기반 컨테이너 자동 계측하기<a class="anchor" href="#annotations-python-musl" aria-label="이 절의 링크">#</a></h3>
+<p>오퍼레이터 v0.113.0부터 Python 자동 계측은 glibc와 다른 C 라이브러리를 사용하는 이미지에서 실행할 수 있게 하는 어노테이션도 인식한다.</p>
+<div class="language-sh highlight"><pre><span></span><code><span class="c1"># for Linux glibc based images, this is the default value and can be omitted</span>
+instrumentation.opentelemetry.io/otel-python-platform:<span class="w"> </span><span class="s2">"glibc"</span>
+<span class="c1"># for Linux musl based images</span>
+instrumentation.opentelemetry.io/otel-python-platform:<span class="w"> </span><span class="s2">"musl"</span>
+</code></pre></div>
+<h2 id="multi-container-pods">다중 컨테이너 파드<a class="anchor" href="#multi-container-pods" aria-label="이 절의 링크">#</a></h2>
+<h3 id="single-instrumentation">단일 계측<a class="anchor" href="#single-instrumentation" aria-label="이 절의 링크">#</a></h3>
+<p>별도로 지정하지 않으면 계측은 파드 명세에서 사용할 수 있는 첫 번째 컨테이너에 수행된다(초기화 컨테이너가 아닌 <code>.spec.containers</code> 기준). 예를 들어 Istio 사이드카가 주입되는 경우처럼, 어떤 컨테이너에 주입을 수행해야 하는지 지정해야 하는 경우가 있다.</p>
+<p><code>instrumentation.opentelemetry.io/container-names</code> 어노테이션을 사용하여 주입을 수행할 하나 이상의 컨테이너 이름(<code>.spec.containers.name</code> 또는 <code>.spec.initContainers.name</code>)을 지정한다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apps/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Deployment</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-deployment-with-multiple-containers</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">selector</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">matchLabels</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-pod-with-multiple-containers</span>
+<span class="w">  </span><span class="nt">replicas</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">  </span><span class="nt">template</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metadata</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-pod-with-multiple-containers</span>
+<span class="w">      </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">instrumentation.opentelemetry.io/inject-java</span><span class="p">:</span><span class="w"> </span><span class="s">'true'</span>
+<span class="w">        </span><span class="nt">instrumentation.opentelemetry.io/container-names</span><span class="p">:</span><span class="w"> </span><span class="s">'myapp,myapp2'</span>
+<span class="w">    </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">containers</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myImage1</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp2</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myImage2</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp3</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myImage3</span>
+</code></pre></div>
+<p>위의 경우 <code>myapp</code>과 <code>myapp2</code> 컨테이너는 계측되고 <code>myapp3</code>은 계측되지 않는다.</p>
+<blockquote>
+<p><strong>참고</strong>: Go 자동 계측은 다중 컨테이너 파드를 <strong>지원하지 않는다</strong>. Go 자동 계측을 주입할 때는 첫 번째 컨테이너가 계측하려는 유일한 컨테이너여야 한다.</p>
+</blockquote>
+<h3 id="instrumenting-init-containers">초기화 컨테이너 계측하기<a class="anchor" href="#instrumenting-init-containers" aria-label="이 절의 링크">#</a></h3>
+<p>초기화 컨테이너는 <code>container-names</code> 어노테이션에 이름을 포함하여 계측할 수 있다. 초기화 컨테이너가 계측 대상이면 오퍼레이터는 파드의 초기화 컨테이너 순서에서 대상 초기화 컨테이너 <strong>앞에</strong> 계측 초기화 컨테이너를 자동으로 삽입한다. 이렇게 하면 대상 초기화 컨테이너가 실행될 때 계측 에이전트 파일을 사용할 수 있다.</p>
+<p>초기화 컨테이너에 지원되는 계측은 Java, Python, Node.js, .NET, SDK 전용 주입이다.</p>
+<p>초기화 컨테이너에 지원되지 않는 계측은 Go(다중 컨테이너 파드를 지원하지 않음), Apache HTTPD, NGINX이다.</p>
+<blockquote>
+<p><strong>참고</strong>: 쿠버네티스는 파드 명세 안의 <code>initContainers</code>와 <code>containers</code> 목록 전체에서 컨테이너 이름이 고유하도록 보장하므로, 오퍼레이터는 컨테이너 이름이 초기화 컨테이너를 가리키는지 일반 컨테이너를 가리키는지 명확하게 식별할 수 있다.</p>
+</blockquote>
+<p>다음은 초기화 컨테이너와 일반 컨테이너를 모두 계측하는 예시이다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apps/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Deployment</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-deployment-with-init-container</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">selector</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">matchLabels</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-app</span>
+<span class="w">  </span><span class="nt">replicas</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">  </span><span class="nt">template</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metadata</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-app</span>
+<span class="w">      </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">instrumentation.opentelemetry.io/inject-python</span><span class="p">:</span><span class="w"> </span><span class="s">'true'</span>
+<span class="w">        </span><span class="nt">instrumentation.opentelemetry.io/container-names</span><span class="p">:</span><span class="w"> </span><span class="s">'my-init-job,myapp'</span>
+<span class="w">    </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">initContainers</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-init-job</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-python-init-image</span>
+<span class="w">      </span><span class="nt">containers</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-python-app-image</span>
+</code></pre></div>
+<p>이 예시에서는 <code>my-init-job</code>(초기화 컨테이너)과 <code>myapp</code>(일반 컨테이너)이 모두 Python 자동 계측으로 계측된다.</p>
+<h3 id="multiple-instrumentations">다중 계측<a class="anchor" href="#multiple-instrumentations" aria-label="이 절의 링크">#</a></h3>
+<p>다중 계측은 <code>enable-multi-instrumentation</code> 기능 플래그가 <code>true</code>로 설정된 경우에만 작동한다. 활성화되면 언어별 컨테이너 이름 어노테이션을 사용하여 어떤 컨테이너가 어떤 계측을 받을지 지정한다.</p>
+<p>언어 계측별 컨테이너 이름을 지정하지 않으면, 계측은 파드 명세에서 사용할 수 있는 첫 번째 일반 컨테이너에 수행된다(단일 계측 주입이 구성된 경우에만 해당).</p>
+<p>같은 파드의 컨테이너들이 서로 다른 기술을 사용하는 경우도 있다. 언어별 컨테이너 이름 어노테이션을 사용하여 주입을 수행할 하나 이상의 컨테이너 이름(<code>.spec.containers.name</code> 또는 <code>.spec.initContainers.name</code>)을 지정한다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>언어</th>
+<th>어노테이션</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java</td>
+<td><code>instrumentation.opentelemetry.io/java-container-names</code></td>
+</tr>
+<tr>
+<td>Node.js</td>
+<td><code>instrumentation.opentelemetry.io/nodejs-container-names</code></td>
+</tr>
+<tr>
+<td>Python</td>
+<td><code>instrumentation.opentelemetry.io/python-container-names</code></td>
+</tr>
+<tr>
+<td>.NET</td>
+<td><code>instrumentation.opentelemetry.io/dotnet-container-names</code></td>
+</tr>
+<tr>
+<td>Go</td>
+<td><code>instrumentation.opentelemetry.io/go-container-names</code></td>
+</tr>
+<tr>
+<td>Apache HTTPD</td>
+<td><code>instrumentation.opentelemetry.io/apache-httpd-container-names</code></td>
+</tr>
+<tr>
+<td>NGINX</td>
+<td><code>instrumentation.opentelemetry.io/nginx-container-names</code></td>
+</tr>
+<tr>
+<td>SDK 전용</td>
+<td><code>instrumentation.opentelemetry.io/sdk-container-names</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>다음은 서로 다른 컨테이너에서 Java와 Python을 실행하는 예시이다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apps/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Deployment</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-deployment-with-multi-containers-multi-instrumentations</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">selector</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">matchLabels</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-pod-with-multi-containers-multi-instrumentations</span>
+<span class="w">  </span><span class="nt">replicas</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">  </span><span class="nt">template</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metadata</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-pod-with-multi-containers-multi-instrumentations</span>
+<span class="w">      </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">instrumentation.opentelemetry.io/inject-java</span><span class="p">:</span><span class="w"> </span><span class="s">'true'</span>
+<span class="w">        </span><span class="nt">instrumentation.opentelemetry.io/java-container-names</span><span class="p">:</span><span class="w"> </span><span class="s">'myapp,myapp2'</span>
+<span class="w">        </span><span class="nt">instrumentation.opentelemetry.io/inject-python</span><span class="p">:</span><span class="w"> </span><span class="s">'true'</span>
+<span class="w">        </span><span class="nt">instrumentation.opentelemetry.io/python-container-names</span><span class="p">:</span><span class="w"> </span><span class="s">'myapp3'</span>
+<span class="w">    </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">containers</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myImage1</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp2</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myImage2</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp3</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myImage3</span>
+</code></pre></div>
+<p>위의 경우 <code>myapp</code>과 <code>myapp2</code>는 Java 계측으로, <code>myapp3</code>은 Python 계측으로 계측된다.</p>
+<blockquote>
+<p><strong>참고</strong>: Go 자동 계측은 다중 컨테이너 파드를 <strong>지원하지 않는다</strong>. <strong>참고</strong>: 하나의 컨테이너를 여러 언어 계측으로 계측할 수 없다. <strong>참고</strong>: <code>instrumentation.opentelemetry.io/container-names</code> 어노테이션은 이 기능에 사용되지 않는다.</p>
+</blockquote>
+<h2 id="using-customized-or-vendor-instrumentation">사용자 정의 또는 공급업체 계측 사용하기<a class="anchor" href="#using-customized-or-vendor-instrumentation" aria-label="이 절의 링크">#</a></h2>
+<p>기본적으로 오퍼레이터는 업스트림 자동 계측 라이브러리를 사용한다. <code>Instrumentation</code> CR의 <code>image</code> 필드를 재정의하여 사용자 정의 자동 계측 이미지를 구성할 수 있다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">opentelemetry.io/v1alpha1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Instrumentation</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-instrumentation</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">java</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-customized-auto-instrumentation-image:java</span>
+<span class="w">  </span><span class="nt">nodejs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-customized-auto-instrumentation-image:nodejs</span>
+<span class="w">  </span><span class="nt">python</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-customized-auto-instrumentation-image:python</span>
+<span class="w">  </span><span class="nt">dotnet</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-customized-auto-instrumentation-image:dotnet</span>
+<span class="w">  </span><span class="nt">go</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-customized-auto-instrumentation-image:go</span>
+<span class="w">  </span><span class="nt">apacheHttpd</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-customized-auto-instrumentation-image:apache-httpd</span>
+<span class="w">  </span><span class="nt">nginx</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-customized-auto-instrumentation-image:nginx</span>
+</code></pre></div>
+<p>자동 계측용 Dockerfile은 <a href="https://github.com/open-telemetry/opentelemetry-operator/tree/main/autoinstrumentation">autoinstrumentation 디렉터리</a>에서 찾을 수 있다. 사용자 정의 컨테이너 이미지를 빌드하는 방법은 Dockerfile의 안내를 따른다.</p>
+<h2 id="using-apache-httpd-auto-instrumentation">Apache HTTPD 자동 계측 사용하기<a class="anchor" href="#using-apache-httpd-auto-instrumentation" aria-label="이 절의 링크">#</a></h2>
+<p>Apache HTTPD 자동 계측의 경우 오퍼레이터는 기본적으로 HTTPD 버전 2.4와 구성 디렉터리 <code>/usr/local/apache2/conf</code>를 가정한다(공식 <code>httpd</code> 이미지에서 사용하는 것과 같다). 버전 2.2, 다른 구성 디렉터리 또는 사용자 정의 에이전트 속성이 필요하다면 다음 예시를 사용한다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">opentelemetry.io/v1alpha1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Instrumentation</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-instrumentation</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">apacheHttpd</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-customized-auto-instrumentation-image:apache-httpd</span>
+<span class="w">    </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="s">'2.2'</span>
+<span class="w">    </span><span class="nt">configPath</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/your-custom-config-path</span>
+<span class="w">    </span><span class="nt">attrs</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ApacheModuleOtelMaxQueueSize</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">'4096'</span>
+</code></pre></div>
+<p>사용할 수 있는 속성의 전체 목록은 <a href="https://github.com/open-telemetry/opentelemetry-cpp-contrib/tree/main/instrumentation/otel-webserver-module">otel-webserver-module</a>에서 찾을 수 있다.</p>
+<h2 id="using-nginx-auto-instrumentation">NGINX 자동 계측 사용하기<a class="anchor" href="#using-nginx-auto-instrumentation" aria-label="이 절의 링크">#</a></h2>
+<p>NGINX 자동 계측의 경우 NGINX 버전 1.22.0, 1.23.0, 1.23.1이 지원된다. NGINX 구성 파일은 기본적으로 <code>/etc/nginx/nginx.conf</code>에 있을 것으로 예상한다. 또한 계측은 구성 파일과 같은 디렉터리에 <code>conf.d</code> 디렉터리가 있고, <code>http { ... }</code> 섹션에 <code>include &lt;config-file-dir-path&gt;/conf.d/*.conf;</code> 지시문이 있을 것으로 예상한다. 오픈텔레메트리 SDK 속성을 조정할 수도 있다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">opentelemetry.io/v1alpha1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Instrumentation</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-instrumentation</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">nginx</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-customized-auto-instrumentation-image:nginx</span>
+<span class="w">    </span><span class="nt">configFile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/my/custom-dir/custom-nginx.conf</span>
+<span class="w">    </span><span class="nt">attrs</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NginxModuleOtelMaxQueueSize</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">'4096'</span>
+</code></pre></div>
+<p>사용할 수 있는 속성의 전체 목록은 <a href="https://github.com/open-telemetry/opentelemetry-cpp-contrib/tree/main/instrumentation/otel-webserver-module">otel-webserver-module</a>에서 찾을 수 있다.</p>
+<h2 id="inject-opentelemetry-sdk-environment-variables-only">오픈텔레메트리 SDK 환경 변수만 주입하기<a class="anchor" href="#inject-opentelemetry-sdk-environment-variables-only" aria-label="이 절의 링크">#</a></h2>
+<p>현재 자동 계측할 수 없는 애플리케이션에는 <code>inject-python</code>이나 <code>inject-java</code> 대신 <code>inject-sdk</code>를 사용하여 오픈텔레메트리 SDK를 구성할 수 있다. 이렇게 하면 <code>Instrumentation</code> 리소스에 구성한 <code>OTEL_RESOURCE_ATTRIBUTES</code>, <code>OTEL_TRACES_SAMPLER</code>, <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> 같은 환경 변수가 주입되지만, SDK 자체는 주입되지 않는다.</p>
+<div class="language-bash highlight"><pre><span></span><code>instrumentation.opentelemetry.io/inject-sdk:<span class="w"> </span><span class="s2">"true"</span>
+</code></pre></div>
+<h2 id="controlling-instrumentation-capabilities">계측 기능 제어하기<a class="anchor" href="#controlling-instrumentation-capabilities" aria-label="이 절의 링크">#</a></h2>
+<p>오퍼레이터에서는 기능 플래그를 통해 <code>Instrumentation</code> 리소스가 계측할 수 있는 언어를 지정할 수 있다. 기본적으로 활성화된 언어는 비활성화할 때만 게이트를 제공하면 된다. 언어 지원은 플래그에 <code>false</code> 값을 전달하여 비활성화할 수 있다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>언어</th>
+<th>게이트</th>
+<th>기본값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java</td>
+<td><code>enable-java-instrumentation</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td>Node.js</td>
+<td><code>enable-nodejs-instrumentation</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td>Python</td>
+<td><code>enable-python-instrumentation</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td>.NET</td>
+<td><code>enable-dotnet-instrumentation</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td>Apache HTTPD</td>
+<td><code>enable-apache-httpd-instrumentation</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td>Go</td>
+<td><code>enable-go-instrumentation</code></td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td>NGINX</td>
+<td><code>enable-nginx-instrumentation</code></td>
+<td><code>false</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>다중 계측(같은 파드에서 여러 언어)은 <code>enable-multi-instrumentation</code> 플래그로 활성화할 수 있으며, 이 플래그의 기본값은 <code>false</code>이다. 다중 계측 기능에 대한 자세한 내용은 <a href="#multiple-instrumentations">다중 계측을 사용하는 다중 컨테이너 파드</a>를 참고한다.</p>
+<h2 id="configure-resource-attributes">리소스 속성 구성하기<a class="anchor" href="#configure-resource-attributes" aria-label="이 절의 링크">#</a></h2>
+<p>오픈텔레메트리 오퍼레이터는 <a href="https://opentelemetry.io/docs/specs/semconv/non-normative/k8s-attributes/">오픈텔레메트리 시맨틱 컨벤션</a>에 정의된 대로 리소스 속성을 자동으로 설정할 수 있다.</p>
+<h3 id="configure-resource-attributes-with-annotations">어노테이션으로 리소스 속성 구성하기<a class="anchor" href="#configure-resource-attributes-with-annotations" aria-label="이 절의 링크">#</a></h3>
+<p>오픈텔레메트리 계측이 생성하는 데이터에 리소스 속성을 추가하려면 <code>resource.opentelemetry.io/</code> 어노테이션 접두사를 사용한다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Pod</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">example-pod</span>
+<span class="w">  </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">resource.opentelemetry.io/service.name</span><span class="p">:</span><span class="w"> </span><span class="s">'my-service'</span>
+<span class="w">    </span><span class="nt">resource.opentelemetry.io/service.version</span><span class="p">:</span><span class="w"> </span><span class="s">'1.0.0'</span>
+<span class="w">    </span><span class="nt">resource.opentelemetry.io/deployment.environment.name</span><span class="p">:</span><span class="w"> </span><span class="s">'production'</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">containers</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">main-container</span>
+<span class="w">      </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-image:tag</span>
+</code></pre></div>
+<h3 id="configure-resource-attributes-with-labels">레이블로 리소스 속성 구성하기<a class="anchor" href="#configure-resource-attributes-with-labels" aria-label="이 절의 링크">#</a></h3>
+<p>일반적인 쿠버네티스 레이블을 사용하여 리소스 속성을 설정할 수도 있다(첫 번째 항목이 우선한다). 다음 레이블이 지원된다.</p>
+<ul>
+<li><code>app.kubernetes.io/instance</code> → <code>service.name</code></li>
+<li><code>app.kubernetes.io/name</code> → <code>service.name</code></li>
+<li><code>app.kubernetes.io/version</code> → <code>service.version</code></li>
+</ul>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Pod</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">example-pod</span>
+<span class="w">  </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">app.kubernetes.io/name</span><span class="p">:</span><span class="w"> </span><span class="s">'my-service'</span>
+<span class="w">    </span><span class="nt">app.kubernetes.io/version</span><span class="p">:</span><span class="w"> </span><span class="s">'1.0.0'</span>
+<span class="w">    </span><span class="nt">app.kubernetes.io/part-of</span><span class="p">:</span><span class="w"> </span><span class="s">'shop'</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">containers</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">main-container</span>
+<span class="w">      </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-image:tag</span>
+</code></pre></div>
+<p>이 기능을 사용하려면 <code>Instrumentation</code> CR을 통해 명시적으로 옵트인해야 한다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">opentelemetry.io/v1alpha1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Instrumentation</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-instrumentation</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">defaults</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">useLabelsForResourceAttributes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<h3 id="priority-for-setting-resource-attributes">리소스 속성 설정의 우선순위<a class="anchor" href="#priority-for-setting-resource-attributes" aria-label="이 절의 링크">#</a></h3>
+<p>리소스 속성을 설정하는 우선순위는 다음과 같다(먼저 발견된 것이 우선한다).</p>
+<ol>
+<li><code>OTEL_RESOURCE_ATTRIBUTES</code>와 <code>OTEL_SERVICE_NAME</code> 환경 변수</li>
+<li><code>resource.opentelemetry.io/</code> 접두사가 붙은 어노테이션</li>
+<li><code>defaults.useLabelsForResourceAttributes=true</code>일 때의 레이블(예: <code>app.kubernetes.io/name</code>)</li>
+<li>파드의 메타데이터에서 계산된 리소스 속성(예: <code>k8s.pod.name</code>)</li>
+<li><code>Instrumentation</code> CR의 <code>spec.resource.resourceAttributes</code>에 설정된 리소스 속성</li>
+</ol>
+<p>이 우선순위는 속성마다 개별적으로 적용되므로, 일부 속성은 어노테이션으로 설정하고 다른 속성은 레이블로 설정할 수 있다.</p>
+<h3 id="how-resource-attributes-are-calculated-from-pod-metadata">파드 메타데이터에서 리소스 속성을 계산하는 방법<a class="anchor" href="#how-resource-attributes-are-calculated-from-pod-metadata" aria-label="이 절의 링크">#</a></h3>
+<h4 id="how-servicename-is-calculated"><code>service.name</code>을 계산하는 방법<a class="anchor" href="#how-servicename-is-calculated" aria-label="이 절의 링크">#</a></h4>
+<p>다음 순서에서 처음 발견된 값이 사용된다.</p>
+<ol>
+<li><code>pod.annotation[resource.opentelemetry.io/service.name]</code></li>
+<li><code>pod.label[app.kubernetes.io/name]</code>(<code>useLabelsForResourceAttributes=true</code>인 경우)</li>
+<li><code>k8s.deployment.name</code></li>
+<li><code>k8s.replicaset.name</code></li>
+<li><code>k8s.statefulset.name</code></li>
+<li><code>k8s.daemonset.name</code></li>
+<li><code>k8s.cronjob.name</code></li>
+<li><code>k8s.job.name</code></li>
+<li><code>k8s.pod.name</code></li>
+<li><code>k8s.container.name</code></li>
+</ol>
+<h4 id="how-serviceversion-is-calculated"><code>service.version</code>을 계산하는 방법<a class="anchor" href="#how-serviceversion-is-calculated" aria-label="이 절의 링크">#</a></h4>
+<p>다음 순서에서 처음 발견된 값이 사용된다.</p>
+<ol>
+<li><code>pod.annotation[resource.opentelemetry.io/service.version]</code></li>
+<li><code>pod.label[app.kubernetes.io/version]</code>(<code>useLabelsForResourceAttributes=true</code>인 경우)</li>
+<li>컨테이너 도커 이미지 태그(태그에 <code>/</code>가 포함되지 않은 경우에만)</li>
+</ol>
+<h4 id="how-serviceinstanceid-is-calculated"><code>service.instance.id</code>를 계산하는 방법<a class="anchor" href="#how-serviceinstanceid-is-calculated" aria-label="이 절의 링크">#</a></h4>
+<p>다음 순서에서 처음 발견된 값이 사용된다.</p>
+<ol>
+<li><code>pod.annotation[resource.opentelemetry.io/service.instance.id]</code></li>
+<li><code>k8s.namespace.name</code>, <code>k8s.pod.name</code>, <code>k8s.container.name</code>을 <code>.</code>으로 이어 붙인 값</li>
+</ol>
+<h4 id="how-servicenamespace-is-calculated"><code>service.namespace</code>를 계산하는 방법<a class="anchor" href="#how-servicenamespace-is-calculated" aria-label="이 절의 링크">#</a></h4>
+<p>다음 순서에서 처음 발견된 값이 사용된다.</p>
+<ol>
+<li><code>pod.annotation[resource.opentelemetry.io/service.namespace]</code></li>
+<li><code>k8s.namespace.name</code></li>
+</ol>
+<h2 id="troubleshooting">문제 해결<a class="anchor" href="#troubleshooting" aria-label="이 절의 링크">#</a></h2>
+<p>코드를 자동 계측하는 데 문제가 생기면 다음과 같은 방법을 시도해 볼 수 있다.</p>
+<h3 id="did-the-instrumentation-resource-install">Instrumentation 리소스가 설치되었는가?<a class="anchor" href="#did-the-instrumentation-resource-install" aria-label="이 절의 링크">#</a></h3>
+<p><code>Instrumentation</code> 리소스를 설치한 후 다음 명령을 실행하여 올바르게 설치되었는지 확인한다. 여기서 <code>&lt;namespace&gt;</code>는 <code>Instrumentation</code> 리소스가 배포된 네임스페이스이다.</p>
+<div class="language-sh highlight"><pre><span></span><code>kubectl<span class="w"> </span>describe<span class="w"> </span>otelinst<span class="w"> </span>-n<span class="w"> </span>&lt;namespace&gt;
+</code></pre></div>
+<p>다음은 출력 예시이다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">Name</span><span class="p">:</span><span class="w">         </span><span class="l l-Scalar l-Scalar-Plain">python-instrumentation</span>
+<span class="nt">Namespace</span><span class="p">:</span><span class="w">    </span><span class="l l-Scalar l-Scalar-Plain">application</span>
+<span class="nt">Labels</span><span class="p">:</span><span class="w">       </span><span class="l l-Scalar l-Scalar-Plain">app.kubernetes.io/managed-by=opentelemetry-operator</span>
+<span class="nt">Annotations:  instrumentation.opentelemetry.io/default-auto-instrumentation-apache-httpd-image</span><span class="p">:</span>
+<span class="w">               </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-apache-httpd:1.0.3</span>
+<span class="w">             </span><span class="l l-Scalar l-Scalar-Plain">instrumentation.opentelemetry.io/default-auto-instrumentation-dotnet-image</span><span class="p p-Indicator">:</span>
+<span class="w">               </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-dotnet:0.7.0</span>
+<span class="w w-Error">             </span><span class="nt">instrumentation.opentelemetry.io/default-auto-instrumentation-go-image</span><span class="p">:</span>
+<span class="w">               </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/open-telemetry/opentelemetry-go-instrumentation/autoinstrumentation-go:v0.2.1-alpha</span>
+<span class="w">             </span><span class="nt">instrumentation.opentelemetry.io/default-auto-instrumentation-java-image</span><span class="p">:</span>
+<span class="w">               </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:1.26.0</span>
+<span class="w">             </span><span class="nt">instrumentation.opentelemetry.io/default-auto-instrumentation-nodejs-image</span><span class="p">:</span>
+<span class="w">               </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-nodejs:0.40.0</span>
+<span class="w">             </span><span class="nt">instrumentation.opentelemetry.io/default-auto-instrumentation-python-image</span><span class="p">:</span>
+<span class="w">               </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-python:0.39b0</span>
+<span class="nt">API Version</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">opentelemetry.io/v1alpha1</span>
+<span class="nt">Kind</span><span class="p">:</span><span class="w">         </span><span class="l l-Scalar l-Scalar-Plain">Instrumentation</span>
+<span class="nt">Metadata</span><span class="p">:</span>
+<span class="w"> </span><span class="nt">Creation Timestamp</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">2023-07-28T03:42:12Z</span>
+<span class="w"> </span><span class="nt">Generation</span><span class="p">:</span><span class="w">          </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w"> </span><span class="nt">Resource Version</span><span class="p">:</span><span class="w">    </span><span class="l l-Scalar l-Scalar-Plain">3385</span>
+<span class="w"> </span><span class="nt">UID</span><span class="p">:</span><span class="w">                 </span><span class="l l-Scalar l-Scalar-Plain">646661d5-a8fc-4b64-80b7-8587c9865f53</span>
+<span class="nt">Spec</span><span class="p">:</span>
+<span class="nn">...</span>
+<span class="w"> </span><span class="nt">Exporter</span><span class="p">:</span>
+<span class="w">   </span><span class="nt">Endpoint</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">http://demo-collector.opentelemetry.svc.cluster.local:4318</span>
+<span class="nn">...</span>
+<span class="w"> </span><span class="nt">Propagators</span><span class="p">:</span>
+<span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">tracecontext</span>
+<span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">baggage</span>
+<span class="w"> </span><span class="nt">Python</span><span class="p">:</span>
+<span class="w">   </span><span class="nt">Image</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-python:0.39b0</span>
+<span class="w">   </span><span class="nt">Resource Requirements</span><span class="p">:</span>
+<span class="w">     </span><span class="nt">Limits</span><span class="p">:</span>
+<span class="w">       </span><span class="nt">Cpu</span><span class="p">:</span><span class="w">     </span><span class="l l-Scalar l-Scalar-Plain">500m</span>
+<span class="w">       </span><span class="nt">Memory</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">32Mi</span>
+<span class="w">     </span><span class="nt">Requests</span><span class="p">:</span>
+<span class="w">       </span><span class="nt">Cpu</span><span class="p">:</span><span class="w">     </span><span class="l l-Scalar l-Scalar-Plain">50m</span>
+<span class="w">       </span><span class="nt">Memory</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">32Mi</span>
+<span class="w"> </span><span class="nt">Resource</span><span class="p">:</span>
+<span class="w"> </span><span class="nt">Sampler</span><span class="p">:</span>
+<span class="nt">Events</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">&lt;none&gt;</span>
+</code></pre></div>
+<h3 id="do-the-otel-operator-logs-show-any-auto-instrumentation-errors">OTel 오퍼레이터 로그에 자동 계측 오류가 표시되는가?<a class="anchor" href="#do-the-otel-operator-logs-show-any-auto-instrumentation-errors" aria-label="이 절의 링크">#</a></h3>
+<p>다음 명령을 실행하여 OTel 오퍼레이터 로그에 자동 계측과 관련된 오류가 있는지 확인한다.</p>
+<div class="language-sh highlight"><pre><span></span><code>kubectl<span class="w"> </span>logs<span class="w"> </span>-l<span class="w"> </span>app.kubernetes.io/name<span class="o">=</span>opentelemetry-operator<span class="w"> </span>--container<span class="w"> </span>manager<span class="w"> </span>-n<span class="w"> </span>opentelemetry-operator-system<span class="w"> </span>--follow
+</code></pre></div>
+<h3 id="were-the-resources-deployed-in-the-right-order">리소스가 올바른 순서로 배포되었는가?<a class="anchor" href="#were-the-resources-deployed-in-the-right-order" aria-label="이 절의 링크">#</a></h3>
+<p>순서가 중요하다! <code>Instrumentation</code> 리소스는 애플리케이션을 배포하기 전에 배포해야 하며, 그렇지 않으면 자동 계측이 작동하지 않는다.</p>
+<p>자동 계측 어노테이션을 다시 살펴보자.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">instrumentation.opentelemetry.io/inject-python</span><span class="p">:</span><span class="w"> </span><span class="s">'true'</span>
+</code></pre></div>
+<p>파드가 시작되면 위의 어노테이션은 OTel 오퍼레이터에 파드의 네임스페이스에서 <code>Instrumentation</code> 객체를 찾으라고 알린다. 또한 파드에 Python 자동 계측을 주입하라고 오퍼레이터에 알린다.</p>
+<p>오퍼레이터는 애플리케이션의 파드에 <code>opentelemetry-auto-instrumentation</code>이라는 <a href="https://kubernetes.io/docs/concepts/workloads/pods/init-containers/">초기화 컨테이너</a>를 추가하며, 이 컨테이너는 앱 컨테이너에 자동 계측을 주입하는 데 사용된다.</p>
+<p>하지만 애플리케이션이 배포될 때까지 <code>Instrumentation</code> 리소스가 없으면 초기화 컨테이너를 만들 수 없다. 따라서 <code>Instrumentation</code> 리소스를 배포하기 <em>전에</em> 애플리케이션을 배포하면 자동 계측은 실패한다.</p>
+<p><code>opentelemetry-auto-instrumentation</code> 초기화 컨테이너가 올바르게 시작되었는지(또는 시작되기는 했는지) 확인하려면 다음 명령을 실행한다.</p>
+<div class="language-sh highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>events<span class="w"> </span>-n<span class="w"> </span>&lt;your_app_namespace&gt;
+</code></pre></div>
+<p>그러면 다음과 같은 내용이 출력되어야 한다.</p>
+<div class="language-text highlight"><pre><span></span><code>53s         Normal   Created             pod/py-otel-server-7f54bf4cbc-p8wmj    Created container opentelemetry-auto-instrumentation
+53s         Normal   Started             pod/py-otel-server-7f54bf4cbc-p8wmj    Started container opentelemetry-auto-instrumentation
+</code></pre></div>
+<p>출력에 <code>opentelemetry-auto-instrumentation</code>에 대한 <code>Created</code> 및/또는 <code>Started</code> 항목이 없다면 자동 계측에 문제가 있다는 뜻이다. 이는 다음 중 하나 때문일 수 있다.</p>
+<ul>
+<li><code>Instrumentation</code> 리소스가 설치되지 않았다(또는 제대로 설치되지 않았다).</li>
+<li><code>Instrumentation</code> 리소스가 애플리케이션이 배포된 <em>후에</em> 설치되었다.</li>
+<li>자동 계측 어노테이션에 오류가 있거나 어노테이션이 잘못된 위치에 있다. 아래의 4번을 참고한다.</li>
+</ul>
+<p><code>kubectl get events</code>의 출력에 오류가 있는지 반드시 확인한다. 이러한 오류가 문제를 찾는 데 도움이 될 수 있다.</p>
+<h3 id="is-the-auto-instrumentation-annotation-correct">자동 계측 어노테이션이 올바른가?<a class="anchor" href="#is-the-auto-instrumentation-annotation-correct" aria-label="이 절의 링크">#</a></h3>
+<p>자동 계측 어노테이션의 오류 때문에 자동 계측이 실패하는 경우가 있다.</p>
+<p>다음은 확인해야 할 몇 가지 사항이다.</p>
+<ul>
+<li><strong>자동 계측이 올바른 언어에 대한 것인가?</strong><ul>
+<li>예를 들어 Python 애플리케이션을 계측할 때 어노테이션이 <code>instrumentation.opentelemetry.io/inject-java: "true"</code>로 잘못 지정되어 있지 않은지 확인한다.</li>
+<li><strong>Deno</strong>의 경우 문자열 <code>deno</code>가 포함된 어노테이션이 아니라 <code>instrumentation.opentelemetry.io/inject-sdk: "true"</code> 어노테이션을 사용하고 있는지 확인한다.</li>
+</ul>
+</li>
+<li><strong>자동 계측 어노테이션이 올바른 위치에 있는가?</strong> <code>Deployment</code>를 정의할 때 어노테이션은 <code>spec.metadata.annotations</code>와 <code>spec.template.metadata.annotations</code>의 두 위치 중 하나에 추가할 수 있다. 자동 계측 어노테이션은 <code>spec.template.metadata.annotations</code>에 추가해야 하며, 그렇지 않으면 작동하지 않는다.</li>
+</ul>
+<h3 id="was-the-auto-instrumentation-endpoint-configured-correctly">자동 계측 엔드포인트가 올바르게 구성되었는가?<a class="anchor" href="#was-the-auto-instrumentation-endpoint-configured-correctly" aria-label="이 절의 링크">#</a></h3>
+<p><code>Instrumentation</code> 리소스의 <code>spec.exporter.endpoint</code> 속성은 데이터를 보낼 위치를 정의한다. 이는 <a href="../../../collector/index.html">OTel 컬렉터</a> 또는 임의의 OTLP 엔드포인트일 수 있다. 이 속성을 생략하면 기본값은 <code>http://localhost:4317</code>이며, 이 경우 텔레메트리 데이터가 어디로도 전송되지 않을 가능성이 높다.</p>
+<p>같은 쿠버네티스 클러스터에 있는 OTel 컬렉터로 텔레메트리를 보낼 때 <code>spec.exporter.endpoint</code>는 OTel 컬렉터 <a href="https://kubernetes.io/docs/concepts/services-networking/service/"><code>Service</code></a>의 이름을 참조해야 한다.</p>
+<p>예를 들면 다음과 같다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">exporter</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://demo-collector.opentelemetry.svc.cluster.local:4317</span>
+</code></pre></div>
+<p>여기서 컬렉터 엔드포인트는 <code>http://demo-collector.opentelemetry.svc.cluster.local:4317</code>로 설정되어 있으며, <code>demo-collector</code>는 OTel 컬렉터 쿠버네티스 <code>Service</code>의 이름이다. 위 예시에서 컬렉터는 애플리케이션과 다른 네임스페이스에서 실행되고 있으므로 컬렉터의 서비스 이름 뒤에 <code>opentelemetry.svc.cluster.local</code>을 붙여야 한다. 여기서 <code>opentelemetry</code>는 컬렉터가 있는 네임스페이스이다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://opentelemetry.io/docs/platforms/kubernetes/operator/automatic/" rel="noopener">https://opentelemetry.io/docs/platforms/kubernetes/operator/automatic/</a><br>라이선스: CC BY 4.0 (<a href="../../../../opentelemetry/LICENSE.txt">전문</a>, <a href="../../../../opentelemetry/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#installation">설치</a><a class="h2" href="#create-an-opentelemetry-collector-optional">오픈텔레메트리 컬렉터 만들기(선택 사항)</a><a class="h2" href="#configure-automatic-instrumentation">자동 계측 구성하기</a><a class="h3" href="#net">.NET</a><a class="h3" href="#deno">Deno</a><a class="h3" href="#go">Go</a><a class="h3" href="#java">Java</a><a class="h3" href="#nodejs">Node.js</a><a class="h3" href="#python">Python</a><a class="h2" href="#add-annotations-to-existing-deployments">기존 디플로이먼트에 어노테이션 추가하기</a><a class="h3" href="#opt-in-a-go-service">Go 서비스 옵트인하기</a><a class="h3" href="#annotations-python-musl">Python musl 기반 컨테이너 자동 계측하기</a><a class="h2" href="#multi-container-pods">다중 컨테이너 파드</a><a class="h3" href="#single-instrumentation">단일 계측</a><a class="h3" href="#instrumenting-init-containers">초기화 컨테이너 계측하기</a><a class="h3" href="#multiple-instrumentations">다중 계측</a><a class="h2" href="#using-customized-or-vendor-instrumentation">사용자 정의 또는 공급업체 계측 사용하기</a><a class="h2" href="#using-apache-httpd-auto-instrumentation">Apache HTTPD 자동 계측 사용하기</a><a class="h2" href="#using-nginx-auto-instrumentation">NGINX 자동 계측 사용하기</a><a class="h2" href="#inject-opentelemetry-sdk-environment-variables-only">오픈텔레메트리 SDK 환경 변수만 주입하기</a><a class="h2" href="#controlling-instrumentation-capabilities">계측 기능 제어하기</a><a class="h2" href="#configure-resource-attributes">리소스 속성 구성하기</a><a class="h3" href="#configure-resource-attributes-with-annotations">어노테이션으로 리소스 속성 구성하기</a><a class="h3" href="#configure-resource-attributes-with-labels">레이블로 리소스 속성 구성하기</a><a class="h3" href="#priority-for-setting-resource-attributes">리소스 속성 설정의 우선순위</a><a class="h3" href="#how-resource-attributes-are-calculated-from-pod-metadata">파드 메타데이터에서 리소스 속성을 계산하는 방법</a><a class="h2" href="#troubleshooting">문제 해결</a><a class="h3" href="#did-the-instrumentation-resource-install">Instrumentation 리소스가 설치되었는가?</a><a class="h3" href="#do-the-otel-operator-logs-show-any-auto-instrumentation-errors">OTel 오퍼레이터 로그에 자동 계측 오류가 표시되는가?</a><a class="h3" href="#were-the-resources-deployed-in-the-right-order">리소스가 올바른 순서로 배포되었는가?</a><a class="h3" href="#is-the-auto-instrumentation-annotation-correct">자동 계측 어노테이션이 올바른가?</a><a class="h3" href="#was-the-auto-instrumentation-endpoint-configured-correctly">자동 계측 엔드포인트가 올바르게 구성되었는가?</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

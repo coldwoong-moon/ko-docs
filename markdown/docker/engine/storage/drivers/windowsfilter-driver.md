@@ -8,9 +8,9 @@
 
 대부분의 사용 사례에서는 `windowsfilter` 스토리지 드라이버를 구성할 필요가 없습니다.
 
-Windows에서 Docker Engine의 기본 스토리지 제한은 127GB입니다. 다른 스토리지 크기를 사용하려면 `windowsfilter` 스토리지 드라이버의 `size` 옵션을 설정합니다. [windowsfilter 옵션](https://docs.docker.com/reference/cli/dockerd/#windowsfilter-options)을 참고하세요.
+Windows에서 Docker Engine의 기본 스토리지 제한은 127GB입니다. 다른 스토리지 크기를 사용하려면 `windowsfilter` 스토리지 드라이버의 `size` 옵션을 설정합니다. [windowsfilter 옵션](../../../reference/cli/dockerd.md#windowsfilter-options)을 참고하세요.
 
-데이터는 기본적으로 Docker 호스트의 `C:\ProgramData\docker` 안에 있는 `image`와 `windowsfilter` 하위 디렉터리에 저장됩니다. [데몬 구성 파일](https://docs.docker.com/reference/cli/dockerd/#on-windows)에서 `data-root` 옵션을 구성해 스토리지 위치를 변경할 수 있습니다.
+데이터는 기본적으로 Docker 호스트의 `C:\ProgramData\docker` 안에 있는 `image`와 `windowsfilter` 하위 디렉터리에 저장됩니다. [데몬 구성 파일](../../../reference/cli/dockerd.md#on-windows)에서 `data-root` 옵션을 구성해 스토리지 위치를 변경할 수 있습니다.
 
 ```json
 {

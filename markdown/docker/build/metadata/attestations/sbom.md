@@ -2,7 +2,7 @@
 
 # SBOM 증명
 
-SBOM 증명은 이미지에 포함된 소프트웨어 아티팩트와 이미지를 만드는 데 사용된 아티팩트를 검증해 [소프트웨어 공급망의 투명성](index.md)을 보장하는 데 도움이 됩니다. 소프트웨어 아티팩트를 설명하기 위해 [SBOM](https://docs.docker.com/scout/how-tos/view-create-sboms/)에 포함되는 메타데이터에는 다음이 있을 수 있습니다.
+SBOM 증명은 이미지에 포함된 소프트웨어 아티팩트와 이미지를 만드는 데 사용된 아티팩트를 검증해 [소프트웨어 공급망의 투명성](index.md)을 보장하는 데 도움이 됩니다. 소프트웨어 아티팩트를 설명하기 위해 [SBOM](../../../scout/how-tos/view-create-sboms.md)에 포함되는 메타데이터에는 다음이 있을 수 있습니다.
 
 - 아티팩트 이름
 - 버전
@@ -133,7 +133,7 @@ sbom.spdx.json
 
 ## SBOM 검사하기
 
-`image` 익스포터를 통해 내보낸 SBOM을 살펴보려면 [`imagetools inspect`](https://docs.docker.com/reference/cli/docker/buildx/imagetools/inspect/)를 사용할 수 있습니다.
+`image` 익스포터를 통해 내보낸 SBOM을 살펴보려면 [`imagetools inspect`](../../../reference/cli/docker/buildx/imagetools/inspect.md)를 사용할 수 있습니다.
 
 `--format` 옵션을 사용해 출력의 템플릿을 지정할 수 있습니다. 모든 SBOM 관련 데이터는 `.SBOM` 속성 아래에 있습니다. 예를 들어 SBOM의 원시 내용을 SPDX 형식으로 가져오려면 다음과 같이 합니다.
 
@@ -174,7 +174,7 @@ $ docker buildx build --attest type=sbom,generator=<image> .
 
 !!! tip "Tip"
 
-    Docker Scout SBOM 생성기를 사용할 수 있습니다. [Docker Scout SBOM](https://docs.docker.com/scout/how-tos/view-create-sboms/)을 참고하세요.
+    Docker Scout SBOM 생성기를 사용할 수 있습니다. [Docker Scout SBOM](../../../scout/how-tos/view-create-sboms.md)을 참고하세요.
 
 ## SBOM 증명 예
 

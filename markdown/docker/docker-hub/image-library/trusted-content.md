@@ -81,7 +81,7 @@ Docker Official Images 태그에는 여기서 설명한 것 외에도 이미지 
 
 ### 실패한 풀 문제 해결하기
 
-Docker Official Images를 가져오는 데 실패한다면 `DOCKER_CONTENT_TRUST` 환경 변수가 `1`로 설정되어 있는지 확인하세요. Docker Content Trust는 지원이 종료되고 있으며 이 서비스는 더 이상 이미지를 가져오는 데 안정적이지 않습니다. 풀 실패를 해결하려면 `DOCKER_CONTENT_TRUST`를 설정 해제하세요. 자세한 내용은 [Docker Content Trust(DCT)](https://docs.docker.com/retired/#docker-content-trust-dct)를 참고하세요.
+Docker Official Images를 가져오는 데 실패한다면 `DOCKER_CONTENT_TRUST` 환경 변수가 `1`로 설정되어 있는지 확인하세요. Docker Content Trust는 지원이 종료되고 있으며 이 서비스는 더 이상 이미지를 가져오는 데 안정적이지 않습니다. 풀 실패를 해결하려면 `DOCKER_CONTENT_TRUST`를 설정 해제하세요. 자세한 내용은 [Docker Content Trust(DCT)](../../retired.md#docker-content-trust-dct)를 참고하세요.
 
 ## Docker Hardened Images
 
@@ -95,7 +95,7 @@ DHI는 도구를 거의 또는 전혀 바꾸지 않고 기존 Docker 워크플�
 
 ![Docker Hardened Chart 배지](../../../../docker/docker-hub/images/dhi-chart-label.png)
 
-사용할 수 있는 저장소를 둘러보려면 [Docker Hardened Images 카탈로그](https://hub.docker.com/hardened-images/catalog)를 참고하세요. 구현 안내는 [Docker Hardened Images](https://docs.docker.com/dhi/)를 참고하세요.
+사용할 수 있는 저장소를 둘러보려면 [Docker Hardened Images 카탈로그](https://hub.docker.com/hardened-images/catalog)를 참고하세요. 구현 안내는 [Docker Hardened Images](../../dhi/index.md)를 참고하세요.
 
 ## Verified Publisher 이미지
 

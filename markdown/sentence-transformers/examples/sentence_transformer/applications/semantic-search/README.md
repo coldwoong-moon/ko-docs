@@ -25,19 +25,19 @@
 
 !!! tip
 
-    비대칭 시맨틱 검색에서는 쿼리를 인코딩할 때 [`SentenceTransformer.encode_query`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)를, 말뭉치를 인코딩할 때 [`SentenceTransformer.encode_document`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document)를 사용할 것을 권장합니다.
+    비대칭 시맨틱 검색에서는 쿼리를 인코딩할 때 [`SentenceTransformer.encode_query`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)를, 말뭉치를 인코딩할 때 [`SentenceTransformer.encode_document`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document)를 사용할 것을 권장합니다.
 
-    더 일반적인 [`SentenceTransformer.encode`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode) 메서드는 두 가지 점에서 [`SentenceTransformer.encode_query`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query) 및 [`SentenceTransformer.encode_document`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document)와 다릅니다.
+    더 일반적인 [`SentenceTransformer.encode`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode) 메서드는 두 가지 점에서 [`SentenceTransformer.encode_query`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query) 및 [`SentenceTransformer.encode_document`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document)와 다릅니다.
 
     1. `prompt_name`이나 `prompt`를 제공하지 않으면, 모델의 `prompts` 딕셔너리에 지정된 경우 미리 정의된 "query" 또는 "document" 프롬프트를 사용합니다.
-    2. `task`를 "document"로 설정합니다. 모델에 [`Router`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Router) 모듈이 있으면 "query" 또는 "document" 작업 유형을 사용해 입력을 적절한 하위 모듈로 보냅니다.
+    2. `task`를 "document"로 설정합니다. 모델에 [`Router`](../../../../docs/package_reference/base/modules.md#sentence_transformers.base.modules.Router) 모듈이 있으면 "query" 또는 "document" 작업 유형을 사용해 입력을 적절한 하위 모듈로 보냅니다.
 
-    [`SentenceTransformer.encode`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)는 가장 일반적인 메서드로 정보 검색을 포함한 모든 작업에 사용할 수 있으며, 모델이 미리 정의된 프롬프트나 작업 유형으로 학습되지 않았다면 세 메서드 모두 동일한 임베딩을 반환한다는 점에 유의하세요.
+    [`SentenceTransformer.encode`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)는 가장 일반적인 메서드로 정보 검색을 포함한 모든 작업에 사용할 수 있으며, 모델이 미리 정의된 프롬프트나 작업 유형으로 학습되지 않았다면 세 메서드 모두 동일한 임베딩을 반환한다는 점에 유의하세요.
 
 
 ## 직접 구현하기
 
-작은 말뭉치(항목 약 100만 개까지)에서는 직접 구현해 시맨틱 검색을 수행할 수 있습니다. [`SentenceTransformer.encode_document`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document)로 말뭉치의 임베딩을, [`SentenceTransformer.encode_query`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)로 쿼리의 임베딩을 계산한 다음, [`SentenceTransformer.similarity`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity)로 [의미적 텍스트 유사도](../../../../docs/sentence_transformer/usage/semantic_textual_similarity.md)를 계산합니다.
+작은 말뭉치(항목 약 100만 개까지)에서는 직접 구현해 시맨틱 검색을 수행할 수 있습니다. [`SentenceTransformer.encode_document`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document)로 말뭉치의 임베딩을, [`SentenceTransformer.encode_query`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)로 쿼리의 임베딩을 계산한 다음, [`SentenceTransformer.similarity`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity)로 [의미적 텍스트 유사도](../../../../docs/sentence_transformer/usage/semantic_textual_similarity.md)를 계산합니다.
 
 
 간단한 예제는 [semantic_search.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/applications/semantic-search/semantic_search.py)를 참고하세요.

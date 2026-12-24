@@ -4,7 +4,7 @@
 
 > **사용 중단**
 >
-> Device Mapper 드라이버는 [사용 중단](https://docs.docker.com/engine/deprecated/#device-mapper-storage-driver)되었으며 Docker Engine v25.0에서 제거되었습니다. Device Mapper를 사용하고 있다면 Docker Engine v25.0으로 업그레이드하기 전에 지원되는 스토리지 드라이버로 마이그레이션해야 합니다. 지원되는 스토리지 드라이버는 [Docker 스토리지 드라이버](select-storage-driver.md) 페이지를 읽어 보세요.
+> Device Mapper 드라이버는 [사용 중단](../../deprecated.md#device-mapper-storage-driver)되었으며 Docker Engine v25.0에서 제거되었습니다. Device Mapper를 사용하고 있다면 Docker Engine v25.0으로 업그레이드하기 전에 지원되는 스토리지 드라이버로 마이그레이션해야 합니다. 지원되는 스토리지 드라이버는 [Docker 스토리지 드라이버](select-storage-driver.md) 페이지를 읽어 보세요.
 
 Device Mapper는 Linux의 여러 고급 볼륨 관리 기술을 뒷받침하는 커널 기반 프레임워크입니다. Docker의 `devicemapper` 스토리지 드라이버는 이 프레임워크의 씬 프로비저닝과 스냅숏 기능을 활용해 이미지와 컨테이너를 관리합니다. 이 문서에서는 Device Mapper 스토리지 드라이버를 `devicemapper`로, 커널 프레임워크를 *Device Mapper*로 지칭합니다.
 
@@ -42,7 +42,7 @@ Device Mapper는 Linux의 여러 고급 볼륨 관리 기술을 뒷받침하는 
     }
     ```
 
-    각 스토리지 드라이버의 모든 스토리지 옵션은 [데몬 레퍼런스 문서](https://docs.docker.com/reference/cli/dockerd/#options-per-storage-driver)를 참고하세요.
+    각 스토리지 드라이버의 모든 스토리지 옵션은 [데몬 레퍼런스 문서](../../../reference/cli/dockerd.md#options-per-storage-driver)를 참고하세요.
 
     `daemon.json` 파일에 형식이 잘못된 JSON이 있으면 Docker가 시작되지 않습니다.
 
@@ -128,7 +128,7 @@ Docker가 블록 장치를 대신 관리하게 해 `direct-lvm` 모드 구성을
 }
 ```
 
-각 스토리지 드라이버의 모든 스토리지 옵션은 [데몬 레퍼런스 문서](https://docs.docker.com/reference/cli/dockerd/#options-per-storage-driver)를 참고하세요.
+각 스토리지 드라이버의 모든 스토리지 옵션은 [데몬 레퍼런스 문서](../../../reference/cli/dockerd.md#options-per-storage-driver)를 참고하세요.
 
 변경 사항을 적용하려면 Docker를 다시 시작합니다. Docker가 블록 장치를 구성하는 명령을 대신 호출합니다.
 
@@ -342,7 +342,7 @@ LVM 로그를 보려면 `journalctl`을 사용할 수 있습니다.
 $ sudo journalctl -fu dm-event.service
 ```
 
-씬 풀에서 문제가 반복해서 발생하면 `/etc/docker/daemon.json`에서 스토리지 옵션 `dm.min_free_space`를 값(백분율을 나타냄)으로 설정할 수 있습니다. 예를 들어 `10`으로 설정하면 여유 공간이 10%이거나 10%에 가까울 때 작업이 경고와 함께 실패하게 됩니다. [Engine 데몬 레퍼런스의 스토리지 드라이버 옵션](https://docs.docker.com/reference/cli/dockerd/#daemon-storage-driver)을 참고하세요.
+씬 풀에서 문제가 반복해서 발생하면 `/etc/docker/daemon.json`에서 스토리지 옵션 `dm.min_free_space`를 값(백분율을 나타냄)으로 설정할 수 있습니다. 예를 들어 `10`으로 설정하면 여유 공간이 10%이거나 10%에 가까울 때 작업이 경고와 함께 실패하게 됩니다. [Engine 데몬 레퍼런스의 스토리지 드라이버 옵션](../../../reference/cli/dockerd.md#daemon-storage-driver)을 참고하세요.
 
 ### 실행 중인 장치의 용량 늘리기
 

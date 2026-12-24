@@ -7,7 +7,7 @@ numpy 버전 v1.16에서 도입된 Numpy의 디스패치 메커니즘은, numpy 
 사용자 정의 배열 컨테이너 작성에 대한 종합적인 문서는 다음을 참고하세요.
 
 - [NumPy와의 상호 운용성](basics.interoperability.md#basics-interoperability) - `__array_ufunc__`와 `__array_function__` 프로토콜을 다루는 주요 안내서
-- [특수 어트리뷰트와 메서드](https://numpy.org/doc/2.5/reference/arrays.classes.html#special-attributes-and-methods "(numpyref에서)") - `__array__()` 메서드에 대한 문서와 이를 구현하는 예제는 `class.__array__()`를 참고하세요
+- [특수 어트리뷰트와 메서드](../reference/arrays.classes.md#special-attributes-and-methods) - `__array__()` 메서드에 대한 문서와 이를 구현하는 예제는 `class.__array__()`를 참고하세요
 
 Numpy는 `__array_ufunc__`와 `__array_function__` 프로토콜을 구현하는 사용자 정의 배열 컨테이너의 테스트를 돕는 몇 가지 유틸리티를 `numpy.testing.overrides` 네임스페이스에서 제공합니다.
 

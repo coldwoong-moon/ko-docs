@@ -17,7 +17,7 @@ services:
     image: "webapp:${TAG}"
 ```
 
-`docker compose up`을 실행하면 Compose 파일에 정의된 `web` 서비스는 `.env` 파일에 설정된 `webapp:v1.5` 이미지를 [보간](#)합니다. 해석된 애플리케이션 구성을 터미널에 출력하는 [config 명령](https://docs.docker.com/reference/cli/docker/compose/config/)으로 이를 확인할 수 있습니다.
+`docker compose up`을 실행하면 Compose 파일에 정의된 `web` 서비스는 `.env` 파일에 설정된 `webapp:v1.5` 이미지를 [보간](#)합니다. 해석된 애플리케이션 구성을 터미널에 출력하는 [config 명령](../../../reference/cli/docker/compose/config.md)으로 이를 확인할 수 있습니다.
 
 ```console
 $ docker compose config

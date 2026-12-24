@@ -44,7 +44,7 @@ class User(Base):
 
 위에서 [`DeclarativeBase`](mapping_api.md#sqlalchemy.orm.DeclarativeBase "sqlalchemy.orm.DeclarativeBase") 클래스는 새 기반 클래스를 생성하는 데 사용됩니다(SQLAlchemy 문서에서는 보통 `Base`라고 하지만 원하는 어떤 이름이든 사용할 수 있습니다). 매핑할 새 클래스는 이 기반 클래스를 상속할 수 있으며, 위에서는 새로운 매핑된 클래스 `User`가 구성됩니다.
 
-버전 2.0에서 변경: [`DeclarativeBase`](mapping_api.md#sqlalchemy.orm.DeclarativeBase "sqlalchemy.orm.DeclarativeBase") 슈퍼클래스는 [`declarative_base()`](mapping_api.md#sqlalchemy.orm.declarative_base "sqlalchemy.orm.declarative_base") 함수와 [`registry.generate_base()`](mapping_api.md#sqlalchemy.orm.registry.generate_base "sqlalchemy.orm.registry.generate_base") 메서드의 사용을 대체합니다. 슈퍼클래스 방식은 플러그인을 사용하지 않고 [**PEP 484**](https://peps.python.org/pep-0484/) 도구와 통합됩니다. 마이그레이션 안내는 [ORM Declarative Models](https://docs.sqlalchemy.org/en/21/changelog/whatsnew_20.html#whatsnew-20-orm-declarative-typing)을 참고하세요.
+버전 2.0에서 변경: [`DeclarativeBase`](mapping_api.md#sqlalchemy.orm.DeclarativeBase "sqlalchemy.orm.DeclarativeBase") 슈퍼클래스는 [`declarative_base()`](mapping_api.md#sqlalchemy.orm.declarative_base "sqlalchemy.orm.declarative_base") 함수와 [`registry.generate_base()`](mapping_api.md#sqlalchemy.orm.registry.generate_base "sqlalchemy.orm.registry.generate_base") 메서드의 사용을 대체합니다. 슈퍼클래스 방식은 플러그인을 사용하지 않고 [**PEP 484**](https://peps.python.org/pep-0484/) 도구와 통합됩니다. 마이그레이션 안내는 [ORM Declarative 모델](../changelog/whatsnew_20.md#whatsnew-20-orm-declarative-typing)을 참고하세요.
 
 기반 클래스는 관련된 매핑된 클래스의 컬렉션을 유지하는 [`registry`](mapping_api.md#sqlalchemy.orm.registry "sqlalchemy.orm.registry") 객체와, 클래스가 매핑되는 [`Table`](../core/metadata.md#sqlalchemy.schema.Table "sqlalchemy.schema.Table") 객체의 컬렉션을 보관하는 [`MetaData`](../core/metadata.md#sqlalchemy.schema.MetaData "sqlalchemy.schema.MetaData") 객체를 참조합니다.
 

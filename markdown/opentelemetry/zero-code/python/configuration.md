@@ -25,7 +25,7 @@ opentelemetry-instrument \
 - `traces_exporter`는 사용할 트레이스 익스포터를 지정한다. 이 경우 트레이스는 `console`(stdout)로, 그리고 `otlp`로 내보내진다. `otlp` 옵션은 `opentelemetry-instrument`에게 gRPC로 OTLP를 받는 엔드포인트로 트레이스를 보내도록 지시한다. gRPC 대신 HTTP를 사용하려면 `--exporter_otlp_protocol http/protobuf`를 추가한다. traces_exporter에 사용할 수 있는 전체 옵션 목록은 Python contrib의 [OpenTelemetry Instrumentation](https://github.com/open-telemetry/opentelemetry-python-contrib/tree/main/opentelemetry-instrumentation)을 참고한다.
 - `metrics_exporter`는 사용할 메트릭 익스포터를 지정한다. 이 경우 메트릭은 `console`(stdout)로 내보내진다. 현재는 메트릭 익스포터를 반드시 지정해야 한다. 메트릭을 내보내지 않는다면 대신 `none`을 값으로 지정한다.
 - `service_name`은 텔레메트리와 연관된 서비스의 이름을 설정하며, [옵저버빌리티 백엔드](https://opentelemetry.io/ecosystem/vendors/)로 전송된다.
-- `exporter_otlp_endpoint`는 텔레메트리를 내보낼 엔드포인트를 설정한다. 생략하면 기본 [컬렉터](https://opentelemetry.io/docs/collector/) 엔드포인트가 사용되며, gRPC의 경우 `0.0.0.0:4317`, HTTP의 경우 `0.0.0.0:4318`이다.
+- `exporter_otlp_endpoint`는 텔레메트리를 내보낼 엔드포인트를 설정한다. 생략하면 기본 [컬렉터](../../collector/index.md) 엔드포인트가 사용되며, gRPC의 경우 `0.0.0.0:4317`, HTTP의 경우 `0.0.0.0:4318`이다.
 - `exporter_otlp_headers`는 선택한 옵저버빌리티 백엔드에 따라 필요하다. OTLP 익스포터 헤더에 대한 자세한 내용은 [OTEL_EXPORTER_OTLP_HEADERS](../../languages/sdk-configuration/otlp-exporter.md#otel_exporter_otlp_headers)를 참고한다.
 
 ## 환경 변수 {#환경-변수}

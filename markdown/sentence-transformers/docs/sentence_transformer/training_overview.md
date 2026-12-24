@@ -46,7 +46,7 @@ Sentence Transformer 모델 학습에는 4~6개의 구성 요소가 필요합니
 
 ## 모델
 
-Sentence Transformer 모델은 일련의 [모듈](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html)이나 [사용자 정의 모듈](usage/custom_models.md#advanced-custom-modules)로 구성되어 유연성이 높습니다. SentenceTransformer 모델을 추가로 파인튜닝하려는 경우(예: [modules.json 파일](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/blob/main/modules.json)이 있는 경우)에는 어떤 모듈이 사용되는지 신경 쓰지 않아도 됩니다.
+Sentence Transformer 모델은 일련의 [모듈](../package_reference/sentence_transformer/modules.md)이나 [사용자 정의 모듈](usage/custom_models.md#advanced-custom-modules)로 구성되어 유연성이 높습니다. SentenceTransformer 모델을 추가로 파인튜닝하려는 경우(예: [modules.json 파일](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/blob/main/modules.json)이 있는 경우)에는 어떤 모듈이 사용되는지 신경 쓰지 않아도 됩니다.
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -58,12 +58,12 @@ model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
 
 === "Transformers"
 
-    대부분의 Sentence Transformer 모델은 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 모듈과 [`Pooling`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Pooling) 모듈을 사용합니다. 전자는 사전 학습된 트랜스포머 모델(예: [BERT](https://huggingface.co/google-bert/bert-base-uncased), [RoBERTa](https://huggingface.co/FacebookAI/roberta-base), [DistilBERT](https://huggingface.co/distilbert/distilbert-base-uncased), [ModernBERT](https://huggingface.co/answerdotai/ModernBERT-base) 등)을 불러오고, 후자는 트랜스포머의 출력을 풀링해 입력 문장마다 하나의 벡터 표현을 생성합니다.
+    대부분의 Sentence Transformer 모델은 [`Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 모듈과 [`Pooling`](../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Pooling) 모듈을 사용합니다. 전자는 사전 학습된 트랜스포머 모델(예: [BERT](https://huggingface.co/google-bert/bert-base-uncased), [RoBERTa](https://huggingface.co/FacebookAI/roberta-base), [DistilBERT](https://huggingface.co/distilbert/distilbert-base-uncased), [ModernBERT](https://huggingface.co/answerdotai/ModernBERT-base) 등)을 불러오고, 후자는 트랜스포머의 출력을 풀링해 입력 문장마다 하나의 벡터 표현을 생성합니다.
 
     !!! info "문서"
 
-        - [`sentence_transformers.base.modules.Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer)
-        - [`sentence_transformers.sentence_transformer.modules.Pooling`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Pooling)
+        - [`sentence_transformers.base.modules.Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer)
+        - [`sentence_transformers.sentence_transformer.modules.Pooling`](../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Pooling)
 
     ```python
     from sentence_transformers import SentenceTransformer
@@ -96,14 +96,14 @@ model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
 
 === "Static"
 
-    정적 임베딩 모델([블로그 글](https://huggingface.co/blog/static-embeddings))은 [`StaticEmbedding`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.StaticEmbedding) 모듈을 사용하며, 느린 트랜스포머나 어텐션 메커니즘을 사용하지 않는 인코더 모델입니다. 이런 모델에서 임베딩을 계산하는 방법은 간단합니다. 입력 토큰이 주어지면 미리 계산된 토큰 임베딩을 반환합니다. 이 모델은 수십 배에서 수백 배 빠르지만, 토큰 임베딩을 문맥과 별개로 계산하므로 복잡한 의미를 포착하지 못합니다.
+    정적 임베딩 모델([블로그 글](https://huggingface.co/blog/static-embeddings))은 [`StaticEmbedding`](../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.StaticEmbedding) 모듈을 사용하며, 느린 트랜스포머나 어텐션 메커니즘을 사용하지 않는 인코더 모델입니다. 이런 모델에서 임베딩을 계산하는 방법은 간단합니다. 입력 토큰이 주어지면 미리 계산된 토큰 임베딩을 반환합니다. 이 모델은 수십 배에서 수백 배 빠르지만, 토큰 임베딩을 문맥과 별개로 계산하므로 복잡한 의미를 포착하지 못합니다.
 
     !!! info "문서"
 
         - [정적 임베딩 모델](https://huggingface.co/blog/static-embeddings)
-        - [`sentence_transformers.sentence_transformer.modules.StaticEmbedding`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.StaticEmbedding)
-        - [`sentence_transformers.sentence_transformer.modules.StaticEmbedding.from_model2vec`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.StaticEmbedding.from_model2vec)
-        - [`sentence_transformers.sentence_transformer.modules.StaticEmbedding.from_distillation`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.StaticEmbedding.from_distillation)
+        - [`sentence_transformers.sentence_transformer.modules.StaticEmbedding`](../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.StaticEmbedding)
+        - [`sentence_transformers.sentence_transformer.modules.StaticEmbedding.from_model2vec`](../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.StaticEmbedding.from_model2vec)
+        - [`sentence_transformers.sentence_transformer.modules.StaticEmbedding.from_distillation`](../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.StaticEmbedding.from_distillation)
 
     ```python
     from sentence_transformers import SentenceTransformer
@@ -124,13 +124,13 @@ model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
 
         멀티모달 모델에는 추가 의존성이 필요합니다. 예를 들어 이미지 지원은 `pip install -U "sentence-transformers[image]"`로 설치합니다. 모든 옵션은 [설치](../installation.md)를 참고하세요.
 
-    비전 언어 모델(VLM) 체크포인트로 멀티모달 Sentence Transformer 모델을 학습할 수도 있습니다. [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 모듈은 모델의 프로세서에서 지원하는 모달리티(텍스트, 이미지, 오디오, 비디오)를 자동으로 감지합니다. 이미 학습된 멀티모달 임베딩 모델을 불러올 수 있습니다.
+    비전 언어 모델(VLM) 체크포인트로 멀티모달 Sentence Transformer 모델을 학습할 수도 있습니다. [`Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 모듈은 모델의 프로세서에서 지원하는 모달리티(텍스트, 이미지, 오디오, 비디오)를 자동으로 감지합니다. 이미 학습된 멀티모달 임베딩 모델을 불러올 수 있습니다.
 
     !!! info "문서"
 
-        - [`sentence_transformers.base.modules.Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer)
-        - [`Transformer.modalities`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer.modalities)
-        - [`SentenceTransformer.supports()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.supports)
+        - [`sentence_transformers.base.modules.Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer)
+        - [`Transformer.modalities`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer.modalities)
+        - [`SentenceTransformer.supports()`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.supports)
         - [멀티모달 학습 예제](../../examples/sentence_transformer/training/multimodal/README.md)
 
     ```python
@@ -151,7 +151,7 @@ model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
     model = SentenceTransformer("Qwen/Qwen3-VL-2B")
     ```
 
-    두 경우 모두 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 모듈이 프로세서를 검사해 사용 가능한 모달리티를 판단하고, 필요하면 [`Pooling`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Pooling)을 자동으로 추가합니다. 지원하는 모달리티는 다음과 같이 확인할 수 있습니다.
+    두 경우 모두 [`Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 모듈이 프로세서를 검사해 사용 가능한 모달리티를 판단하고, 필요하면 [`Pooling`](../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Pooling)을 자동으로 추가합니다. 지원하는 모달리티는 다음과 같이 확인할 수 있습니다.
 
     ```text
     print(model.modalities)
@@ -165,14 +165,14 @@ model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
 
 === "Multimodal via Router"
 
-    [`Router`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Router) 모듈로 모달리티별 인코더를 조합해 멀티모달 모델을 만들 수도 있습니다. (여러 모달리티를 기본적으로 처리하는 단일 백본을 사용하는) 위의 VLM 접근 방식과 달리, Router 접근 방식에서는 *어떤* 기존 인코더든 결합할 수 있습니다. 예를 들어 텍스트 인코더와 이미지 인코더를 결합하고, 감지한 모달리티에 따라 입력을 적절한 인코더로 라우팅합니다.
+    [`Router`](../package_reference/base/modules.md#sentence_transformers.base.modules.Router) 모듈로 모달리티별 인코더를 조합해 멀티모달 모델을 만들 수도 있습니다. (여러 모달리티를 기본적으로 처리하는 단일 백본을 사용하는) 위의 VLM 접근 방식과 달리, Router 접근 방식에서는 *어떤* 기존 인코더든 결합할 수 있습니다. 예를 들어 텍스트 인코더와 이미지 인코더를 결합하고, 감지한 모달리티에 따라 입력을 적절한 인코더로 라우팅합니다.
 
     !!! info "문서"
 
-        - [`sentence_transformers.base.modules.Router`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Router)
-        - [`sentence_transformers.base.modules.Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer)
-        - [`sentence_transformers.sentence_transformer.modules.Pooling`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Pooling)
-        - [`sentence_transformers.base.modules.Dense`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Dense)
+        - [`sentence_transformers.base.modules.Router`](../package_reference/base/modules.md#sentence_transformers.base.modules.Router)
+        - [`sentence_transformers.base.modules.Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer)
+        - [`sentence_transformers.sentence_transformer.modules.Pooling`](../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Pooling)
+        - [`sentence_transformers.base.modules.Dense`](../package_reference/base/modules.md#sentence_transformers.base.modules.Dense)
 
     ```python
     from sentence_transformers import SentenceTransformer
@@ -215,11 +215,11 @@ model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
     #         [-0.0233, -0.0355]])
     ```
 
-    `route_mappings`를 사용해 Router 기반 멀티모달리티를 작업 기반 라우팅(예: 쿼리와 문서에 서로 다른 인코더)과 결합할 수도 있습니다. 고급 라우팅 시나리오는 [`Router`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Router) 문서를 참고하세요.
+    `route_mappings`를 사용해 Router 기반 멀티모달리티를 작업 기반 라우팅(예: 쿼리와 문서에 서로 다른 인코더)과 결합할 수도 있습니다. 고급 라우팅 시나리오는 [`Router`](../package_reference/base/modules.md#sentence_transformers.base.modules.Router) 문서를 참고하세요.
 
     !!! warning
 
-        Router 기반 멀티모달 모델은 모달리티마다 별도의 인코더를 사용하므로 처음에는 임베딩 공간이 서로 정렬되어 있지 않습니다. 의미 있는 교차 모달 유사도를 얻으려면 학습으로 공간을 정렬해야 합니다. 위에서 보인 것처럼 [`Dense`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Dense) 투영 계층을 사용해 서로 다른 인코더의 임베딩을 공유 공간으로 매핑하는 방법을 고려하세요.
+        Router 기반 멀티모달 모델은 모달리티마다 별도의 인코더를 사용하므로 처음에는 임베딩 공간이 서로 정렬되어 있지 않습니다. 의미 있는 교차 모달 유사도를 얻으려면 학습으로 공간을 정렬해야 합니다. 위에서 보인 것처럼 [`Dense`](../package_reference/base/modules.md#sentence_transformers.base.modules.Dense) 투영 계층을 사용해 서로 다른 인코더의 임베딩을 공유 공간으로 매핑하는 방법을 고려하세요.
 
 
 ## 데이터세트
@@ -312,7 +312,7 @@ model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
 1. [손실 개요](loss_overview.md) 표에 따라 손실 함수에 *레이블*이 필요하다면, 데이터세트에 **이름이 "label", "labels", "score", "scores" 중 하나인 열**이 있어야 합니다. 이 열이 자동으로 레이블로 사용됩니다.
 2. 이름이 "label", "labels", "score", "scores"가 아닌 모든 열은 [손실 개요](loss_overview.md) 표에 따른 *입력*으로 간주됩니다. 나머지 열의 수는 선택한 손실의 유효한 입력 수와 일치해야 합니다. 이 열들의 이름은 **상관없고** **순서만 중요합니다**.
 
-예를 들어 열이 `["text1", "text2", "label"]`이고 "label" 열에 0과 1 사이의 부동소수점 유사도 점수가 있는 데이터세트는 [`CoSENTLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.CoSENTLoss), [`AnglELoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.AnglELoss), [`CosineSimilarityLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.CosineSimilarityLoss)와 함께 사용할 수 있습니다. 그 이유는 다음과 같습니다.
+예를 들어 열이 `["text1", "text2", "label"]`이고 "label" 열에 0과 1 사이의 부동소수점 유사도 점수가 있는 데이터세트는 [`CoSENTLoss`](../package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.CoSENTLoss), [`AnglELoss`](../package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.AnglELoss), [`CosineSimilarityLoss`](../package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.CosineSimilarityLoss)와 함께 사용할 수 있습니다. 그 이유는 다음과 같습니다.
 
 1. 이 손실 함수에 필요한 "label" 열이 있습니다.
 2. 레이블이 아닌 열이 이 손실 함수에 필요한 수와 정확히 같은 2개입니다.
@@ -353,12 +353,12 @@ Dataset({
 
 아쉽게도 모든 사용 사례에 가장 잘 맞는 단 하나의 손실 함수는 없습니다. 어떤 손실 함수를 사용할지는 사용할 수 있는 데이터와 목표 작업에 크게 좌우됩니다. 어떤 데이터세트가 어떤 손실 함수에 유효한지는 [데이터세트 형식](#dataset-format)을 참고하세요. 선택지를 알아보는 데는 [손실 개요](loss_overview.md)가 가장 큰 도움이 됩니다.
 
-대부분의 손실 함수는 다음과 같이 학습할 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)와 몇 가지 선택적 매개변수만으로 초기화할 수 있습니다.
+대부분의 손실 함수는 다음과 같이 학습할 [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)와 몇 가지 선택적 매개변수만으로 초기화할 수 있습니다.
 
 !!! info "문서"
 
-    - [`sentence_transformers.sentence_transformer.losses.CoSENTLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.CoSENTLoss)
-    - [손실 API 레퍼런스](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html)
+    - [`sentence_transformers.sentence_transformer.losses.CoSENTLoss`](../package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.CoSENTLoss)
+    - [손실 API 레퍼런스](../package_reference/sentence_transformer/losses.md)
     - [손실 개요](loss_overview.md)
 
 ```python
@@ -386,7 +386,7 @@ Dataset({
 
 ## 학습 인수
 
-[`SentenceTransformerTrainingArguments`](https://www.sbert.net/docs/package_reference/sentence_transformer/training_args.html#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments) 클래스로 학습 성능에 영향을 주는 매개변수를 지정하고 추적/디버깅 매개변수를 정의할 수 있습니다. 선택 사항이지만 여러 유용한 인수를 실험해 보기를 강력히 권장합니다.
+[`SentenceTransformerTrainingArguments`](../package_reference/sentence_transformer/training_args.md#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments) 클래스로 학습 성능에 영향을 주는 매개변수를 지정하고 추적/디버깅 매개변수를 정의할 수 있습니다. 선택 사항이지만 여러 유용한 인수를 실험해 보기를 강력히 권장합니다.
 
 
 **학습 성능을 높이는 주요 학습 인수**
@@ -395,7 +395,7 @@ Dataset({
 **학습 성능을 관찰하는 주요 학습 인수**
 
 
-[`SentenceTransformerTrainingArguments`](https://www.sbert.net/docs/package_reference/sentence_transformer/training_args.html#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments)를 초기화하는 예는 다음과 같습니다.
+[`SentenceTransformerTrainingArguments`](../package_reference/sentence_transformer/training_args.md#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments)를 초기화하는 예는 다음과 같습니다.
 
 
 ```python
@@ -424,23 +424,23 @@ args = SentenceTransformerTrainingArguments(
 
 ## 평가기
 
-학습 중 평가 손실을 얻기 위해 [`SentenceTransformerTrainer`](https://www.sbert.net/docs/package_reference/sentence_transformer/trainer.html#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)에 `eval_dataset`을 제공할 수 있지만, 학습 중에 더 구체적인 지표를 얻는 것도 유용할 수 있습니다. 이를 위해 평가기로 학습 전, 학습 중, 학습 후에 유용한 지표로 모델의 성능을 평가할 수 있습니다. `eval_dataset`과 평가기를 둘 다 사용하거나, 하나만 사용하거나, 둘 다 사용하지 않을 수 있습니다. 이들은 `eval_strategy`와 `eval_steps` [학습 인수](#training-arguments)에 따라 평가합니다. [분산 데이터 병렬(DDP) 학습](training/distributed.md) 중에는 트레이너가 평가기의 추론을 학습 프로세스 전체에 자동으로 분배합니다.
+학습 중 평가 손실을 얻기 위해 [`SentenceTransformerTrainer`](../package_reference/sentence_transformer/trainer.md#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)에 `eval_dataset`을 제공할 수 있지만, 학습 중에 더 구체적인 지표를 얻는 것도 유용할 수 있습니다. 이를 위해 평가기로 학습 전, 학습 중, 학습 후에 유용한 지표로 모델의 성능을 평가할 수 있습니다. `eval_dataset`과 평가기를 둘 다 사용하거나, 하나만 사용하거나, 둘 다 사용하지 않을 수 있습니다. 이들은 `eval_strategy`와 `eval_steps` [학습 인수](#training-arguments)에 따라 평가합니다. [분산 데이터 병렬(DDP) 학습](training/distributed.md) 중에는 트레이너가 평가기의 추론을 학습 프로세스 전체에 자동으로 분배합니다.
 
 Sentence Transformers에 구현되어 있는 평가기는 다음과 같습니다.
 
 | 평가기 | 필요한 데이터 |
 |---|---|
-| [`BinaryClassificationEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.BinaryClassificationEvaluator) | 클래스 레이블이 있는 쌍. |
-| [`EmbeddingSimilarityEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.EmbeddingSimilarityEvaluator) | 유사도 점수가 있는 쌍. |
-| [`InformationRetrievalEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.InformationRetrievalEvaluator) | 쿼리(qid => question), 말뭉치(cid => document), 관련 문서(qid => set[cid]). |
-| [`NanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.NanoBEIREvaluator) | 데이터가 필요하지 않음. |
-| [`MSEEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.MSEEvaluator) | 교사 모델로 임베딩할 원본 문장과 학생 모델로 임베딩할 대상 문장. 같은 텍스트여도 됨. |
-| [`ParaphraseMiningEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.ParaphraseMiningEvaluator) | ID와 문장의 매핑, 중복 문장의 ID 쌍. |
-| [`RerankingEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.RerankingEvaluator) | `{'query': '...', 'positive': [...], 'negative': [...]}` 딕셔너리의 리스트. |
-| [`TranslationEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.TranslationEvaluator) | 서로 다른 두 언어로 된 문장 쌍. |
-| [`TripletEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.TripletEvaluator) | (anchor, positive, negative) 쌍. |
+| [`BinaryClassificationEvaluator`](../package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.BinaryClassificationEvaluator) | 클래스 레이블이 있는 쌍. |
+| [`EmbeddingSimilarityEvaluator`](../package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.EmbeddingSimilarityEvaluator) | 유사도 점수가 있는 쌍. |
+| [`InformationRetrievalEvaluator`](../package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.InformationRetrievalEvaluator) | 쿼리(qid => question), 말뭉치(cid => document), 관련 문서(qid => set[cid]). |
+| [`NanoBEIREvaluator`](../package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.NanoBEIREvaluator) | 데이터가 필요하지 않음. |
+| [`MSEEvaluator`](../package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.MSEEvaluator) | 교사 모델로 임베딩할 원본 문장과 학생 모델로 임베딩할 대상 문장. 같은 텍스트여도 됨. |
+| [`ParaphraseMiningEvaluator`](../package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.ParaphraseMiningEvaluator) | ID와 문장의 매핑, 중복 문장의 ID 쌍. |
+| [`RerankingEvaluator`](../package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.RerankingEvaluator) | `{'query': '...', 'positive': [...], 'negative': [...]}` 딕셔너리의 리스트. |
+| [`TranslationEvaluator`](../package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.TranslationEvaluator) | 서로 다른 두 언어로 된 문장 쌍. |
+| [`TripletEvaluator`](../package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.TripletEvaluator) | (anchor, positive, negative) 쌍. |
 
-또한 여러 평가기를 [`SentenceTransformerTrainer`](https://www.sbert.net/docs/package_reference/sentence_transformer/trainer.html#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)에 전달할 수 있는 하나의 평가기로 결합하려면 [`SequentialEvaluator`](https://www.sbert.net/docs/package_reference/base/evaluation.html#sentence_transformers.base.evaluation.SequentialEvaluator)를 사용해야 합니다.
+또한 여러 평가기를 [`SentenceTransformerTrainer`](../package_reference/sentence_transformer/trainer.md#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)에 전달할 수 있는 하나의 평가기로 결합하려면 [`SequentialEvaluator`](../package_reference/base/evaluation.md#sentence_transformers.base.evaluation.SequentialEvaluator)를 사용해야 합니다.
 
 이런 평가기를 직접 준비하는 데 필요한 평가 데이터가 없어도, 일반적인 벤치마크에서 모델의 성능이 얼마나 좋은지 추적하고 싶을 때가 있습니다. 이런 경우 Hugging Face의 데이터로 다음 평가기를 사용할 수 있습니다.
 
@@ -449,8 +449,8 @@ Sentence Transformers에 구현되어 있는 평가기는 다음과 같습니다
     !!! info "문서"
 
         - [sentence-transformers/stsb](https://huggingface.co/datasets/sentence-transformers/stsb)
-        - [`sentence_transformers.sentence_transformer.evaluation.EmbeddingSimilarityEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.EmbeddingSimilarityEvaluator)
-        - [`sentence_transformers.util.similarity.SimilarityFunction`](https://www.sbert.net/docs/package_reference/util/similarity.html#sentence_transformers.util.similarity.SimilarityFunction)
+        - [`sentence_transformers.sentence_transformer.evaluation.EmbeddingSimilarityEvaluator`](../package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.EmbeddingSimilarityEvaluator)
+        - [`sentence_transformers.util.similarity.SimilarityFunction`](../package_reference/util/similarity.md#sentence_transformers.util.similarity.SimilarityFunction)
 
     ```python
     from datasets import load_dataset
@@ -476,8 +476,8 @@ Sentence Transformers에 구현되어 있는 평가기는 다음과 같습니다
     !!! info "문서"
 
         - [sentence-transformers/all-nli](https://huggingface.co/datasets/sentence-transformers/all-nli)
-        - [`sentence_transformers.sentence_transformer.evaluation.TripletEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.TripletEvaluator)
-        - [`sentence_transformers.util.similarity.SimilarityFunction`](https://www.sbert.net/docs/package_reference/util/similarity.html#sentence_transformers.util.similarity.SimilarityFunction)
+        - [`sentence_transformers.sentence_transformer.evaluation.TripletEvaluator`](../package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.TripletEvaluator)
+        - [`sentence_transformers.util.similarity.SimilarityFunction`](../package_reference/util/similarity.md#sentence_transformers.util.similarity.SimilarityFunction)
 
     ```python
     from datasets import load_dataset
@@ -503,7 +503,7 @@ Sentence Transformers에 구현되어 있는 평가기는 다음과 같습니다
 
     !!! info "문서"
 
-        - [`sentence_transformers.sentence_transformer.evaluation.NanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.NanoBEIREvaluator)
+        - [`sentence_transformers.sentence_transformer.evaluation.NanoBEIREvaluator`](../package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.NanoBEIREvaluator)
 
     ```python
     from sentence_transformers.sentence_transformer.evaluation import NanoBEIREvaluator
@@ -524,19 +524,19 @@ Sentence Transformers에 구현되어 있는 평가기는 다음과 같습니다
 
 ## 트레이너
 
-[`SentenceTransformerTrainer`](https://www.sbert.net/docs/package_reference/sentence_transformer/trainer.html#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)는 앞의 모든 구성 요소가 합쳐지는 곳입니다. 트레이너에 모델, 학습 인수(선택 사항), 학습 데이터세트, 평가 데이터세트(선택 사항), 손실 함수, 평가기(선택 사항)를 지정하기만 하면 학습을 시작할 수 있습니다. 이 모든 구성 요소가 합쳐진 스크립트를 살펴보겠습니다.
+[`SentenceTransformerTrainer`](../package_reference/sentence_transformer/trainer.md#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)는 앞의 모든 구성 요소가 합쳐지는 곳입니다. 트레이너에 모델, 학습 인수(선택 사항), 학습 데이터세트, 평가 데이터세트(선택 사항), 손실 함수, 평가기(선택 사항)를 지정하기만 하면 학습을 시작할 수 있습니다. 이 모든 구성 요소가 합쳐진 스크립트를 살펴보겠습니다.
 
 !!! info "문서"
 
-    1. [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)
-    2. [`SentenceTransformerModelCardData`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model_card.SentenceTransformerModelCardData)
+    1. [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)
+    2. [`SentenceTransformerModelCardData`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model_card.SentenceTransformerModelCardData)
     3. [`load_dataset()`](https://huggingface.co/docs/datasets/main/en/package_reference/loading_methods#datasets.load_dataset)
-    4. [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)
-    5. [`SentenceTransformerTrainingArguments`](https://www.sbert.net/docs/package_reference/sentence_transformer/training_args.html#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments)
-    6. [`TripletEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.TripletEvaluator)
-    7. [`SentenceTransformerTrainer`](https://www.sbert.net/docs/package_reference/sentence_transformer/trainer.html#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)
-    8. [`SentenceTransformer.save_pretrained`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.save_pretrained)
-    9. [`SentenceTransformer.push_to_hub`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.push_to_hub)
+    4. [`MultipleNegativesRankingLoss`](../package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)
+    5. [`SentenceTransformerTrainingArguments`](../package_reference/sentence_transformer/training_args.md#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments)
+    6. [`TripletEvaluator`](../package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.TripletEvaluator)
+    7. [`SentenceTransformerTrainer`](../package_reference/sentence_transformer/trainer.md#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)
+    8. [`SentenceTransformer.save_pretrained`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.save_pretrained)
+    9. [`SentenceTransformer.push_to_hub`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.push_to_hub)
 
     - [학습 예제](training/examples.md)
 
@@ -650,28 +650,28 @@ model.push_to_hub("mpnet-base-all-nli-triplet")
 
 ## 다중 데이터세트 학습
 
-최고 성능의 모델은 여러 데이터세트를 한꺼번에 사용해 학습합니다. 보통은 데이터세트마다 형식이 달라 상당히 까다롭습니다. 그러나 [`sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer`](https://www.sbert.net/docs/package_reference/sentence_transformer/trainer.html#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)는 각 데이터세트를 같은 형식으로 변환하지 않고도 여러 데이터세트로 학습할 수 있습니다. 데이터세트마다 다른 손실 함수를 적용할 수도 있습니다. 여러 데이터세트로 학습하는 단계는 다음과 같습니다.
+최고 성능의 모델은 여러 데이터세트를 한꺼번에 사용해 학습합니다. 보통은 데이터세트마다 형식이 달라 상당히 까다롭습니다. 그러나 [`sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer`](../package_reference/sentence_transformer/trainer.md#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)는 각 데이터세트를 같은 형식으로 변환하지 않고도 여러 데이터세트로 학습할 수 있습니다. 데이터세트마다 다른 손실 함수를 적용할 수도 있습니다. 여러 데이터세트로 학습하는 단계는 다음과 같습니다.
 
 - `train_dataset`(그리고 선택적으로 `eval_dataset`)으로 [`Dataset`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.Dataset) 인스턴스의 딕셔너리(또는 [`DatasetDict`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.DatasetDict))를 사용합니다.
 - (선택 사항) 데이터세트 이름을 손실에 매핑하는 손실 함수 딕셔너리를 사용합니다. 데이터세트마다 다른 손실 함수를 사용하려는 경우에만 필요합니다.
 
-각 학습/평가 배치에는 데이터세트 중 하나의 샘플만 들어갑니다. 여러 데이터세트에서 배치를 샘플링하는 순서는 [`MultiDatasetBatchSamplers`](https://www.sbert.net/docs/package_reference/base/sampler.html#sentence_transformers.base.sampler.MultiDatasetBatchSamplers) 열거형으로 정의하며, `multi_dataset_batch_sampler`를 통해 [`SentenceTransformerTrainingArguments`](https://www.sbert.net/docs/package_reference/sentence_transformer/training_args.html#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments)에 전달할 수 있습니다. 유효한 옵션은 다음과 같습니다.
+각 학습/평가 배치에는 데이터세트 중 하나의 샘플만 들어갑니다. 여러 데이터세트에서 배치를 샘플링하는 순서는 [`MultiDatasetBatchSamplers`](../package_reference/base/sampler.md#sentence_transformers.base.sampler.MultiDatasetBatchSamplers) 열거형으로 정의하며, `multi_dataset_batch_sampler`를 통해 [`SentenceTransformerTrainingArguments`](../package_reference/sentence_transformer/training_args.md#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments)에 전달할 수 있습니다. 유효한 옵션은 다음과 같습니다.
 
 - `MultiDatasetBatchSamplers.ROUND_ROBIN`: 데이터세트 하나가 소진될 때까지 각 데이터세트에서 라운드 로빈 방식으로 샘플링합니다. 이 전략에서는 각 데이터세트의 모든 샘플이 사용되지 않을 수 있지만, 각 데이터세트에서 똑같이 샘플링합니다.
 - `MultiDatasetBatchSamplers.PROPORTIONAL`(기본값): 각 데이터세트에서 크기에 비례해 샘플링합니다. 이 전략에서는 각 데이터세트의 모든 샘플이 사용되며, 큰 데이터세트에서 더 자주 샘플링합니다.
 
-이 다중 작업 학습은 매우 효과적인 것으로 나타났습니다. 예를 들어 [Huang et al.](https://huggingface.co/papers/2405.06932)은 [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss), [`CoSENTLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.CoSENTLoss), 그리고 배치 내 네거티브 없이 어려운 네거티브만 사용하는 [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)의 변형을 사용해 중국어에서 최고 수준의 성능을 달성했습니다. 심지어 [`MatryoshkaLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.MatryoshkaLoss)를 적용해 모델이 [마트료시카 임베딩](../../examples/sentence_transformer/training/matryoshka/README.md)을 생성할 수 있게 했습니다.
+이 다중 작업 학습은 매우 효과적인 것으로 나타났습니다. 예를 들어 [Huang et al.](https://huggingface.co/papers/2405.06932)은 [`MultipleNegativesRankingLoss`](../package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss), [`CoSENTLoss`](../package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.CoSENTLoss), 그리고 배치 내 네거티브 없이 어려운 네거티브만 사용하는 [`MultipleNegativesRankingLoss`](../package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)의 변형을 사용해 중국어에서 최고 수준의 성능을 달성했습니다. 심지어 [`MatryoshkaLoss`](../package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.MatryoshkaLoss)를 적용해 모델이 [마트료시카 임베딩](../../examples/sentence_transformer/training/matryoshka/README.md)을 생성할 수 있게 했습니다.
 
 여러 데이터세트로 학습하는 방법은 다음과 같습니다.
 
 !!! info "문서"
 
     - [`datasets.load_dataset()`](https://huggingface.co/docs/datasets/main/en/package_reference/loading_methods#datasets.load_dataset)
-    - [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)
-    - [`SentenceTransformerTrainer`](https://www.sbert.net/docs/package_reference/sentence_transformer/trainer.html#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)
-    - [`CoSENTLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.CoSENTLoss)
-    - [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)
-    - [`SoftmaxLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.SoftmaxLoss)
+    - [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)
+    - [`SentenceTransformerTrainer`](../package_reference/sentence_transformer/trainer.md#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)
+    - [`CoSENTLoss`](../package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.CoSENTLoss)
+    - [`MultipleNegativesRankingLoss`](../package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)
+    - [`SoftmaxLoss`](../package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.SoftmaxLoss)
     - [sentence-transformers/all-nli](https://huggingface.co/datasets/sentence-transformers/all-nli)
     - [sentence-transformers/stsb](https://huggingface.co/datasets/sentence-transformers/stsb)
     - [sentence-transformers/quora-duplicates](https://huggingface.co/datasets/sentence-transformers/quora-duplicates)
@@ -773,7 +773,7 @@ model.push_to_hub("bert-base-all-nli-stsb-quora-nq")
 
 ## 사용 중단된 학습 방식
 
-Sentence Transformers v3.0 릴리스 이전에는 [`SentenceTransformer.fit()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit) 메서드와 `InputExample`의 [`DataLoader`](https://pytorch.org/docs/stable/generated/torch.utils.data.DataLoader.html)로 모델을 학습했으며, 다음과 같은 모습이었습니다.
+Sentence Transformers v3.0 릴리스 이전에는 [`SentenceTransformer.fit()`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit) 메서드와 `InputExample`의 [`DataLoader`](https://pytorch.org/docs/stable/generated/torch.utils.data.DataLoader.html)로 모델을 학습했으며, 다음과 같은 모습이었습니다.
 
 ```python
 from sentence_transformers import SentenceTransformer, InputExample, losses
@@ -796,9 +796,9 @@ train_loss = losses.CosineSimilarityLoss(model)
 model.fit(train_objectives=[(train_dataloader, train_loss)], epochs=1, warmup_steps=100)
 ```
 
-v3.0 릴리스 이후에도 [`SentenceTransformer.fit()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit)을 사용할 수 있지만 내부적으로 [`SentenceTransformerTrainer`](https://www.sbert.net/docs/package_reference/sentence_transformer/trainer.html#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)를 초기화합니다. [`SentenceTransformerTrainingArguments`](https://www.sbert.net/docs/package_reference/sentence_transformer/training_args.html#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments)로 더 세밀하게 제어할 수 있으므로 Trainer를 직접 사용하는 것을 권장하지만, [`SentenceTransformer.fit()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit)에 의존하는 기존 학습 스크립트도 계속 동작할 것입니다.
+v3.0 릴리스 이후에도 [`SentenceTransformer.fit()`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit)을 사용할 수 있지만 내부적으로 [`SentenceTransformerTrainer`](../package_reference/sentence_transformer/trainer.md#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)를 초기화합니다. [`SentenceTransformerTrainingArguments`](../package_reference/sentence_transformer/training_args.md#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments)로 더 세밀하게 제어할 수 있으므로 Trainer를 직접 사용하는 것을 권장하지만, [`SentenceTransformer.fit()`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit)에 의존하는 기존 학습 스크립트도 계속 동작할 것입니다.
 
-업데이트된 [`SentenceTransformer.fit()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit)에 문제가 있다면 대신 [`SentenceTransformer.old_fit()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.old_fit)을 호출해 이전과 똑같은 동작을 얻을 수도 있습니다. 다만 이 메서드는 앞으로 완전히 사용 중단될 예정입니다.
+업데이트된 [`SentenceTransformer.fit()`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.fit)에 문제가 있다면 대신 [`SentenceTransformer.old_fit()`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.old_fit)을 호출해 이전과 똑같은 동작을 얻을 수도 있습니다. 다만 이 메서드는 앞으로 완전히 사용 중단될 예정입니다.
 
 
 ## 최고의 베이스 임베딩 모델
@@ -827,11 +827,11 @@ v3.0 릴리스 이후에도 [`SentenceTransformer.fit()`](https://www.sbert.net/
 
 ## CrossEncoder 학습과의 비교
 
-[`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델 학습은 [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 모델 학습과 매우 비슷하지만 몇 가지 주요 차이가 있습니다.
+[`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델 학습은 [`CrossEncoder`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 모델 학습과 매우 비슷하지만 몇 가지 주요 차이가 있습니다.
 
-- [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 학습에서는 한 열에 (크기가 가변적인) 텍스트 리스트를 사용할 수 있습니다. [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 학습에서는 학습/평가 데이터세트의 열에 입력(예: 텍스트)의 리스트를 사용할 수 **없습니다**. 요컨대 네거티브의 수가 가변적인 학습은 지원하지 않습니다.
+- [`CrossEncoder`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 학습에서는 한 열에 (크기가 가변적인) 텍스트 리스트를 사용할 수 있습니다. [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 학습에서는 학습/평가 데이터세트의 열에 입력(예: 텍스트)의 리스트를 사용할 수 **없습니다**. 요컨대 네거티브의 수가 가변적인 학습은 지원하지 않습니다.
 
-[`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 모델 학습에 관한 자세한 내용은 [Cross Encoder > 학습 개요](../cross_encoder/training_overview.md) 문서를 참고하세요.
+[`CrossEncoder`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 모델 학습에 관한 자세한 내용은 [Cross Encoder > 학습 개요](../cross_encoder/training_overview.md) 문서를 참고하세요.
 
 
 ## 전체 과정 예제

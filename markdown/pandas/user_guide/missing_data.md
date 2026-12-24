@@ -486,7 +486,7 @@ Out[80]:
 dtype: float64
 ```
 
-[자료 구조 개요](basics.md#basics-stats)에서 다룬(그리고 [여기](https://pandas.pydata.org/docs/reference/series.html#api-series-stats "(pandasref에서)")와 [여기](https://pandas.pydata.org/docs/reference/frame.html#api-dataframe-stats "(pandasref에서)")에 나열된) 기술 통계와 계산 메서드는 모두 결측 데이터를 고려합니다.
+[자료 구조 개요](basics.md#basics-stats)에서 다룬(그리고 [여기](../reference/series.md#api-series-stats)와 [여기](../reference/frame.md#api-dataframe-stats)에 나열된) 기술 통계와 계산 메서드는 모두 결측 데이터를 고려합니다.
 
 기본 동작은 많은 NumPy 축소 함수와 다릅니다. 예를 들어 [`Series.std()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.std.html#pandas.Series.std "(pandasref에서)")와 [`DataFrame.std()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.std.html#pandas.DataFrame.std "(pandasref에서)") 같은 pandas 축소는 기본적으로 결측값을 건너뛰지만, [`numpy.std()`](https://numpy.org/doc/stable/reference/generated/numpy.std.html#numpy.std "(numpyref에서)")는 입력에 `nan` 값이 있으면 `nan`을 반환합니다. pandas 축소에 결측값을 포함하려면 `skipna=False`를 전달하세요.
 

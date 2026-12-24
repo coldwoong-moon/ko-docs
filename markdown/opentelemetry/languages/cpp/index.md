@@ -27,4 +27,4 @@
 
 - 메인: [opentelemetry-cpp](https://github.com/open-telemetry/opentelemetry-cpp)
 - 기여(Contrib):
-  [opentelemetry-cpp-contrib](https://github.com/open-telemetry/opentelemetry-cpp-contrib)
+    [opentelemetry-cpp-contrib](https://github.com/open-telemetry/opentelemetry-cpp-contrib)

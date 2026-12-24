@@ -59,7 +59,7 @@ GPU를 사용한다면 다음 옵션으로 추론 속도를 높일 수 있습니
 
 === "Flash Attention"
 
-    [Flash Attention](https://github.com/Dao-AILab/flash-attention)은 `model_kwargs`에 `attn_implementation="flash_attention_2"`를 지정해 활성화할 수 있습니다(`pip install kernels` 또는 `pip install flash-attn`으로 설치 가능). Sparse Encoder는 자동 입력 언패딩을 지원합니다. 텍스트 배치를 하나의 시퀀스로 이어 붙이고, 마스크드 언어 모델링 헤드가 패딩 낭비 없이 이를 처리하며, [`SpladePooling`](https://www.sbert.net/docs/package_reference/sparse_encoder/modules.html#sentence_transformers.sparse_encoder.modules.SpladePooling)이 평탄한 로짓에서 각 시퀀스의 구간을 직접 풀링합니다.
+    [Flash Attention](https://github.com/Dao-AILab/flash-attention)은 `model_kwargs`에 `attn_implementation="flash_attention_2"`를 지정해 활성화할 수 있습니다(`pip install kernels` 또는 `pip install flash-attn`으로 설치 가능). Sparse Encoder는 자동 입력 언패딩을 지원합니다. 텍스트 배치를 하나의 시퀀스로 이어 붙이고, 마스크드 언어 모델링 헤드가 패딩 낭비 없이 이를 처리하며, [`SpladePooling`](../../package_reference/sparse_encoder/modules.md#sentence_transformers.sparse_encoder.modules.SpladePooling)이 평탄한 로짓에서 각 시퀀스의 구간을 직접 풀링합니다.
 
     ```python
     from sentence_transformers import SparseEncoder
@@ -74,7 +74,7 @@ GPU를 사용한다면 다음 옵션으로 추론 속도를 높일 수 있습니
 
 === "torch.compile"
 
-    [`model.compile()`](https://www.sbert.net/docs/package_reference/base/model.html#sentence_transformers.base.model.BaseModel.compile)은 모델의 순전파를 [`torch.compile()`](https://pytorch.org/docs/stable/generated/torch.compile.html)로 감쌉니다. 도움이 되는지는 모델과 하드웨어에 크게 좌우됩니다. 이점은 모델 크기에 따라 커지며, 빠른 GPU에서 매우 작은 모델은 토큰화와 Python 오버헤드가 추론의 대부분을 차지하므로 이득이 거의 없거나 오히려 조금 느려질 수 있습니다. 반드시 자신의 모델, 하드웨어, 입력으로 측정하세요. 위의 fp16/bf16 옵션과 함께 사용할 수 있습니다.
+    [`model.compile()`](../../package_reference/base/model.md#sentence_transformers.base.model.BaseModel.compile)은 모델의 순전파를 [`torch.compile()`](https://pytorch.org/docs/stable/generated/torch.compile.html)로 감쌉니다. 도움이 되는지는 모델과 하드웨어에 크게 좌우됩니다. 이점은 모델 크기에 따라 커지며, 빠른 GPU에서 매우 작은 모델은 토큰화와 Python 오버헤드가 추론의 대부분을 차지하므로 이득이 거의 없거나 오히려 조금 느려질 수 있습니다. 반드시 자신의 모델, 하드웨어, 입력으로 측정하세요. 위의 fp16/bf16 옵션과 함께 사용할 수 있습니다.
 
     ```python
     from sentence_transformers import SparseEncoder
@@ -143,14 +143,14 @@ embeddings = model.encode(sentences)
 
 !!! tip
 
-    코드를 실행할 때마다 다시 내보내지 않도록 내보낸 모델을 저장하기를 강력히 권장합니다. 로컬 모델이라면 [`model.save_pretrained()`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.save_pretrained)를 호출하면 됩니다.
+    코드를 실행할 때마다 다시 내보내지 않도록 내보낸 모델을 저장하기를 강력히 권장합니다. 로컬 모델이라면 [`model.save_pretrained()`](../../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.save_pretrained)를 호출하면 됩니다.
 
     ```python
     model = SparseEncoder("path/to/my/model", backend="onnx")
     model.save_pretrained("path/to/my/model")
     ```
 
-    Hugging Face Hub의 모델이라면 [`model.push_to_hub()`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.push_to_hub)를 사용합니다.
+    Hugging Face Hub의 모델이라면 [`model.push_to_hub()`](../../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.push_to_hub)를 사용합니다.
 
     ```python
     model = SparseEncoder("naver/splade-v3", backend="onnx")
@@ -165,7 +165,7 @@ embeddings = model.encode(sentences)
 
     - [sentence-transformers/backend-export](https://huggingface.co/spaces/sentence-transformers/backend-export)
 
-ONNX 모델은 [Optimum](https://huggingface.co/docs/optimum/index)으로 최적화해 CPU와 GPU 모두에서 속도를 높일 수 있습니다. 이를 위해 지정한 디렉터리나 모델 저장소에 최적화된 모델을 저장하는 [`export_optimized_onnx_model()`](https://www.sbert.net/docs/package_reference/util/backend.html#sentence_transformers.backend.export_optimized_onnx_model) 함수를 사용합니다. 이 함수에 필요한 인수는 다음과 같습니다.
+ONNX 모델은 [Optimum](https://huggingface.co/docs/optimum/index)으로 최적화해 CPU와 GPU 모두에서 속도를 높일 수 있습니다. 이를 위해 지정한 디렉터리나 모델 저장소에 최적화된 모델을 저장하는 [`export_optimized_onnx_model()`](../../package_reference/util/backend.md#sentence_transformers.backend.export_optimized_onnx_model) 함수를 사용합니다. 이 함수에 필요한 인수는 다음과 같습니다.
 
 - `model`: ONNX 백엔드로 불러온 Sentence Transformer, Sparse Encoder, Cross Encoder 모델.
 - `optimization_config`: `AutoOptimizationConfig`의 최적화 수준을 나타내는 `"O1"`, `"O2"`, `"O3"`, `"O4"` 또는 `OptimizationConfig` 인스턴스.
@@ -252,7 +252,7 @@ ONNX 모델은 [Optimum](https://huggingface.co/docs/optimum/index)으로 최적
 
     - [sentence-transformers/backend-export](https://huggingface.co/spaces/sentence-transformers/backend-export)
 
-ONNX 모델은 [Optimum](https://huggingface.co/docs/optimum/index)을 사용해 int8 정밀도로 양자화해 CPU에서 더 빠르게 추론할 수 있습니다. 이를 위해 지정한 디렉터리나 모델 저장소에 양자화된 모델을 저장하는 [`export_dynamic_quantized_onnx_model()`](https://www.sbert.net/docs/package_reference/util/backend.html#sentence_transformers.backend.export_dynamic_quantized_onnx_model) 함수를 사용합니다. 동적 양자화는 정적 양자화와 달리 보정 데이터세트가 필요하지 않습니다. 이 함수에 필요한 인수는 다음과 같습니다.
+ONNX 모델은 [Optimum](https://huggingface.co/docs/optimum/index)을 사용해 int8 정밀도로 양자화해 CPU에서 더 빠르게 추론할 수 있습니다. 이를 위해 지정한 디렉터리나 모델 저장소에 양자화된 모델을 저장하는 [`export_dynamic_quantized_onnx_model()`](../../package_reference/util/backend.md#sentence_transformers.backend.export_dynamic_quantized_onnx_model) 함수를 사용합니다. 동적 양자화는 정적 양자화와 달리 보정 데이터세트가 필요하지 않습니다. 이 함수에 필요한 인수는 다음과 같습니다.
 
 - `model`: ONNX 백엔드로 불러온 Sentence Transformer, Sparse Encoder, Cross Encoder 모델.
 - `quantization_config`: `AutoQuantizationConfig`의 양자화 설정을 나타내는 `"arm64"`, `"avx2"`, `"avx512"`, `"avx512_vnni"` 또는 `QuantizationConfig` 인스턴스.
@@ -371,14 +371,14 @@ embeddings = model.encode(sentences)
 
 !!! tip
 
-    코드를 실행할 때마다 다시 내보내지 않도록 내보낸 모델을 저장하기를 강력히 권장합니다. 로컬 모델이라면 [`model.save_pretrained()`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.save_pretrained)를 호출하면 됩니다.
+    코드를 실행할 때마다 다시 내보내지 않도록 내보낸 모델을 저장하기를 강력히 권장합니다. 로컬 모델이라면 [`model.save_pretrained()`](../../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.save_pretrained)를 호출하면 됩니다.
 
     ```python
     model = SparseEncoder("path/to/my/model", backend="openvino")
     model.save_pretrained("path/to/my/model")
     ```
 
-    Hugging Face Hub의 모델이라면 [`model.push_to_hub()`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.push_to_hub)를 사용합니다.
+    Hugging Face Hub의 모델이라면 [`model.push_to_hub()`](../../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.push_to_hub)를 사용합니다.
 
     ```python
     model = SparseEncoder("intfloat/multilingual-e5-small", backend="openvino")
@@ -393,7 +393,7 @@ embeddings = model.encode(sentences)
 
     - [sentence-transformers/backend-export](https://huggingface.co/spaces/sentence-transformers/backend-export)
 
-OpenVINO 모델은 [Optimum Intel](https://huggingface.co/docs/optimum/main/en/intel/index)로 int8 정밀도로 양자화해 추론 속도를 높일 수 있습니다. 이를 위해 지정한 디렉터리나 모델 저장소에 양자화된 모델을 저장하는 [`export_static_quantized_openvino_model()`](https://www.sbert.net/docs/package_reference/util/backend.html#sentence_transformers.backend.export_static_quantized_openvino_model) 함수를 사용합니다. 학습 후 정적 양자화에 필요한 인수는 다음과 같습니다.
+OpenVINO 모델은 [Optimum Intel](https://huggingface.co/docs/optimum/main/en/intel/index)로 int8 정밀도로 양자화해 추론 속도를 높일 수 있습니다. 이를 위해 지정한 디렉터리나 모델 저장소에 양자화된 모델을 저장하는 [`export_static_quantized_openvino_model()`](../../package_reference/util/backend.md#sentence_transformers.backend.export_static_quantized_openvino_model) 함수를 사용합니다. 학습 후 정적 양자화에 필요한 인수는 다음과 같습니다.
 
 - `model`: OpenVINO 백엔드로 불러온 Sentence Transformer, Sparse Encoder, Cross Encoder 모델.
 - `quantization_config`: (선택 사항) 양자화 설정. 기본 8비트 양자화를 뜻하는 `None`, 양자화 설정을 나타내는 딕셔너리, `OVQuantizationConfig` 인스턴스 중 하나를 받습니다.

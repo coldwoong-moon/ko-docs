@@ -3888,7 +3888,7 @@
 
     버전 2.1에서 변경: 이제 [`Select.filter_by()`](#sqlalchemy.sql.expression.Select.filter_by "sqlalchemy.sql.expression.Select.filter_by")는 마지막으로 조인된 엔티티나 첫 번째 FROM 엔티티만 검색하지 않고 모든 FROM 절 엔티티를 검색합니다. 이를 통해 이 메서드는 조인된 여러 테이블에서 어트리뷰트를 모호하지 않게 찾을 수 있습니다. 어트리뷰트 이름이 둘 이상의 엔티티에 있으면 새로운 [`AmbiguousColumnError`](exceptions.md#sqlalchemy.exc.AmbiguousColumnError "sqlalchemy.exc.AmbiguousColumnError")가 발생합니다.
 
-    마이그레이션에 관한 참고 사항은 [filter_by() now searches across all FROM clause entities](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-8601)을 참고하세요.
+    마이그레이션에 관한 참고 사항은 [filter_by()가 이제 모든 FROM 절 엔터티를 검색함](../changelog/migration_21.md#change-8601)을 참고하세요.
 
     더 보기
 
@@ -4116,7 +4116,7 @@
 
     이는 **하위 호환되지 않는 변경**입니다. 이전 동작은 어차피 대부분의 데이터베이스가 거부하는 이름 없는 서브쿼리를 생성하여 대체로 쓸모가 없었습니다. 새 동작은 ORM에서 매우 성공적이었던 [`Query.join()`](../orm/queryguide/query.md#sqlalchemy.orm.Query.join "sqlalchemy.orm.Query.join") 메서드의 동작을 본떠 만들어졌으며, [`Session`](../orm/session_api.md#sqlalchemy.orm.Session "sqlalchemy.orm.Session")과 함께 [`Select`](#sqlalchemy.sql.expression.Select "sqlalchemy.sql.expression.Select") 객체를 사용하여 [`Query`](../orm/queryguide/query.md#sqlalchemy.orm.Query "sqlalchemy.orm.Query")의 기능을 이용할 수 있도록 지원하기 위한 것입니다.
 
-    이 변경에 관한 참고 사항은 [select().join() and outerjoin() add JOIN criteria to the current query, rather than creating a subquery](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-select-join)을 참고하세요.
+    이 변경에 관한 참고 사항은 [select().join()과 outerjoin()은 서브쿼리를 생성하는 대신 현재 쿼리에 JOIN 조건을 추가함](../changelog/migration_14.md#change-select-join)을 참고하세요.
 
     **매개변수:**
       - **target** – 조인할 대상 테이블입니다
@@ -4296,7 +4296,7 @@
 
     이는 **하위 호환되지 않는 변경**입니다. 이전 동작은 어차피 대부분의 데이터베이스가 거부하는 이름 없는 서브쿼리를 생성하여 대체로 쓸모가 없었습니다. 새 동작은 ORM에서 매우 성공적이었던 [`Query.join()`](../orm/queryguide/query.md#sqlalchemy.orm.Query.join "sqlalchemy.orm.Query.join") 메서드의 동작을 본떠 만들어졌으며, [`Session`](../orm/session_api.md#sqlalchemy.orm.Session "sqlalchemy.orm.Session")과 함께 [`Select`](#sqlalchemy.sql.expression.Select "sqlalchemy.sql.expression.Select") 객체를 사용하여 [`Query`](../orm/queryguide/query.md#sqlalchemy.orm.Query "sqlalchemy.orm.Query")의 기능을 이용할 수 있도록 지원하기 위한 것입니다.
 
-    이 변경에 관한 참고 사항은 [select().join() and outerjoin() add JOIN criteria to the current query, rather than creating a subquery](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-select-join)을 참고하세요.
+    이 변경에 관한 참고 사항은 [select().join()과 outerjoin()은 서브쿼리를 생성하는 대신 현재 쿼리에 JOIN 조건을 추가함](../changelog/migration_14.md#change-select-join)을 참고하세요.
 
     더 보기
 

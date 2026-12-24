@@ -7,12 +7,12 @@
 - **[training_stsbenchmark.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/sts/training_stsbenchmark.py)** - 사전 학습된 트랜스포머 모델(예: [`distilbert/distilbert-base-uncased`](https://huggingface.co/distilbert/distilbert-base-uncased))과 풀링 레이어를 함께 사용해 SentenceTransformer 모델을 처음부터 만드는 방법을 보여 주는 예제입니다.
 - **[training_stsbenchmark_continue_training.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/sts/training_stsbenchmark_continue_training.py)** - 이전에 만들고 학습한 SentenceTransformer 모델(예: [`sentence-transformers/all-mpnet-base-v2`](https://huggingface.co/sentence-transformers/all-mpnet-base-v2))을 STS 데이터로 이어서 학습하는 방법을 보여 주는 예제입니다.
 
-이 작업에 [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 모델을 학습하고 사용할 수도 있습니다. 자세한 내용은 [Cross Encoder > 학습 예제 > 의미적 텍스트 유사도](../../../cross_encoder/training/sts/README.md)를 참고하세요.
+이 작업에 [`CrossEncoder`](../../../../docs/package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 모델을 학습하고 사용할 수도 있습니다. 자세한 내용은 [Cross Encoder > 학습 예제 > 의미적 텍스트 유사도](../../../cross_encoder/training/sts/README.md)를 참고하세요.
 
 
 ## 학습 데이터
 
-STS에는 유사도를 나타내는 점수가 함께 표시된 문장 쌍이 있습니다. 원래 STSbenchmark 데이터세트의 점수 범위는 0~5입니다. [손실 개요](../../../../docs/sentence_transformer/loss_overview.md)에서 볼 수 있듯이 [`CosineSimilarityLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.CosineSimilarityLoss)에는 0~1 범위의 점수가 필요하므로, [stsb](https://huggingface.co/datasets/sentence-transformers/stsb)에서는 점수를 이 범위로 정규화했습니다.
+STS에는 유사도를 나타내는 점수가 함께 표시된 문장 쌍이 있습니다. 원래 STSbenchmark 데이터세트의 점수 범위는 0~5입니다. [손실 개요](../../../../docs/sentence_transformer/loss_overview.md)에서 볼 수 있듯이 [`CosineSimilarityLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.CosineSimilarityLoss)에는 0~1 범위의 점수가 필요하므로, [stsb](https://huggingface.co/datasets/sentence-transformers/stsb)에서는 점수를 이 범위로 정규화했습니다.
 
 
 다음은 학습 데이터를 단순화한 것입니다.
@@ -52,7 +52,7 @@ train_dataset = load_dataset("sentence-transformers/stsb", split="train")
 
 ## 손실 함수
 
-손실 함수로 [`CosineSimilarityLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.CosineSimilarityLoss)를 사용합니다.
+손실 함수로 [`CosineSimilarityLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.CosineSimilarityLoss)를 사용합니다.
 
 
 <img src="https://raw.githubusercontent.com/huggingface/sentence-transformers/main/docs/img/SBERT_Siamese_Network.png" alt="SBERT Siamese Network Architecture" width="250"/>
@@ -61,7 +61,7 @@ train_dataset = load_dataset("sentence-transformers/stsb", split="train")
 
 자세한 내용은 [Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks](https://huggingface.co/papers/1908.10084)를 참고하세요.
 
-[`CoSENTLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.CoSENTLoss)와 [`AnglELoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.AnglELoss)는 [`CosineSimilarityLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.CosineSimilarityLoss)의 더 현대적인 변형으로, 0.0~1.0 범위의 유사도 점수가 있는 문장 쌍이라는 같은 데이터 형식을 받습니다. 비공식 실험에 따르면 이 두 손실 함수는 [`CosineSimilarityLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.CosineSimilarityLoss)보다 더 강력한 모델을 만듭니다.
+[`CoSENTLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.CoSENTLoss)와 [`AnglELoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.AnglELoss)는 [`CosineSimilarityLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.CosineSimilarityLoss)의 더 현대적인 변형으로, 0.0~1.0 범위의 유사도 점수가 있는 문장 쌍이라는 같은 데이터 형식을 받습니다. 비공식 실험에 따르면 이 두 손실 함수는 [`CosineSimilarityLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.CosineSimilarityLoss)보다 더 강력한 모델을 만듭니다.
 
 
 ## Hugging Face Jobs에서 실행하기

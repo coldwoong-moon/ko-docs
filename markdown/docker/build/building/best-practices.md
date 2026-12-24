@@ -154,11 +154,11 @@ FROM alpine:3.21@sha256:a8560b36e8b8210634f77d9f7f9efd7ffa463e380b75e2e74aff4511
 
 예상치 못한 변경을 피하는 데 도움이 되지만, 업데이트할 때마다 베이스 이미지 버전의 이미지 다이제스트를 수동으로 찾아 포함해야 하므로 더 번거롭기도 합니다. 또한 아마도 받고 싶을 자동 보안 수정도 포기하게 됩니다.
 
-Docker Scout의 기본 [**No outdated base images** 정책](https://docs.docker.com/scout/policy/#no-outdated-base-images)은 사용 중인 베이스 이미지 버전이 실제로 최신 버전인지 확인합니다. 이 정책은 Dockerfile에 고정된 다이제스트가 올바른 버전에 해당하는지도 확인합니다. 고정한 이미지를 게시자가 업데이트하면 정책 평가는 비준수 상태를 반환해 이미지를 업데이트해야 함을 알립니다.
+Docker Scout의 기본 [**No outdated base images** 정책](../../scout/policy/index.md#no-outdated-base-images)은 사용 중인 베이스 이미지 버전이 실제로 최신 버전인지 확인합니다. 이 정책은 Dockerfile에 고정된 다이제스트가 올바른 버전에 해당하는지도 확인합니다. 고정한 이미지를 게시자가 업데이트하면 정책 평가는 비준수 상태를 반환해 이미지를 업데이트해야 함을 알립니다.
 
 베이스 이미지를 자동으로 최신 상태로 유지하려면 `package-ecosystem: "docker"`로 [GitHub Dependabot](https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuring-dependabot-version-updates)을 사용합니다. Dependabot은 일정에 따라 베이스 이미지 태그와 다이제스트를 업데이트하는 풀 리퀘스트를 만듭니다. 버전이 자동으로 바뀌는 태그를 사용하는 것보다 낫습니다. 직접 제어할 수 있고, 변경이 언제 어떻게 일어났는지에 대한 감사 추적이 남기 때문입니다.
 
-CLI에서 [`docker scout recommendations`](https://docs.docker.com/reference/cli/docker/scout/recommendations/)로 사용 가능한 베이스 이미지 업데이트를 검토할 수도 있습니다.
+CLI에서 [`docker scout recommendations`](../../reference/cli/docker/scout/recommendations.md)로 사용 가능한 베이스 이미지 업데이트를 검토할 수도 있습니다.
 
 ## CI에서 이미지 빌드하고 테스트하기
 
@@ -419,7 +419,7 @@ RUN --mount=type=bind,source=requirements.txt,target=/tmp/requirements.txt \
 
 빌드 컨텍스트의 파일을 컨테이너에 포함하는 데는 바인드 마운트가 `COPY`보다 효율적입니다. 바인드 마운트된 파일은 하나의 `RUN` 지시어를 위해 일시적으로만 추가되고 최종 이미지에는 남지 않는다는 점에 유의하세요. 빌드 컨텍스트의 파일을 최종 이미지에 포함해야 한다면 `COPY`를 사용하세요.
 
-`ADD` 지시어는 빌드의 일부로 원격 아티팩트를 내려받아야 할 때 가장 적합합니다. `ADD`는 더 정밀한 빌드 캐시를 보장하므로 `wget`과 `tar` 같은 것으로 파일을 수동으로 추가하는 것보다 낫습니다. `ADD`에는 원격 자원의 체크섬 검증 기능과, [Git URL](https://docs.docker.com/reference/cli/docker/buildx/build/)에서 브랜치, 태그, 하위 디렉터리를 파싱하는 프로토콜도 내장되어 있습니다.
+`ADD` 지시어는 빌드의 일부로 원격 아티팩트를 내려받아야 할 때 가장 적합합니다. `ADD`는 더 정밀한 빌드 캐시를 보장하므로 `wget`과 `tar` 같은 것으로 파일을 수동으로 추가하는 것보다 낫습니다. `ADD`에는 원격 자원의 체크섬 검증 기능과, [Git URL](../../reference/cli/docker/buildx/build.md)에서 브랜치, 태그, 하위 디렉터리를 파싱하는 프로토콜도 내장되어 있습니다.
 
 다음 예는 `ADD`를 사용해 .NET 설치 프로그램을 내려받습니다. 다단계 빌드와 함께 사용하면 최종 단계에는 .NET 런타임만 남고 중간 파일은 남지 않습니다.
 

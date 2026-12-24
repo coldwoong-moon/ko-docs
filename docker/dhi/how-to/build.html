@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docker Hardened Image 만들기 및 빌드하기 | Docker, Docker Compose Engine 29.10.2, Compose 5.6.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="docker/dhi/how-to/build.html" data-col="docker">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Docker, Docker Compose Engine 29.10.2, Compose 5.6.0</span><span class="st ok">완료</span><a href="https://docs.docker.com/dhi/how-to/build/" rel="noopener">영어 원문</a><a href="../../../markdown/docker/dhi/how-to/build.md">Markdown</a></div>
+<article><div><h1 id="create-and-build-a-docker-hardened-image">Docker Hardened Image 만들기 및 빌드하기</h1>
+<p>Docker Hardened Images(DHI)는 기존 Dockerfile 대신 선언적 YAML 정의 파일로 빌드됩니다. 하나의 YAML 파일이 패키지, 사용자, 환경 변수, 진입점, 메타데이터 등 이미지에 들어가는 내용을 정확히 기술합니다. DHI 빌드 시스템은 필요한 패키지만 포함하고 소프트웨어 자재 명세서(Software Bill of Materials, SBOM)와 SLSA Build Level 3 출처 증명이 있는 서명된 이미지를 생성합니다.</p>
+<p>이 페이지에서는 DHI 정의 파일을 작성하고, 로컬에서 이미지를 빌드하고, 빌드 스테이지, 서드파티 저장소, 파일 경로, dev 변형 같은 고급 패턴을 사용하는 방법을 설명합니다.</p>
+<div class="admonition important">
+<p class="admonition-title">중요</p>
+<p>DHI 빌드 시스템은 <code>dhi.io</code>에서 기본 이미지와 빌드 도구를 풀하므로, 정의 파일을 빌드하기 전에 해당 레지스트리에 인증해야 합니다. 로그인할 때 Docker ID 자격 증명(Docker Hub에서 사용하는 것과 같은 사용자 이름과 비밀번호)을 사용하세요.</p>
+<p><code>docker login dhi.io</code>를 실행하여 인증합니다.</p>
+</div>
+<h2 id="how-dhi-builds-differ-from-dockerfiles">DHI 빌드와 Dockerfile의 차이점<a class="anchor" href="#how-dhi-builds-differ-from-dockerfiles" aria-label="이 절의 링크">#</a></h2>
+<p>Dockerfile은 <code>RUN</code>, <code>COPY</code>, <code>FROM</code> 같은 명령형 지시문의 나열입니다. DHI 정의 파일은 선언적 명세입니다. 이미지의 원하는 상태를 기술하면 빌드 시스템이 그것을 만들어 내는 방법을 알아냅니다.</p>
+<p>모든 DHI 정의는 어떤 DHI 빌드 프런트엔드를 사용할지 BuildKit에 알리는 syntax 지시문으로 시작합니다. 프런트엔드는 기본 Dockerfile 파서 대신 YAML 정의를 파싱하고 처리하는 구성 요소입니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="c1"># syntax=dhi.io/build:2-alpine3.23</span>
+</code></pre></div>
+<p>프런트엔드 버전은 기반 배포판에 대응합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>배포판</th>
+<th>syntax 지시문</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Alpine 3.22</td>
+<td><code># syntax=dhi.io/build:2-alpine3.22</code></td>
+</tr>
+<tr>
+<td>Alpine 3.23</td>
+<td><code># syntax=dhi.io/build:2-alpine3.23</code></td>
+</tr>
+<tr>
+<td>Alpine 3.24</td>
+<td><code># syntax=dhi.io/build:2-alpine3.24</code></td>
+</tr>
+<tr>
+<td>Debian 12 (Bookworm)</td>
+<td><code># syntax=dhi.io/build:2-debian12</code></td>
+</tr>
+<tr>
+<td>Debian 13 (Trixie)</td>
+<td><code># syntax=dhi.io/build:2-debian13</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>DHI 빌드 시스템은 YAML을 읽고, 지정된 저장소에서 패키지를 확인하고, 파일 시스템을 조립하고, 사용자 계정을 만들고, 메타데이터를 설정하고, 서명된 OCI 이미지를 생성합니다.</p>
+<h2 id="explore-the-catalog-for-reference">카탈로그를 참고 자료로 살펴보기<a class="anchor" href="#explore-the-catalog-for-reference" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://github.com/docker-hardened-images/catalog">DHI 카탈로그 저장소</a>는 Apache 2.0 라이선스의 오픈 소스이며 모든 공식 이미지 정의를 포함합니다. 기존 정의를 살펴보는 것이 다양한 이미지 유형의 YAML 패턴을 배우는 가장 좋은 방법입니다.</p>
+<p>카탈로그는 다음 디렉터리 구조를 따릅니다.</p>
+<div class="language-text highlight"><pre><span></span><code>catalog/
+├── image/
+│   ├── alpine-base/
+│   │   ├── alpine-3.23/
+│   │   │   ├── 3.23.yaml            # runtime variant
+│   │   │   └── 3.23-dev.yaml        # dev variant
+│   │   ├── guides.md
+│   │   ├── info.yaml
+│   │   ├── logo.svg
+│   │   └── overview.md
+│   ├── nginx/
+│   │   ├── alpine-3.22/
+│   │   ├── alpine-3.23/
+│   │   │   ├── mainline.yaml
+│   │   │   ├── mainline-dev.yaml
+│   │   │   ├── stable.yaml
+│   │   │   └── stable-dev.yaml
+│   │   ├── debian-12/
+│   │   ├── debian-13/
+│   │   ├── bin/
+│   │   ├── guides.md
+│   │   ├── info.yaml
+│   │   ├── logo.svg
+│   │   └── overview.md
+│   └── redis/
+│       ├── debian-13/
+│       │   ├── 8.0.yaml              # runtime
+│       │   ├── 8.0-dev.yaml          # dev
+│       │   ├── 8.0-compat.yaml       # compat runtime
+│       │   └── 8.0-compat-dev.yaml   # compat dev
+│       ├── guides.md
+│       ├── info.yaml
+│       ├── logo.svg
+│       └── overview.md
+├── chart/
+└── package/
+</code></pre></div>
+<p>각 이미지는 배포판별로 변형을 구성합니다. 이미지는 여러 변형 유형을 지원합니다.</p>
+<ul>
+<li><code>runtime</code> 변형은 최소한으로 구성되며 보통 루트가 아닌 사용자로 실행됩니다.</li>
+<li><code>dev</code> 변형은 셸, 패키지 관리자, 개발 도구를 추가합니다.</li>
+<li>호환성 변형은 기존 워크플로에서 사용할 수 있도록 <code>bash</code>, <code>coreutils</code>, <code>grep</code>, <code>sed</code> 같은 일반적인 셸 유틸리티를 추가합니다. 호환성 이미지는 <code>runtime</code> 또는 <code>dev</code> 변형과 함께 <code>flavor: compat</code> 필드를 사용합니다.</li>
+<li>호환성-dev 변형은 호환성 패키지와 dev 도구를 결합합니다.</li>
+</ul>
+<p>일부 이미지는 <code>sfw</code>(소프트웨어 프레임워크) 변형 같은 추가 플레이버도 지원합니다. 각 이미지에서 사용할 수 있는 변형의 전체 목록은 카탈로그를 참고하세요.</p>
+<h2 id="try-it-build-a-catalog-image">직접 해 보기: 카탈로그 이미지 빌드하기<a class="anchor" href="#try-it-build-a-catalog-image" aria-label="이 절의 링크">#</a></h2>
+<p>직접 정의를 작성하기 전에 GitHub에서 기존 카탈로그 이미지를 바로 빌드해 보세요.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>https://raw.githubusercontent.com/docker-hardened-images/catalog/refs/heads/main/image/alpine-base/alpine-3.23/3.23.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--sbom<span class="o">=</span><span class="nv">generator</span><span class="o">=</span>dhi.io/scout-sbom-indexer:1<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--provenance<span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--tag<span class="w"> </span>my-alpine-base:3.23<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--load
+</code></pre></div>
+<p>이 명령은 GitHub에서 정의 파일을 직접 다운로드하여 로컬에서 빌드합니다. 빌드가 끝나면 이미지를 확인합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>images<span class="w"> </span>my-alpine-base
+</code></pre></div>
+<p>이미지를 수정하려면 카탈로그를 클론하고 로컬에서 YAML 파일을 편집합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/docker-hardened-images/catalog.git
+<span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>catalog
+</code></pre></div>
+<h2 id="yaml-schema-reference">YAML 스키마 레퍼런스<a class="anchor" href="#yaml-schema-reference" aria-label="이 절의 링크">#</a></h2>
+<p>다음 섹션에서는 DHI 정의 파일에서 사용할 수 있는 필드를 설명합니다.</p>
+<h3 id="required-fields">필수 필드<a class="anchor" href="#required-fields" aria-label="이 절의 링크">#</a></h3>
+<p>모든 정의에는 다음 최상위 필드가 포함되어야 합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>사람이 읽을 수 있는 이미지 이름.</td>
+</tr>
+<tr>
+<td><code>image</code></td>
+<td><code>dhi.io/my-image</code> 같은 전체 레지스트리 경로.</td>
+</tr>
+<tr>
+<td><code>variant</code></td>
+<td>이미지 변형 유형: <code>runtime</code> 또는 <code>dev</code>.</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td>이미지 태그 목록.</td>
+</tr>
+<tr>
+<td><code>platforms</code></td>
+<td><code>linux/amd64</code>와 <code>linux/arm64</code> 같은 대상 아키텍처.</td>
+</tr>
+<tr>
+<td><code>contents</code></td>
+<td>패키지 저장소와 설치할 패키지.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="image-metadata">이미지 메타데이터<a class="anchor" href="#image-metadata" aria-label="이 절의 링크">#</a></h3>
+<p>다음 필드는 이미지에 메타데이터를 추가합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>os-release</code></td>
+<td>이미지 안의 <code>/etc/os-release</code> 내용을 정의합니다.</td>
+</tr>
+<tr>
+<td><code>annotations</code></td>
+<td>설명과 라이선스 같은 OCI 이미지 어노테이션.</td>
+</tr>
+<tr>
+<td><code>dates</code></td>
+<td>릴리스 날짜와 지원 종료 날짜.</td>
+</tr>
+<tr>
+<td><code>vars</code></td>
+<td>템플릿에 사용하는 빌드 시점 변수.</td>
+</tr>
+<tr>
+<td><code>flavor</code></td>
+<td>호환성 이미지를 나타내는 <code>compat</code> 같은 이미지 플레이버 한정자.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="container-configuration">컨테이너 구성<a class="anchor" href="#container-configuration" aria-label="이 절의 링크">#</a></h3>
+<p>다음 필드는 컨테이너가 실행되는 방식을 제어합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>accounts</code></td>
+<td>사용자, 그룹, <code>run-as</code> 사용자.</td>
+</tr>
+<tr>
+<td><code>environment</code></td>
+<td>환경 변수.</td>
+</tr>
+<tr>
+<td><code>entrypoint</code></td>
+<td>컨테이너 진입점 명령.</td>
+</tr>
+<tr>
+<td><code>cmd</code></td>
+<td>기본 명령 인수.</td>
+</tr>
+<tr>
+<td><code>work-dir</code></td>
+<td>컨테이너 안의 작업 디렉터리.</td>
+</tr>
+<tr>
+<td><code>volumes</code></td>
+<td>볼륨 마운트 지점.</td>
+</tr>
+<tr>
+<td><code>ports</code></td>
+<td>노출되는 네트워크 포트.</td>
+</tr>
+<tr>
+<td><code>paths</code></td>
+<td>만들 디렉터리, 파일, 심볼릭 링크.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="advanced-fields">고급 필드<a class="anchor" href="#advanced-fields" aria-label="이 절의 링크">#</a></h3>
+<p>다음 필드는 더 복잡한 빌드 패턴을 지원합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contents.builds</code></td>
+<td>셸 파이프라인이 있는 빌드 스테이지.</td>
+</tr>
+<tr>
+<td><code>contents.keyring</code></td>
+<td>서드파티 패키지 저장소의 서명 키.</td>
+</tr>
+<tr>
+<td><code>contents.artifacts</code></td>
+<td>포함할 미리 빌드된 OCI 아티팩트.</td>
+</tr>
+<tr>
+<td><code>contents.mappings</code></td>
+<td>SBOM 정확도를 위한 패키지 URL(purl) 매핑.</td>
+</tr>
+<tr>
+<td><code>contents.files</code></td>
+<td>체크섬과 함께 Git URL에서 가져오는 소스 파일.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="create-a-minimal-image">최소 이미지 만들기<a class="anchor" href="#create-a-minimal-image" aria-label="이 절의 링크">#</a></h2>
+<p>가장 단순한 정의인, 루트가 아닌 사용자가 있는 Alpine 기본 이미지부터 시작합니다.</p>
+<p>프로젝트용 디렉터리를 만들고 <code>base.yaml</code>이라는 파일을 추가합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="c1"># syntax=dhi.io/build:2-alpine3.23</span>
+
+<span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">My Base Image</span>
+<span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-registry/my-base</span>
+<span class="nt">variant</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">runtime</span>
+<span class="nt">tags</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"1.0.0"</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"1.0"</span>
+<span class="nt">platforms</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">linux/amd64</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">linux/arm64</span>
+
+<span class="nt">contents</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">repositories</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://dl-cdn.alpinelinux.org/alpine/v3.23/main</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://dl-cdn.alpinelinux.org/alpine/v3.23/community</span>
+<span class="w">  </span><span class="nt">packages</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alpine-baselayout-data</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">busybox</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ca-certificates-bundle</span>
+
+<span class="nt">accounts</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">run-as</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nonroot</span>
+<span class="w">  </span><span class="nt">users</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nonroot</span>
+<span class="w">      </span><span class="nt">uid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">      </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">  </span><span class="nt">groups</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nonroot</span>
+<span class="w">      </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">      </span><span class="nt">members</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nonroot</span>
+
+<span class="nt">os-release</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Docker Hardened Images (Alpine)</span>
+<span class="w">  </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alpine</span>
+<span class="w">  </span><span class="nt">version-id</span><span class="p">:</span><span class="w"> </span><span class="s">"3.23"</span>
+<span class="w">  </span><span class="nt">pretty-name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">My Hardened Image</span>
+<span class="w">  </span><span class="nt">home-url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://docker.com/products/hardened-images/</span>
+<span class="w">  </span><span class="nt">bug-report-url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://docker.com/support/</span>
+
+<span class="nt">environment</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">SSL_CERT_FILE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/ssl/certs/ca-certificates.crt</span>
+
+<span class="nt">annotations</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">org.opencontainers.image.description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">A minimal Alpine base image</span>
+
+<span class="nt">cmd</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/bin/sh</span>
+</code></pre></div>
+<p>이 정의의 내용은 다음과 같습니다.</p>
+<ul>
+<li><code>contents.repositories</code>는 Alpine 패키지 미러의 전체 URL을 사용합니다.</li>
+<li><code>contents.packages</code>는 정확한 Alpine 패키지 이름을 나열합니다.</li>
+<li><code>accounts</code> 블록은 <code>nonroot</code> 사용자(UID 65532)를 만들고 컨테이너의 기본 사용자로 설정합니다.</li>
+<li><code>os-release</code> 블록은 <code>/etc/os-release</code>에 나타나는 내용을 정의합니다. 항상 <code>home-url</code>과 함께 <code>bug-report-url</code>을 포함하세요.</li>
+<li><code>annotations</code> 블록은 레지스트리와 Docker Scout 보고서에 표시되는 OCI 메타데이터를 추가합니다.</li>
+</ul>
+<p>이미지를 빌드합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>.<span class="w"> </span>-f<span class="w"> </span>base.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--sbom<span class="o">=</span><span class="nv">generator</span><span class="o">=</span>dhi.io/scout-sbom-indexer:1<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--provenance<span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--tag<span class="w"> </span>my-base:latest<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--load
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>스펙 파일의 <code>tags</code> 필드는 이미지 메타데이터(이미지 매니페스트에 포함되는 변형 및 버전 레이블)를 정의합니다. CLI의 <code>--tag</code> 플래그는 이미지를 푸시하거나 불러올 때 사용하는 OCI 이미지 참조를 설정합니다. 둘은 용도가 서로 다릅니다. 스펙 파일의 태그는 <em>이미지가 무엇인지</em>를 설명하고, CLI 태그는 <em>이미지가 저장되는 위치</em>를 결정합니다.</p>
+</div>
+<h2 id="use-a-debian-base-with-third-party-repositories">서드파티 저장소와 함께 Debian 기반 사용하기<a class="anchor" href="#use-a-debian-base-with-third-party-repositories" aria-label="이 절의 링크">#</a></h2>
+<p>Debian 패키지나 서드파티 APT 저장소가 필요한 애플리케이션에는 Debian syntax 지시문을 사용합니다. 다음 예시는 공식 Redis APT 저장소에서 Redis 이미지를 빌드합니다.</p>
+<p><code>redis.yaml</code>이라는 파일을 만듭니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="c1"># syntax=dhi.io/build:2-debian13</span>
+
+<span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Redis 8.0.x</span>
+<span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-registry/my-redis</span>
+<span class="nt">variant</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">runtime</span>
+<span class="nt">tags</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"8.0"</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"8.0.5"</span>
+<span class="nt">platforms</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">linux/amd64</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">linux/arm64</span>
+
+<span class="nt">contents</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">repositories</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">deb [signed-by=/usr/share/keyrings/redis-archive-keyring.gpg] https://packages.redis.io/deb trixie main</span>
+<span class="w">  </span><span class="nt">keyring</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://packages.redis.io/gpg</span>
+<span class="w">  </span><span class="nt">packages</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'!libelogind0'</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'!mawk'</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'!original-awk'</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">base-files</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">libpcre2-8-0</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">libssl3t64</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">libstdc++6</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">libsystemd0</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis=6:8.0.5-1rl1~trixie1</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis-server=6:8.0.5-1rl1~trixie1</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis-tools=6:8.0.5-1rl1~trixie1</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tini</span>
+<span class="w">  </span><span class="nt">mappings</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">redis</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pkg:deb/redis/redis@6:8.0.5-1rl1~trixie1?os_name=debian&amp;os_version=13</span>
+<span class="w">    </span><span class="nt">redis-server</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pkg:deb/redis/redis-server@6:8.0.5-1rl1~trixie1?os_name=debian&amp;os_version=13</span>
+<span class="w">    </span><span class="nt">redis-tools</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pkg:deb/redis/redis-tools@6:8.0.5-1rl1~trixie1?os_name=debian&amp;os_version=13</span>
+
+<span class="nt">accounts</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">run-as</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nonroot</span>
+<span class="w">  </span><span class="nt">users</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nonroot</span>
+<span class="w">      </span><span class="nt">uid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">      </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">  </span><span class="nt">groups</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nonroot</span>
+<span class="w">      </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">      </span><span class="nt">members</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nonroot</span>
+
+<span class="nt">os-release</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Docker Hardened Images (Debian)</span>
+<span class="w">  </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">debian</span>
+<span class="w">  </span><span class="nt">version-id</span><span class="p">:</span><span class="w"> </span><span class="s">"13"</span>
+<span class="w">  </span><span class="nt">version-codename</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">trixie</span>
+<span class="w">  </span><span class="nt">pretty-name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Docker Hardened Images/Debian GNU/Linux 13 (trixie)</span>
+<span class="w">  </span><span class="nt">home-url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://docker.com/products/hardened-images/</span>
+<span class="w">  </span><span class="nt">bug-report-url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://docker.com/support/</span>
+
+<span class="nt">work-dir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/data</span>
+
+<span class="nt">environment</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">REDIS_VERSION</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8.0.5</span>
+
+<span class="nt">annotations</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">org.opencontainers.image.description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">A minimal Redis image</span>
+<span class="w">  </span><span class="nt">org.opencontainers.image.licenses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AGPL-3.0-only</span>
+
+<span class="nt">entrypoint</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/usr/bin/tini</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--</span>
+
+<span class="nt">cmd</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis-server</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/redis/redis.conf</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--include</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/redis/conf.d/*.conf</span>
+</code></pre></div>
+<p>이 예시에서는 여러 패턴을 소개합니다.</p>
+<ul>
+<li><strong>서드파티 저장소</strong>: <code>repositories</code> 필드는 APT 소스에 Debian의 <code>deb [signed-by=...] URL suite component</code> 형식을 사용합니다.</li>
+<li><strong>키링</strong>: <code>keyring</code> 필드는 서드파티 저장소의 패키지를 검증하는 데 사용하는 GPG 키를 다운로드합니다.</li>
+<li><strong>패키지 제외</strong>: 패키지 이름 앞에 <code>!</code>를 붙이면 명시적으로 제외됩니다. 이렇게 하면 원하지 않는 의존성이 설치되는 것을 막을 수 있습니다. 여기서는 <code>!libelogind0</code>, <code>!mawk</code>, <code>!original-awk</code>가 제외됩니다.</li>
+<li><strong>Debian 버전 고정</strong>: 정확한 패키지 버전을 고정하려면 전체 에포크 형식인 <code>redis-server=6:8.0.5-1rl1~trixie1</code>을 사용합니다.</li>
+<li><strong>SBOM 매핑</strong>: <code>mappings</code> 필드는 Docker Scout가 SBOM에서 소프트웨어를 정확하게 식별할 수 있도록 패키지 URL(purl) 메타데이터를 제공합니다.</li>
+<li><strong>init 프로세스</strong>: <code>entrypoint</code>는 시그널 전달과 좀비 프로세스 회수를 처리하는 경량 init 프로세스(PID 1)로 <code>tini</code>를 사용합니다.</li>
+<li><strong>구성 포함</strong>: <code>cmd</code>는 <code>paths</code> 섹션에서 만든 구성 파일을 시작할 때 불러오도록 <code>--include /etc/redis/conf.d/*.conf</code>를 사용합니다.</li>
+</ul>
+<h2 id="create-paths">경로 만들기<a class="anchor" href="#create-paths" aria-label="이 절의 링크">#</a></h2>
+<p><code>paths</code> 필드를 사용하면 이미지 안에 디렉터리, 인라인 내용이 있는 파일, 심볼릭 링크를 만들 수 있습니다. 다음 예시는 동작에 필요한 경로를 추가하여 Redis 정의를 확장합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">paths</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">directory</span>
+<span class="w">    </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/var/lib/redis</span>
+<span class="w">    </span><span class="nt">uid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">    </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="s">"0755"</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">directory</span>
+<span class="w">    </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/var/log/redis</span>
+<span class="w">    </span><span class="nt">uid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">    </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="s">"0755"</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">directory</span>
+<span class="w">    </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/run/redis/</span>
+<span class="w">    </span><span class="nt">uid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">    </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="s">"0755"</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">directory</span>
+<span class="w">    </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/data</span>
+<span class="w">    </span><span class="nt">uid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">    </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="s">"0755"</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">file</span>
+<span class="w">    </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/redis/conf.d/docker.conf</span>
+<span class="w">    </span><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">      </span><span class="no">daemonize no</span>
+<span class="w">      </span><span class="no">bind 0.0.0.0 -::1</span>
+<span class="w">      </span><span class="no">logfile ""</span>
+<span class="w">    </span><span class="nt">uid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">    </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="s">"0555"</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">symlink</span>
+<span class="w">    </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/usr/bin/redis-sentinel</span>
+<span class="w">    </span><span class="nt">uid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">    </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">    </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/usr/bin/redis-check-rdb</span>
+</code></pre></div>
+<p>세 가지 경로 유형을 사용할 수 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>유형</th>
+<th>필수 필드</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>directory</code></td>
+<td><code>path</code>, <code>uid</code>, <code>gid</code>, <code>mode</code></td>
+<td>빈 디렉터리를 만듭니다.</td>
+</tr>
+<tr>
+<td><code>file</code></td>
+<td><code>path</code>, <code>content</code>, <code>uid</code>, <code>gid</code>, <code>mode</code></td>
+<td>인라인 내용이 있는 파일을 만듭니다.</td>
+</tr>
+<tr>
+<td><code>symlink</code></td>
+<td><code>path</code>, <code>source</code>, <code>uid</code>, <code>gid</code></td>
+<td>심볼릭 링크를 만듭니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>mode</code> 필드는 8진수 권한 비트를 문자열로 표현합니다. 예를 들어 <code>"0755"</code>는 소유자의 읽기-쓰기-실행 권한을, <code>"0555"</code>는 모든 사용자의 읽기-실행 권한을 나타냅니다. <code>file</code> 유형은 YAML 여러 줄 문자열을 사용한 인라인 <code>content</code>를 지원합니다.</p>
+<h2 id="add-build-stages">빌드 스테이지 추가하기<a class="anchor" href="#add-build-stages" aria-label="이 절의 링크">#</a></h2>
+<p>파일 구성, 심볼릭 링크 생성, 권한 조정처럼 빌드 중에 셸 명령을 실행해야 하는 이미지에는 <code>contents.builds</code> 필드를 사용합니다. 각 빌드 스테이지에는 자체 패키지, 이름이 지정된 단계로 이루어진 파이프라인, 출력 매핑이 있습니다.</p>
+<p>다음 예시는 빌드 중에 Nginx가 비특권 포트에서 실행되고 서버 토큰을 비활성화하도록 구성합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="c1"># syntax=dhi.io/build:2-alpine3.23</span>
+
+<span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Nginx mainline</span>
+<span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-registry/my-nginx</span>
+<span class="nt">variant</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">runtime</span>
+<span class="nt">tags</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"1.29"</span>
+<span class="nt">platforms</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">linux/amd64</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">linux/arm64</span>
+
+<span class="nt">contents</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">repositories</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://dl-cdn.alpinelinux.org/alpine/v3.23/main</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://dl-cdn.alpinelinux.org/alpine/v3.23/community</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://nginx.org/packages/mainline/alpine/v3.23/main</span>
+<span class="w">  </span><span class="nt">keyring</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://nginx.org/keys/nginx_signing.rsa.pub</span>
+<span class="w">  </span><span class="nt">packages</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alpine-baselayout-data</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">busybox</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">musl-utils</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx=1.29.5-r1</span>
+<span class="w">  </span><span class="nt">builds</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx</span>
+<span class="w">      </span><span class="nt">contents</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">repositories</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://dl-cdn.alpinelinux.org/alpine/v3.23/main</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://dl-cdn.alpinelinux.org/alpine/v3.23/community</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://nginx.org/packages/mainline/alpine/v3.23/main</span>
+<span class="w">        </span><span class="nt">keyring</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://nginx.org/keys/nginx_signing.rsa.pub</span>
+<span class="w">        </span><span class="nt">packages</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alpine-baselayout-data</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bash</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">musl-utils</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx=1.29.5-r1</span>
+<span class="w">      </span><span class="nt">pipeline</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">install</span>
+<span class="w">          </span><span class="nt">runs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">            </span><span class="no">set -eux -o pipefail</span>
+
+<span class="w">            </span><span class="no">ln -sf /dev/stdout /var/log/nginx/access.log</span>
+<span class="w">            </span><span class="no">ln -sf /dev/stderr /var/log/nginx/error.log</span>
+
+<span class="w">            </span><span class="no">sed -i "s,listen       80;,listen       8080;," /etc/nginx/conf.d/default.conf</span>
+<span class="w">            </span><span class="no">sed -i "/user  nginx;/d" /etc/nginx/nginx.conf</span>
+<span class="w">            </span><span class="no">sed -i "s,pid        /run/nginx.pid;,pid        /var/run/nginx.pid;," /etc/nginx/nginx.conf</span>
+<span class="w">            </span><span class="no">sed -i '/^http {$/a\    server_tokens off;' /etc/nginx/nginx.conf</span>
+
+<span class="w">            </span><span class="no">chown -R 65532:65532 /var/cache/nginx</span>
+<span class="w">            </span><span class="no">chmod -R g+w /var/cache/nginx</span>
+<span class="w">            </span><span class="no">chown -R 65532:65532 /etc/nginx</span>
+<span class="w">            </span><span class="no">chmod -R g+w /etc/nginx</span>
+<span class="w">            </span><span class="no">chown -R 65532:65532 /run</span>
+<span class="w">            </span><span class="no">chown -R 65532:65532 /run/lock</span>
+<span class="w">            </span><span class="no">chown -R 65532:65532 /var/run</span>
+<span class="w">            </span><span class="no">chown -R 65532:65532 /var/log/nginx</span>
+<span class="w">      </span><span class="nt">outputs</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/</span>
+<span class="w">          </span><span class="nt">target</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/</span>
+<span class="w">          </span><span class="nt">uid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">          </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">          </span><span class="nt">diff</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+
+<span class="nt">accounts</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">run-as</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx</span>
+<span class="w">  </span><span class="nt">users</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx</span>
+<span class="w">      </span><span class="nt">uid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">      </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">  </span><span class="nt">groups</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx</span>
+<span class="w">      </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">      </span><span class="nt">members</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">www-data</span>
+<span class="w">      </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">82</span>
+
+<span class="nt">os-release</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Docker Hardened Images (Alpine)</span>
+<span class="w">  </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alpine</span>
+<span class="w">  </span><span class="nt">version-id</span><span class="p">:</span><span class="w"> </span><span class="s">"3.23"</span>
+<span class="w">  </span><span class="nt">pretty-name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Docker Hardened Images/Alpine Linux v3.23</span>
+<span class="w">  </span><span class="nt">home-url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://docker.com/products/hardened-images/</span>
+<span class="w">  </span><span class="nt">bug-report-url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://docker.com/support/</span>
+
+<span class="nt">environment</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">NGINX_VERSION</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.29.5-r1</span>
+
+<span class="nt">annotations</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">org.opencontainers.image.description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">A minimal Nginx image</span>
+<span class="w">  </span><span class="nt">org.opencontainers.image.licenses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">BSD-2-Clause</span>
+
+<span class="nt">entrypoint</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx</span>
+
+<span class="nt">cmd</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-g</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">daemon off;</span>
+
+<span class="nt">ports</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8080/tcp</span>
+</code></pre></div>
+<p>이 정의의 주요 패턴은 다음과 같습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>요소</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contents</code></td>
+<td>각 빌드 스테이지에는 자체 <code>contents</code> 섹션이 있습니다. <code>bash</code>처럼 빌드 중에만 필요한 패키지를 포함하세요.</td>
+</tr>
+<tr>
+<td><code>pipeline</code></td>
+<td>셸 명령을 실행하는 이름이 지정된 단계를 포함합니다. 스크립트는 항상 <code>set -eux -o pipefail</code>로 시작하세요.</td>
+</tr>
+<tr>
+<td><code>outputs</code></td>
+<td>빌드 스테이지의 결과를 최종 이미지로 복사합니다. <code>diff: true</code>를 설정하면 변경된 파일만 복사하여 이미지를 최소한으로 유지합니다.</td>
+</tr>
+<tr>
+<td><code>accounts</code></td>
+<td>Nginx는 <code>nonroot</code> 대신 전용 <code>nginx</code> 사용자(UID 65532)를 사용합니다. 웹 서버 호환성을 위해 <code>www-data</code> 그룹(GID 82)도 만듭니다.</td>
+</tr>
+<tr>
+<td><code>musl-utils</code></td>
+<td>Alpine 기반 Nginx 이미지의 주 패키지와 빌드 패키지 모두에 필요합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="use-oci-artifacts-as-package-sources">OCI 아티팩트를 패키지 소스로 사용하기<a class="anchor" href="#use-oci-artifacts-as-package-sources" aria-label="이 절의 링크">#</a></h2>
+<p>Alpine이나 Debian 저장소에서 패키지를 설치하는 대신, DHI 패키지 아티팩트에서 미리 빌드된 바이너리를 풀할 수 있습니다. 카탈로그는 Python과 Node.js 같은 이미지를 이 방식으로 빌드합니다. 런타임을 별도로 컴파일하여 OCI 아티팩트로 게시한 다음, 이미지 정의에서 다이제스트로 참조합니다.</p>
+<p><code>contents</code> 아래에 <code>artifacts</code> 필드를 추가합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">contents</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">repositories</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://dl-cdn.alpinelinux.org/alpine/v3.23/main</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://dl-cdn.alpinelinux.org/alpine/v3.23/community</span>
+<span class="w">  </span><span class="nt">packages</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alpine-baselayout-data</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bzip2</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ca-certificates-bundle</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">expat</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gdbm</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">libffi</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mpdecimal</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">musl</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ncurses</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">openssl</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">readline</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sqlite-libs</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tzdata</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">zlib</span>
+<span class="w">  </span><span class="nt">artifacts</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dhi.io/pkg-python:3.13.12-alpine3.23@sha256:052b3b915055006a27c42470eed5c65d7ee92d2c3de47ecaedcc6bbd36077b95</span>
+<span class="w">      </span><span class="nt">includes</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">opt/**</span>
+<span class="w">      </span><span class="nt">uid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">      </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+</code></pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>다이제스트로 고정한 전체 OCI 참조. 재현성을 위해 항상 <code>@sha256:</code>을 사용하세요.</td>
+</tr>
+<tr>
+<td><code>includes</code></td>
+<td>아티팩트에서 추출할 파일의 glob 패턴. 경로는 파일 시스템 루트를 기준으로 해석됩니다. <code>opt/**</code>는 <code>/opt</code> 경로 아래의 모든 것을 포함합니다.</td>
+</tr>
+<tr>
+<td><code>excludes</code></td>
+<td>건너뛸 파일의 glob 패턴. 헤더, 문서, 사용하지 않는 바이너리를 제거할 때 유용합니다.</td>
+</tr>
+<tr>
+<td><code>uid</code>, <code>gid</code></td>
+<td>추출된 파일의 소유권.</td>
+</tr>
+</tbody>
+</table></div>
+<p>사용 가능한 DHI 패키지는 카탈로그 저장소의 <a href="https://github.com/docker-hardened-images/catalog/tree/main/package"><code>package/</code></a> 디렉터리에 있습니다.</p>
+<h2 id="create-a-dev-variant">dev 변형 만들기<a class="anchor" href="#create-a-dev-variant" aria-label="이 절의 링크">#</a></h2>
+<p>이미지의 dev 변형은 셸, 패키지 관리자, 개발 도구를 추가합니다. 이는 디버깅할 때와 멀티 스테이지 워크플로에서 빌드 스테이지로 사용할 때 유용합니다.</p>
+<p>dev 변형을 만들려면 <code>variant</code> 필드를 변경하고 root 접근을 활성화합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="c1"># syntax=dhi.io/build:2-alpine3.23</span>
+
+<span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Alpine 3.23 Base (dev)</span>
+<span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-registry/my-base</span>
+<span class="nt">variant</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dev</span>
+<span class="nt">tags</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"1.0-dev"</span>
+<span class="nt">platforms</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">linux/amd64</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">linux/arm64</span>
+
+<span class="nt">contents</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">repositories</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://dl-cdn.alpinelinux.org/alpine/v3.23/main</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://dl-cdn.alpinelinux.org/alpine/v3.23/community</span>
+<span class="w">  </span><span class="nt">packages</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alpine-baselayout-data</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apk-tools</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">busybox</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ca-certificates-bundle</span>
+
+<span class="nt">accounts</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">root</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">run-as</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">root</span>
+<span class="w">  </span><span class="nt">users</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nonroot</span>
+<span class="w">      </span><span class="nt">uid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">      </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">  </span><span class="nt">groups</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nonroot</span>
+<span class="w">      </span><span class="nt">gid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">65532</span>
+<span class="w">      </span><span class="nt">members</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nonroot</span>
+
+<span class="nt">os-release</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Docker Hardened Images (Alpine)</span>
+<span class="w">  </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alpine</span>
+<span class="w">  </span><span class="nt">version-id</span><span class="p">:</span><span class="w"> </span><span class="s">"3.23"</span>
+<span class="w">  </span><span class="nt">pretty-name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Docker Hardened Images/Alpine Linux v3.23</span>
+<span class="w">  </span><span class="nt">home-url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://docker.com/products/hardened-images/</span>
+<span class="w">  </span><span class="nt">bug-report-url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://docker.com/support/</span>
+
+<span class="nt">environment</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">SSL_CERT_FILE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/ssl/certs/ca-certificates.crt</span>
+
+<span class="nt">annotations</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">org.opencontainers.image.description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">A minimal Alpine base image</span>
+
+<span class="nt">cmd</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/bin/sh</span>
+</code></pre></div>
+<p>runtime 변형과의 주요 차이점은 다음과 같습니다.</p>
+<ul>
+<li><code>variant: runtime</code> 대신 <code>variant: dev</code>를 사용합니다.</li>
+<li><code>accounts.root: true</code>는 root 계정을 활성화합니다.</li>
+<li><code>run-as: root</code>는 root를 기본 사용자로 설정합니다.</li>
+<li>패키지에 <code>apk-tools</code>를 추가하여 이미지에 패키지 관리자를 제공합니다.</li>
+<li>애플리케이션이 런타임에 비특권 사용자로 전환할 수 있도록 <code>nonroot</code> 사용자는 여전히 정의되어 있습니다.</li>
+</ul>
+<p>Debian 기반 dev 변형에는 <code>apk-tools</code> 대신 <code>apt</code>를 추가하고 <code>DEBIAN_FRONTEND: noninteractive</code> 환경 변수를 포함하세요.</p>
+<h2 id="create-a-compatibility-variant">호환성 변형 만들기<a class="anchor" href="#create-a-compatibility-variant" aria-label="이 절의 링크">#</a></h2>
+<p>호환성 변형은 표준 Linux 사용자 영역을 기대하는 스크립트와 자동화 도구에서 사용할 수 있도록 일반적인 셸 유틸리티를 포함합니다. 호환성 이미지는 <code>flavor</code> 필드를 사용합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">variant</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">runtime</span>
+<span class="nt">flavor</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">compat</span>
+</code></pre></div>
+<p>호환성 변형은 애플리케이션 패키지와 함께 <code>bash</code>, <code>coreutils</code>, <code>findutils</code>, <code>grep</code>, <code>hostname</code>, <code>openssl</code>, <code>procps</code>, <code>sed</code> 같은 패키지를 추가합니다. 호환성-dev 변형은 호환성 패키지와 dev 도구를 모두 결합합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">variant</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dev</span>
+<span class="nt">flavor</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">compat</span>
+</code></pre></div>
+<p>호환성 패턴의 전체 예시는 카탈로그의 Redis 호환성 이미지를 참고하세요.</p>
+<h2 id="set-ports-and-volumes">포트와 볼륨 설정하기<a class="anchor" href="#set-ports-and-volumes" aria-label="이 절의 링크">#</a></h2>
+<p><code>ports</code> 필드를 사용하여 컨테이너가 노출하는 포트를 선언합니다. 컨테이너를 루트가 아닌 사용자로 실행할 때는 항상 비특권 포트(1024보다 큰 포트)를 사용하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">ports</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8080/tcp</span>
+</code></pre></div>
+<p><code>volumes</code> 필드를 사용하여 볼륨 마운트 지점을 선언합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/data</span>
+</code></pre></div>
+<h2 id="set-annotations">어노테이션 설정하기<a class="anchor" href="#set-annotations" aria-label="이 절의 링크">#</a></h2>
+<p>OCI 어노테이션은 기계가 읽을 수 있는 메타데이터를 이미지에 추가합니다. <code>annotations</code> 필드를 사용합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">org.opencontainers.image.description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">A minimal hardened application image</span>
+<span class="w">  </span><span class="nt">org.opencontainers.image.licenses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Apache-2.0</span>
+</code></pre></div>
+<p>이러한 어노테이션은 Docker Scout 보고서와 컨테이너 레지스트리 인터페이스에 나타납니다.</p>
+<h2 id="build-and-verify">빌드 및 확인하기<a class="anchor" href="#build-and-verify" aria-label="이 절의 링크">#</a></h2>
+<h3 id="build-the-image">이미지 빌드하기<a class="anchor" href="#build-the-image" aria-label="이 절의 링크">#</a></h3>
+<p>로컬 테스트용으로 단일 플랫폼 이미지를 빌드합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>.<span class="w"> </span>-f<span class="w"> </span>my-image.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--sbom<span class="o">=</span><span class="nv">generator</span><span class="o">=</span>dhi.io/scout-sbom-indexer:1<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--provenance<span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--tag<span class="w"> </span>my-image:latest<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--load
+</code></pre></div>
+<h3 id="inspect-the-sbom">SBOM 살펴보기<a class="anchor" href="#inspect-the-sbom" aria-label="이 절의 링크">#</a></h3>
+<p>생성된 소프트웨어 자재 명세서를 봅니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>scout<span class="w"> </span>sbom<span class="w"> </span>my-image:latest
+</code></pre></div>
+<h3 id="scan-for-vulnerabilities">취약점 스캔하기<a class="anchor" href="#scan-for-vulnerabilities" aria-label="이 절의 링크">#</a></h3>
+<p>알려진 CVE 데이터베이스와 대조하여 이미지를 검사합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>scout<span class="w"> </span>cves<span class="w"> </span>my-image:latest
+</code></pre></div>
+<h3 id="compare-with-a-non-hardened-image">강화되지 않은 이미지와 비교하기<a class="anchor" href="#compare-with-a-non-hardened-image" aria-label="이 절의 링크">#</a></h3>
+<p>동등한 강화되지 않은 이미지와 비교하여 보안 개선 정도를 측정합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>scout<span class="w"> </span>compare<span class="w"> </span>my-image:latest<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--to<span class="w"> </span>&lt;non-hardened-equivalent&gt;:&lt;tag&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--platform<span class="w"> </span>linux/amd64
+</code></pre></div>
+<p><code>&lt;non-hardened-equivalent&gt;</code>를 비교하려는 Docker Official Image나 커뮤니티 이미지로 바꾸세요.</p>
+<h3 id="inspect-with-docker-debug">Docker Debug로 살펴보기<a class="anchor" href="#inspect-with-docker-debug" aria-label="이 절의 링크">#</a></h3>
+<p>os-release와 진입점 구성을 확인합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>debug<span class="w"> </span>my-image:latest
+</code></pre></div>
+<p>출력에는 <code>os-release</code> 구성에서 감지된 배포판 이름이 표시되고 진입점 린트 검사가 실행됩니다.</p>
+<h2 id="push-to-a-registry">레지스트리에 푸시하기<a class="anchor" href="#push-to-a-registry" aria-label="이 절의 링크">#</a></h2>
+<p>이미지에 태그를 지정하고 컨테이너 레지스트리에 푸시합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>tag<span class="w"> </span>my-image:latest<span class="w"> </span>&lt;your-namespace&gt;/my-image:latest
+</code></pre></div>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>push<span class="w"> </span>&lt;your-namespace&gt;/my-image:latest
+</code></pre></div>
+<p><code>&lt;your-namespace&gt;</code>를 Docker Hub 사용자 이름이나 조직 네임스페이스로 바꾸세요.</p>
+<h2 id="contribute-to-the-catalog">카탈로그에 기여하기<a class="anchor" href="#contribute-to-the-catalog" aria-label="이 절의 링크">#</a></h2>
+<p>Docker Hardened Images는 오픈 소스 프로젝트입니다. <a href="https://github.com/docker-hardened-images/catalog">카탈로그 저장소</a>에 풀 리퀘스트를 제출하여 새 이미지 정의를 기여하거나 기존 정의를 개선할 수 있습니다.</p>
+<p>새 이미지를 기여하려면 다음과 같이 합니다.</p>
+<ol>
+<li>카탈로그 저장소를 포크합니다.</li>
+<li>명명 규칙 <code>image/&lt;image-name&gt;/&lt;distribution&gt;/</code>에 따라 <code>image/</code> 아래에 디렉터리를 만듭니다.</li>
+<li>YAML 정의 파일을 추가합니다(변형마다 하나씩).</li>
+<li>표시 이름, 설명, 범주가 담긴 <code>info.yaml</code>을 추가합니다.</li>
+<li>이미지를 설명하는 <code>overview.md</code>를 추가합니다.</li>
+<li>이미지 아이콘용 <code>logo.svg</code>를 추가합니다.</li>
+<li>사용 문서가 담긴 <code>guides.md</code>를 추가합니다.</li>
+<li><code>main</code> 브랜치에 대해 풀 리퀘스트를 엽니다.</li>
+</ol>
+<p>자세한 내용은 카탈로그 저장소의 <a href="https://github.com/docker-hardened-images/catalog/blob/main/CONTRIBUTING.md">기여 가이드</a>를 읽어 보세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.docker.com/dhi/how-to/build/" rel="noopener">https://docs.docker.com/dhi/how-to/build/</a><br>라이선스: Apache-2.0 (<a href="../../../docker/LICENSE.txt">전문</a>, <a href="../../../docker/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#how-dhi-builds-differ-from-dockerfiles">DHI 빌드와 Dockerfile의 차이점</a><a class="h2" href="#explore-the-catalog-for-reference">카탈로그를 참고 자료로 살펴보기</a><a class="h2" href="#try-it-build-a-catalog-image">직접 해 보기: 카탈로그 이미지 빌드하기</a><a class="h2" href="#yaml-schema-reference">YAML 스키마 레퍼런스</a><a class="h3" href="#required-fields">필수 필드</a><a class="h3" href="#image-metadata">이미지 메타데이터</a><a class="h3" href="#container-configuration">컨테이너 구성</a><a class="h3" href="#advanced-fields">고급 필드</a><a class="h2" href="#create-a-minimal-image">최소 이미지 만들기</a><a class="h2" href="#use-a-debian-base-with-third-party-repositories">서드파티 저장소와 함께 Debian 기반 사용하기</a><a class="h2" href="#create-paths">경로 만들기</a><a class="h2" href="#add-build-stages">빌드 스테이지 추가하기</a><a class="h2" href="#use-oci-artifacts-as-package-sources">OCI 아티팩트를 패키지 소스로 사용하기</a><a class="h2" href="#create-a-dev-variant">dev 변형 만들기</a><a class="h2" href="#create-a-compatibility-variant">호환성 변형 만들기</a><a class="h2" href="#set-ports-and-volumes">포트와 볼륨 설정하기</a><a class="h2" href="#set-annotations">어노테이션 설정하기</a><a class="h2" href="#build-and-verify">빌드 및 확인하기</a><a class="h3" href="#build-the-image">이미지 빌드하기</a><a class="h3" href="#inspect-the-sbom">SBOM 살펴보기</a><a class="h3" href="#scan-for-vulnerabilities">취약점 스캔하기</a><a class="h3" href="#compare-with-a-non-hardened-image">강화되지 않은 이미지와 비교하기</a><a class="h3" href="#inspect-with-docker-debug">Docker Debug로 살펴보기</a><a class="h2" href="#push-to-a-registry">레지스트리에 푸시하기</a><a class="h2" href="#contribute-to-the-catalog">카탈로그에 기여하기</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

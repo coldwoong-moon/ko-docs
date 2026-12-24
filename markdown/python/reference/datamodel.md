@@ -348,7 +348,7 @@ CPython의 현재 구현은 사용자 정의 함수에서만 함수 어트리뷰
 
   버전 3.4에서 변경: 이 어트리뷰트는 이제 [`types.ModuleType`](../library/types.md#types.ModuleType "types.ModuleType") 생성자를 사용해서 동적으로 만들어진 모듈에서 기본값이 `None`입니다. 이전에는 이 어트리뷰트가 선택적이었습니다.
 
-  Deprecated since version 3.12, will be removed in version 3.16: 모듈에서 `__spec__.loader`는 설정하지 않으면서 `__loader__`를 설정하는 것은 폐지되었습니다. 파이썬 3.16부터 `__loader__`는 더는 임포트 시스템이나 표준 라이브러리에 의해 설정되거나 고려되지 않을 것입니다.
+  버전 3.12부터 폐지됨, 버전 3.16에서 제거 예정: 모듈에서 `__spec__.loader`는 설정하지 않으면서 `__loader__`를 설정하는 것은 폐지되었습니다. 파이썬 3.16부터 `__loader__`는 더는 임포트 시스템이나 표준 라이브러리에 의해 설정되거나 고려되지 않을 것입니다.
 
 **module.__path__**
   패키지의 서브 모듈을 찾을 위치를 열거하는 (비어 있을 수도 있는) 문자열 [시퀀스](../glossary.md#term-sequence). 패키지가 아닌 모듈은 `__path__` 어트리뷰트를 가져서는 안 됩니다. 더 자세한 내용은 [모듈의 __path__ 어트리뷰트](import.md#package-path-rules)를 참조하세요.

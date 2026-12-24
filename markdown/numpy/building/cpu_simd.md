@@ -18,4 +18,4 @@ SIMD 최적화가 전혀 없는 더 낮은 기준선을 사용하려면 다음�
 $ python -m pip install . -Csetup-args=-Dcpu-baseline="none"
 ```
 
-더 많은 사용 시나리오와 NumPy의 SIMD 지원에 대한 더 자세한 정보는 [CPU Build Options](https://numpy.org/doc/2.5/reference/simd/build-options.html#cpu-build-options "(numpyref에서)")를 참고하세요.
+더 많은 사용 시나리오와 NumPy의 SIMD 지원에 대한 더 자세한 정보는 [CPU 빌드 옵션](../reference/simd/build-options.md#cpu-build-options)를 참고하세요.

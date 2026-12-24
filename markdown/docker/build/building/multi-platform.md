@@ -22,7 +22,7 @@ Docker는 애플리케이션과 그 의존성을 컨테이너로 패키징해 "�
 
 ## 사전 요구 사항
 
-다중 플랫폼 이미지에는 매니페스트 목록을 지원하는 이미지 저장소가 필요합니다. Docker Desktop과 Docker Engine 29.0 이상은 다중 플랫폼 이미지를 기본으로 지원하는 [containerd 이미지 저장소](https://docs.docker.com/desktop/features/containerd/)를 기본으로 사용합니다. 이 버전 가운데 하나를 사용한다면 추가 설정이 필요 없습니다.
+다중 플랫폼 이미지에는 매니페스트 목록을 지원하는 이미지 저장소가 필요합니다. Docker Desktop과 Docker Engine 29.0 이상은 다중 플랫폼 이미지를 기본으로 지원하는 [containerd 이미지 저장소](../../desktop/features/containerd.md)를 기본으로 사용합니다. 이 버전 가운데 하나를 사용한다면 추가 설정이 필요 없습니다.
 
 이전 버전의 Docker Engine을 사용하거나, 아직 클래식 스토리지 드라이버를 사용하는 이전 버전에서 업그레이드했다면 두 가지 방법이 있습니다.
 
@@ -121,7 +121,7 @@ $ docker build \
   --push .
 ```
 
-자세한 내용은 [Docker Build Cloud](https://docs.docker.com/build-cloud/)를 참고하세요.
+자세한 내용은 [Docker Build Cloud](../../build-cloud/index.md)를 참고하세요.
 
 ### 크로스 컴파일
 
@@ -195,7 +195,7 @@ Docker Build Cloud는 에뮬레이션 없이 네이티브 다중 플랫폼 빌�
 
 전제 조건은 다음과 같습니다.
 
-- [Docker Build Cloud에 가입하고 빌더를 만들었어야 합니다](https://docs.docker.com/build-cloud/setup/).
+- [Docker Build Cloud에 가입하고 빌더를 만들었어야 합니다](../../build-cloud/setup.md).
 
 단계는 다음과 같습니다.
 

@@ -60,7 +60,7 @@ CodeArtifact에 인증하는 데 필요하므로, CodeArtifact가 아닌 다른 
 `keyrings.codeartifact` 플러그인은 [boto3](https://pypi.org/project/boto3/)를 감싸 수명이 짧은 액세스 토큰을
 생성하고, 시스템 keyring에 안전하게 저장하고, 만료되면 갱신합니다.
 
-uv는 [subprocess 모드](https://docs.astral.sh/uv/reference/settings/#keyring-provider)에서만 `keyring` 패키지 사용을 지원합니다.
+uv는 [subprocess 모드](../../reference/settings.md#keyring-provider)에서만 `keyring` 패키지 사용을 지원합니다.
 `keyring` 실행 파일은 `PATH`에 있어야 합니다. 즉, 전역으로 설치되었거나 활성 환경에 설치되어 있어야 합니다.
 `keyring` CLI는 URL에 사용자 이름을 요구하며, 그 값은 `aws`여야 합니다.
 
@@ -77,7 +77,7 @@ export UV_INDEX_PRIVATE_REGISTRY_USERNAME=aws
 
 !!! note
 
-    [`tool.uv.keyring-provider`](https://docs.astral.sh/uv/reference/settings/#keyring-provider) 설정을 사용하여 `uv.toml`이나
+    [`tool.uv.keyring-provider`](../../reference/settings.md#keyring-provider) 설정을 사용하여 `uv.toml`이나
     `pyproject.toml`에서 keyring을 활성화할 수 있습니다.
 
     마찬가지로 인덱스의 사용자 이름을 인덱스 URL에 직접 추가할 수 있습니다.

@@ -34,7 +34,7 @@ API 레퍼런스
 
 레퍼런스 안내서는 pandas API를 자세히 설명합니다. 메서드가 어떻게 동작하는지, 어떤 매개변수를 사용할 수 있는지 설명합니다. 핵심 개념을 이해하고 있다고 가정합니다.
 
-[레퍼런스 안내서로 이동](https://pandas.pydata.org/docs/reference/index.html#api "(pandasref에서)")
+[레퍼런스 안내서로 이동](reference/index.md#api)
 
 ![](../../pandas/_images/index_contribute.svg)
 
@@ -42,4 +42,4 @@ API 레퍼런스
 
 문서에서 오타를 발견하셨나요? 기존 기능을 개선하고 싶으신가요? 기여 지침이 pandas를 개선하는 과정을 안내해 줄 것입니다.
 
-[개발자 안내서로 이동](../python/library/development.md#development "(in Python v3.15)")
+[개발자 안내서로 이동](development/index.md#development)

@@ -319,7 +319,7 @@ PromQL 이항 연산자에 대해 실험적인 `fill()`, `fill_left()`, `fill_ri
 
 `--enable-feature=openmetrics2`
 
-`application/openmetrics-text; version=2.0.0` 또는 `application/openmetrics-text; version=2.0.0-rc` 콘텐츠 타입으로 알려지는 [OpenMetrics 2.0](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/) 텍스트 형식을 노출하는 타깃의 스크레이프를 활성화합니다. 스크레이프 타깃과 OpenMetrics 2.0을 협상하려면 설정의 `scrape_protocols`에 `OpenMetricsText2.0.0`과 `OpenMetricsText2.0.0-rc`를 추가하세요.
+`application/openmetrics-text; version=2.0.0` 또는 `application/openmetrics-text; version=2.0.0-rc` 콘텐츠 타입으로 알려지는 [OpenMetrics 2.0](../specs/om/open_metrics_spec_2_0.md) 텍스트 형식을 노출하는 타깃의 스크레이프를 활성화합니다. 스크레이프 타깃과 OpenMetrics 2.0을 협상하려면 설정의 `scrape_protocols`에 `OpenMetricsText2.0.0`과 `OpenMetricsText2.0.0-rc`를 추가하세요.
 
 OpenMetrics 2.0 지원은 **실험적**입니다. 파서는 아직 안정적이지 않으므로, 현재 Prometheus가 받아들이는 노출이 이후 릴리스에서는 거부될 수 있습니다. 프로덕션에서 현재 동작에 의존하지 마세요.
 

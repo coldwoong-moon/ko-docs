@@ -8,7 +8,7 @@
 
 !!! tip "Tip"
 
-    대규모 저장소나 모노레포, 또는 코드베이스 규모를 더 이상 감당하지 못하는 가상 파일 시스템을 사용하고 있나요? 이제 Compose는 [동기화된 파일 공유](https://docs.docker.com/desktop/features/synchronized-file-sharing/)를 활용해 바인드 마운트에 대한 파일 공유를 자동으로 만듭니다. 유료 구독으로 Docker에 로그인했는지, Docker Desktop의 설정에서 **Access experimental features**와 **Manage Synchronized file shares with Compose**를 모두 활성화했는지 확인하세요.
+    대규모 저장소나 모노레포, 또는 코드베이스 규모를 더 이상 감당하지 못하는 가상 파일 시스템을 사용하고 있나요? 이제 Compose는 [동기화된 파일 공유](../../desktop/features/synchronized-file-sharing.md)를 활용해 바인드 마운트에 대한 파일 공유를 자동으로 만듭니다. 유료 구독으로 Docker에 로그인했는지, Docker Desktop의 설정에서 **Access experimental features**와 **Manage Synchronized file shares with Compose**를 모두 활성화했는지 확인하세요.
 
 ## 예
 

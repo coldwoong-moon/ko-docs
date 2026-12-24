@@ -1,6 +1,5 @@
 <!-- 원문: https://docs.astral.sh/ruff/ | Ruff 0.17.8 | 라이선스: MIT | 번역 상태: 완료 -->
 
-
 # Ruff
 
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
@@ -34,7 +33,7 @@ Rust로 작성된 매우 빠른 Python 린터이자 코드 포매터입니다.
 - 📦 변경되지 않은 파일을 다시 분석하지 않는 내장 캐싱
 - 🔧 자동 오류 수정을 위한 수정 지원(예: 사용되지 않는 임포트를 자동으로 제거)
 - 📏 flake8-bugbear 같은 널리 쓰이는 Flake8 플러그인을 네이티브로 다시 구현한 것을 포함하여
-    [900개가 넘는 내장 규칙](https://docs.astral.sh/ruff/rules/)
+    [900개가 넘는 내장 규칙](rules.md)
 - ⌨️ [VS Code](https://github.com/astral-sh/ruff-vscode) 및 [그 외](editors/setup.md)를 위한 자체 [편집기 통합](editors/index.md)
 - 🌎 [계층적이고 단계적으로 적용되는 구성](configuration.md#config-file-discovery)으로 모노레포에 적합
 
@@ -89,4 +88,3 @@ Ruff는 [uv](https://github.com/astral-sh/uv)와 [ty](https://github.com/astral-
 [Zulip](https://github.com/zulip/zulip)의 수석 개발자인 [**Tim Abbott**](https://github.com/zulip/zulip/pull/23431#issuecomment-1302557034)([여기](https://github.com/astral-sh/ruff/issues/465#issuecomment-1317400028)에도 있음):
 
 > 이건 말도 안 되게 빠릅니다... `ruff`는 놀랍습니다.
-

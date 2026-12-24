@@ -12,11 +12,11 @@
 
 ## 사용법
 
-`local` 드라이버를 기본 로깅 드라이버로 사용하려면 `daemon.json` 파일에서 `log-driver`와 `log-opt` 키를 적절한 값으로 설정합니다. `daemon.json`을 사용해 Docker를 구성하는 방법에 대한 자세한 내용은 [daemon.json](https://docs.docker.com/reference/cli/dockerd/#daemon-configuration-file)을 참고하세요.
+`local` 드라이버를 기본 로깅 드라이버로 사용하려면 `daemon.json` 파일에서 `log-driver`와 `log-opt` 키를 적절한 값으로 설정합니다. `daemon.json`을 사용해 Docker를 구성하는 방법에 대한 자세한 내용은 [daemon.json](../../../reference/cli/dockerd.md#daemon-configuration-file)을 참고하세요.
 
 !!! note "Note"
 
-    Docker Desktop을 사용한다면 Docker Desktop Dashboard에서 데몬 구성을 편집합니다. **Settings**를 열고 **Docker Engine**을 선택합니다. 자세한 내용은 [Docker Engine 설정](https://docs.docker.com/desktop/settings-and-maintenance/settings/#docker-engine)을 참고하세요.
+    Docker Desktop을 사용한다면 Docker Desktop Dashboard에서 데몬 구성을 편집합니다. **Settings**를 열고 **Docker Engine**을 선택합니다. 자세한 내용은 [Docker Engine 설정](../../../desktop/settings-and-maintenance/settings.md#docker-engine)을 참고하세요.
 
 다음 예는 로그 드라이버를 `local`로 설정하고 `max-size` 옵션을 설정합니다.
 

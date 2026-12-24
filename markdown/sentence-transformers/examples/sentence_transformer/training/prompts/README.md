@@ -41,7 +41,7 @@ print(similarity)
 
 ## 프롬프트로 어떻게 학습할까요?
 
-Sentence Transformers v3.3.0 릴리스부터 [`SentenceTransformerTrainingArguments`](https://www.sbert.net/docs/package_reference/sentence_transformer/training_args.html#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments) 클래스의 `prompts` 인수를 사용해 프롬프트로 임베딩 모델을 파인튜닝할 수 있습니다. 이 인수는 네 가지 형식을 받습니다.
+Sentence Transformers v3.3.0 릴리스부터 [`SentenceTransformerTrainingArguments`](../../../../docs/package_reference/sentence_transformer/training_args.md#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments) 클래스의 `prompts` 인수를 사용해 프롬프트로 임베딩 모델을 파인튜닝할 수 있습니다. 이 인수는 네 가지 형식을 받습니다.
 
 1. `str`: 모든 데이터세트의 모든 열에 사용할 단일 프롬프트입니다. 예를 들면 다음과 같습니다.
 
@@ -98,14 +98,14 @@ Sentence Transformers v3.3.0 릴리스부터 [`SentenceTransformerTrainingArgume
     )
     ```
 
-또한 일부 연구 논문([INSTRUCTOR](https://huggingface.co/papers/2212.09741), [NV-Embed](https://huggingface.co/papers/2405.17428))은 평균 풀링 단계에서 프롬프트를 제외하여 프롬프트가 Transformer 블록에서만 사용되게 합니다. Sentence Transformers에서는 [`Pooling`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Pooling) 모듈의 `include_prompt` 인수/어트리뷰트나 [`SentenceTransformer.set_pooling_include_prompt()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.set_pooling_include_prompt) 메서드로 이를 설정할 수 있습니다. 개인적인 경험으로는 풀링에 프롬프트를 포함하는 모델의 성능이 더 좋은 경향이 있습니다.
+또한 일부 연구 논문([INSTRUCTOR](https://huggingface.co/papers/2212.09741), [NV-Embed](https://huggingface.co/papers/2405.17428))은 평균 풀링 단계에서 프롬프트를 제외하여 프롬프트가 Transformer 블록에서만 사용되게 합니다. Sentence Transformers에서는 [`Pooling`](../../../../docs/package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Pooling) 모듈의 `include_prompt` 인수/어트리뷰트나 [`SentenceTransformer.set_pooling_include_prompt()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.set_pooling_include_prompt) 메서드로 이를 설정할 수 있습니다. 개인적인 경험으로는 풀링에 프롬프트를 포함하는 모델의 성능이 더 좋은 경향이 있습니다.
 
 
 ### 학습 스크립트
 
 프롬프트로 실제로 학습하는 방법의 예로 다음 스크립트를 참고하세요.
 
-- [training_nq_prompts.py](https://github.com/huggingface/sentence-transformers/blob/main/examples/sentence_transformer/training/prompts/training_nq_prompts.py): 이 스크립트는 [`CachedMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.CachedMultipleNegativesRankingLoss) 손실을 사용해 [natural-questions](https://huggingface.co/datasets/sentence-transformers/natural-questions) 데이터세트의 쿼리-답변 쌍 10만 개로 [microsoft/mpnet-base](https://huggingface.co/microsoft/mpnet-base)를 파인튜닝합니다. 학습 중에 [`NanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.NanoBEIREvaluator)로 모델을 평가합니다.
+- [training_nq_prompts.py](https://github.com/huggingface/sentence-transformers/blob/main/examples/sentence_transformer/training/prompts/training_nq_prompts.py): 이 스크립트는 [`CachedMultipleNegativesRankingLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.CachedMultipleNegativesRankingLoss) 손실을 사용해 [natural-questions](https://huggingface.co/datasets/sentence-transformers/natural-questions) 데이터세트의 쿼리-답변 쌍 10만 개로 [microsoft/mpnet-base](https://huggingface.co/microsoft/mpnet-base)를 파인튜닝합니다. 학습 중에 [`NanoBEIREvaluator`](../../../../docs/package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.NanoBEIREvaluator)로 모델을 평가합니다.
 
 이 스크립트에는 1) 프롬프트를 사용할지와 2) 풀링에 프롬프트를 포함할지에 영향을 주는 변수가 두 개 있습니다. 여러 설정으로 `microsoft/mpnet-base`와 `google-bert/bert-base-uncased`를 모두 파인튜닝한 결과, 추가 비용 없이 `NDCG@10`이 각각 0.66%와 0.90% 상대적으로 향상되었습니다.
 
@@ -128,7 +128,7 @@ Sentence Transformers v3.3.0 릴리스부터 [`SentenceTransformerTrainingArgume
 
     !!! important
 
-        프롬프트로 학습했다면 프롬프트 이름을 프롬프트 문자열에 매핑한 형태로 프롬프트를 모델 설정에 저장하는 것을 강력히 권장합니다. 저장하기 전에 `prompts` 딕셔너리로 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)를 초기화하거나, 불러온 모델의 `model.prompts`를 저장하기 전에 갱신하거나, 저장된 모델의 [config_sentence_transformers.json](https://huggingface.co/tomaarsen/mpnet-base-nq-prompts/blob/main/config_sentence_transformers.json) 파일을 갱신하면 됩니다.
+        프롬프트로 학습했다면 프롬프트 이름을 프롬프트 문자열에 매핑한 형태로 프롬프트를 모델 설정에 저장하는 것을 강력히 권장합니다. 저장하기 전에 `prompts` 딕셔너리로 [`SentenceTransformer`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)를 초기화하거나, 불러온 모델의 `model.prompts`를 저장하기 전에 갱신하거나, 저장된 모델의 [config_sentence_transformers.json](https://huggingface.co/tomaarsen/mpnet-base-nq-prompts/blob/main/config_sentence_transformers.json) 파일을 갱신하면 됩니다.
 
     모델 설정에 프롬프트를 추가하면, 프롬프트로 학습한 모델의 최종 사용법은 다음과 같습니다.
 
@@ -165,7 +165,7 @@ Sentence Transformers v3.3.0 릴리스부터 [`SentenceTransformerTrainingArgume
 
     !!! important
 
-        프롬프트로 학습했다면 프롬프트 이름을 프롬프트 문자열에 매핑한 형태로 프롬프트를 모델 설정에 저장하는 것을 강력히 권장합니다. 저장하기 전에 `prompts` 딕셔너리로 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)를 초기화하거나, 불러온 모델의 `model.prompts`를 저장하기 전에 갱신하거나, 저장된 모델의 [config_sentence_transformers.json](https://huggingface.co/tomaarsen/mpnet-base-nq-prompts/blob/main/config_sentence_transformers.json) 파일을 갱신하면 됩니다.
+        프롬프트로 학습했다면 프롬프트 이름을 프롬프트 문자열에 매핑한 형태로 프롬프트를 모델 설정에 저장하는 것을 강력히 권장합니다. 저장하기 전에 `prompts` 딕셔너리로 [`SentenceTransformer`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)를 초기화하거나, 불러온 모델의 `model.prompts`를 저장하기 전에 갱신하거나, 저장된 모델의 [config_sentence_transformers.json](https://huggingface.co/tomaarsen/mpnet-base-nq-prompts/blob/main/config_sentence_transformers.json) 파일을 갱신하면 됩니다.
 
     모델 설정에 프롬프트를 추가하면, 프롬프트로 학습한 모델의 최종 사용법은 다음과 같습니다.
 

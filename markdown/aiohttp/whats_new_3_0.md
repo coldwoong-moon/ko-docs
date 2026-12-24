@@ -43,7 +43,7 @@ aiohttp는 더 오래된 Python 버전(3.5와 3.6)을 위한 수정 사항을 �
 
 새 메이저 버전으로의 전환은 이미 사용 중단된 기능을 제거할 좋은 기회입니다.
 
-이 릴리스에서는 많은 것이 제거되었습니다. 자세한 내용은 [Changelog](https://docs.aiohttp.org/en/stable/changes.html#aiohttp-changes)를 참고하세요.
+이 릴리스에서는 많은 것이 제거되었습니다. 자세한 내용은 [변경 이력](changes.md#aiohttp-changes)를 참고하세요.
 
 제거된 것은 모두 이미 사용 중단으로 표시되었거나 매우 저수준의 구현 세부 사항과 관련된 것입니다.
 
@@ -53,4 +53,4 @@ aiohttp는 더 오래된 Python 버전(3.5와 3.6)을 위한 수정 사항을 �
 
 aiohttp 3.0 릴리스를 즐기세요!
 
-전체 변경 로그는 여기에 있습니다: [Changelog](https://docs.aiohttp.org/en/stable/changes.html#aiohttp-changes).
+전체 변경 로그는 여기에 있습니다: [변경 이력](changes.md#aiohttp-changes).

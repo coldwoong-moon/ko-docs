@@ -37,7 +37,7 @@ Docker로 컨테이너(와 애플리케이션)를 실행한다는 것은 Docker 
 
 이런 이유로 REST API 엔드포인트(Docker CLI가 Docker 데몬과 통신하는 데 사용)는 Docker 0.5.2에서 변경되어, 이제 127.0.0.1에 바인딩된 TCP 소켓 대신 Unix 소켓을 사용합니다(TCP 소켓은 VM 외부의 로컬 머신에서 Docker를 직접 실행하는 경우 사이트 간 요청 위조 공격에 취약합니다). 따라서 전통적인 Unix 권한 검사를 사용해 제어 소켓에 대한 접근을 제한할 수 있습니다.
 
-명시적으로 결정한다면 HTTP를 통해 REST API를 노출할 수도 있습니다. 하지만 그렇게 한다면 위에서 언급한 보안상의 영향에 유의하세요. 네트워크의 다른 호스트에서 REST API 엔드포인트에 접근하는 것을 제한하는 방화벽이 있더라도 컨테이너에서는 여전히 엔드포인트에 접근할 수 있으며, 쉽게 권한 상승으로 이어질 수 있다는 점에 유의하세요. 따라서 [HTTPS와 인증서](protect-access.md)로 API 엔드포인트를 보호하는 것은 *필수*입니다. TLS 없이 HTTP로 데몬 API를 노출하는 것은 허용되지 않으며, 그렇게 구성하면 데몬이 시작 초기에 실패합니다. [인증되지 않은 TCP 연결](https://docs.docker.com/engine/deprecated/#unauthenticated-tcp-connections)을 참고하세요. 신뢰할 수 있는 네트워크나 VPN에서만 접근할 수 있게 하는 것도 권장합니다.
+명시적으로 결정한다면 HTTP를 통해 REST API를 노출할 수도 있습니다. 하지만 그렇게 한다면 위에서 언급한 보안상의 영향에 유의하세요. 네트워크의 다른 호스트에서 REST API 엔드포인트에 접근하는 것을 제한하는 방화벽이 있더라도 컨테이너에서는 여전히 엔드포인트에 접근할 수 있으며, 쉽게 권한 상승으로 이어질 수 있다는 점에 유의하세요. 따라서 [HTTPS와 인증서](protect-access.md)로 API 엔드포인트를 보호하는 것은 *필수*입니다. TLS 없이 HTTP로 데몬 API를 노출하는 것은 허용되지 않으며, 그렇게 구성하면 데몬이 시작 초기에 실패합니다. [인증되지 않은 TCP 연결](../deprecated.md#unauthenticated-tcp-connections)을 참고하세요. 신뢰할 수 있는 네트워크나 VPN에서만 접근할 수 있게 하는 것도 권장합니다.
 
 TLS보다 SSH를 선호한다면 대신 `DOCKER_HOST=ssh://USER@HOST`나 `ssh -L /path/to/docker.sock:/var/run/docker.sock`을 사용할 수도 있습니다.
 
@@ -98,7 +98,7 @@ Docker는 현재 권한만 활성화하지만 다른 시스템을 방해하지 �
 
 Docker 1.10부터 docker 데몬이 사용자 네임스페이스를 직접 지원합니다. 이 기능을 사용하면 컨테이너의 루트 사용자를 컨테이너 외부의 uid가 0이 아닌 사용자에 매핑할 수 있어 컨테이너 탈출의 위험을 완화하는 데 도움이 됩니다. 이 기능은 사용할 수 있지만 기본적으로 활성화되어 있지 않습니다.
 
-이 기능에 대한 자세한 내용은 명령줄 레퍼런스의 [데몬 명령](https://docs.docker.com/reference/cli/dockerd/#daemon-user-namespace-options)을 참고하세요. Docker의 사용자 네임스페이스 구현에 대한 추가 정보는 [이 블로그 게시물](https://integratedcode.us/2015/10/13/user-namespaces-have-arrived-in-docker/)에서 확인할 수 있습니다.
+이 기능에 대한 자세한 내용은 명령줄 레퍼런스의 [데몬 명령](../../reference/cli/dockerd.md#daemon-user-namespace-options)을 참고하세요. Docker의 사용자 네임스페이스 구현에 대한 추가 정보는 [이 블로그 게시물](https://integratedcode.us/2015/10/13/user-namespaces-have-arrived-in-docker/)에서 확인할 수 있습니다.
 
 ## 결론
 

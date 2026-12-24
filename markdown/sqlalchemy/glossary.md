@@ -9,11 +9,11 @@
 **1.x-스타일(1.x-style)**
 
 **2.0-스타일(2.0-style)**
-  이 용어는 SQLAlchemy 1.4에서 새로 등장했으며, [SQLAlchemy 2.0 - Major Migration Guide](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel)에서 설명하는 SQLAlchemy 1.4 -> 2.0 전환 계획을 가리킵니다. “1.x 스타일”이라는 용어는 SQLAlchemy 1.x 시리즈 및 그 이전(예: 1.3, 1.2 등) 전체에 걸쳐 문서화된 방식으로 사용되는 API를 가리키며, “2.0 스타일”이라는 용어는 버전 2.0에서 API가 갖게 될 모습을 가리킵니다. 버전 1.4는 이른바 “전환 모드”에서 2.0 API의 거의 전부를 구현하며, 버전 2.0은 레거시 코드가 대체로 2.0과 호환되는 상태를 유지할 수 있도록 레거시 [`Query`](orm/queryguide/query.md#sqlalchemy.orm.Query "sqlalchemy.orm.Query") 객체를 여전히 유지합니다.
+  이 용어는 SQLAlchemy 1.4에서 새로 등장했으며, [SQLAlchemy 2.0 - 주요 마이그레이션 가이드](changelog/migration_20.md#migration-20-toplevel)에서 설명하는 SQLAlchemy 1.4 -> 2.0 전환 계획을 가리킵니다. “1.x 스타일”이라는 용어는 SQLAlchemy 1.x 시리즈 및 그 이전(예: 1.3, 1.2 등) 전체에 걸쳐 문서화된 방식으로 사용되는 API를 가리키며, “2.0 스타일”이라는 용어는 버전 2.0에서 API가 갖게 될 모습을 가리킵니다. 버전 1.4는 이른바 “전환 모드”에서 2.0 API의 거의 전부를 구현하며, 버전 2.0은 레거시 코드가 대체로 2.0과 호환되는 상태를 유지할 수 있도록 레거시 [`Query`](orm/queryguide/query.md#sqlalchemy.orm.Query "sqlalchemy.orm.Query") 객체를 여전히 유지합니다.
 
   더 보기
 
-  [SQLAlchemy 2.0 - Major Migration Guide](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel)
+  [SQLAlchemy 2.0 - 주요 마이그레이션 가이드](changelog/migration_20.md#migration-20-toplevel)
 
 **ACID**
 
@@ -1114,7 +1114,7 @@
 
   더 보기
 
-  [ORM Query Unified with Core Select](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-unify-select)
+  [ORM Query가 Core Select와 통합됨](changelog/migration_20.md#migration-20-unify-select)
 
 **플러시(flush)**
 

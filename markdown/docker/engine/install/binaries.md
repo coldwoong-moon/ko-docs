@@ -10,7 +10,7 @@
 
     그리고 정적 바이너리에는 동적 패키지가 제공하는 기능이 모두 들어 있지 않을 수 있습니다.
 
-    Windows와 Mac에서는 대신 [Docker Desktop](https://docs.docker.com/desktop/)을 설치하는 것이 좋습니다. Linux에서는 사용하는 배포판에 해당하는 안내를 따르는 것이 좋습니다.
+    Windows와 Mac에서는 대신 [Docker Desktop](../../desktop/index.md)을 설치하는 것이 좋습니다. Linux에서는 사용하는 배포판에 해당하는 안내를 따르는 것이 좋습니다.
 
 Docker를 시험해 보거나 테스트 환경에서 사용하고 싶지만 지원되는 플랫폼이 아니라면 정적 바이너리로 설치해 볼 수 있습니다. 가능하면 운영 체제용으로 빌드된 패키지를 사용하고, 운영 체제의 패키지 관리 시스템으로 Docker 설치와 업그레이드를 관리해야 합니다.
 
@@ -52,7 +52,7 @@ Docker 데몬 바이너리의 정적 바이너리는 Linux(`dockerd`)와 Windows
 
 - 가능하면 `seccomp` 보안 프로필을 활성화하세요. [Docker에서 `seccomp` 활성화하기](../security/seccomp.md)를 참고하세요.
 
-- 가능하면 사용자 네임스페이스를 활성화하세요. [데몬 사용자 네임스페이스 옵션](https://docs.docker.com/reference/cli/dockerd/#daemon-user-namespace-options)을 참고하세요.
+- 가능하면 사용자 네임스페이스를 활성화하세요. [데몬 사용자 네임스페이스 옵션](../../reference/cli/dockerd.md#daemon-user-namespace-options)을 참고하세요.
 
 ### 정적 바이너리 설치하기
 
@@ -98,7 +98,7 @@ Docker 데몬 바이너리의 정적 바이너리는 Linux(`dockerd`)와 Windows
 
 !!! note "Note"
 
-    다음 안내는 주로 테스트 목적에 적합합니다. macOS 바이너리에는 Docker 클라이언트만 들어 있습니다. 컨테이너를 실행하는 데 필요한 `dockerd` 데몬은 들어 있지 않습니다. 따라서 대신 [Docker Desktop](https://docs.docker.com/desktop/)을 설치하는 것이 좋습니다.
+    다음 안내는 주로 테스트 목적에 적합합니다. macOS 바이너리에는 Docker 클라이언트만 들어 있습니다. 컨테이너를 실행하는 데 필요한 `dockerd` 데몬은 들어 있지 않습니다. 따라서 대신 [Docker Desktop](../../desktop/index.md)을 설치하는 것이 좋습니다.
 
 Mac용 바이너리에는 다음 항목도 들어 있지 않습니다.
 
@@ -145,7 +145,7 @@ Mac용 바이너리에는 다음 항목도 들어 있지 않습니다.
 
 !!! note "Note"
 
-    다음 절에서는 Windows 컨테이너만 실행할 수 있는 Windows Server에 Docker 데몬을 설치하는 방법을 설명합니다. Windows Server에 Docker 데몬을 설치하면 데몬에 `buildx`와 `compose` 같은 Docker 구성 요소가 들어 있지 않습니다. Windows 10이나 11을 실행한다면 대신 [Docker Desktop](https://docs.docker.com/desktop/)을 설치하는 것이 좋습니다.
+    다음 절에서는 Windows 컨테이너만 실행할 수 있는 Windows Server에 Docker 데몬을 설치하는 방법을 설명합니다. Windows Server에 Docker 데몬을 설치하면 데몬에 `buildx`와 `compose` 같은 Docker 구성 요소가 들어 있지 않습니다. Windows 10이나 11을 실행한다면 대신 [Docker Desktop](../../desktop/index.md)을 설치하는 것이 좋습니다.
 
 Windows용 바이너리 패키지에는 `dockerd.exe`와 `docker.exe`가 모두 들어 있습니다. Windows에서 이 바이너리는 네이티브 Windows 컨테이너를 실행하는 기능만 제공합니다(Linux 컨테이너는 실행할 수 없음).
 

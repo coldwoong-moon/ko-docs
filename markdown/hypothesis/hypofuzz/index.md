@@ -15,4 +15,4 @@ HypoFuzz는 Hypothesis의 일부이며, 의존성은 `fuzz` 추가 기능으로 
 - [사용자 정의 커버리지 이벤트](behavior.md)
 - [기능](features.md)
 - [관련 연구](literature.md)
-- [Changelog](https://hypothesis.readthedocs.io/en/latest/hypofuzz/changelog.html)
+- [독립 릴리스의 변경 이력](changelog.md)

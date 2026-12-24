@@ -82,7 +82,7 @@ Kubernetes resource kustomization.yaml created
 
 !!! important "Important"
 
-    Compose Bridge 변환을 배포하기 전에 Docker Desktop에서 [Kubernetes를 활성화](https://docs.docker.com/desktop/settings-and-maintenance/settings/#kubernetes)했는지 확인하세요.
+    Compose Bridge 변환을 배포하기 전에 Docker Desktop에서 [Kubernetes를 활성화](../../desktop/settings-and-maintenance/settings.md#kubernetes)했는지 확인하세요.
 
 매니페스트가 생성되면 로컬 Kubernetes 클러스터에 배포합니다.
 

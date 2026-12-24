@@ -15,29 +15,29 @@
 
 - **[train_splade_gooaq.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sparse_encoder/training/retrievers/train_splade_gooaq.py)**:
 
-    이 예제는 [GooAQ](https://huggingface.co/datasets/sentence-transformers/gooaq) 같은 데이터세트에서 마이닝한 (query, positive_passage) 쌍 데이터에 [`SpladeLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SpladeLoss)(내부적으로 [`SparseMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss) 사용)를 사용합니다. 쿼리와 해당 positive_passage의 유사도는 높고, 배치의 다른 단락(배치 내 네거티브)과는 유사하지 않은 SPLADE 모델을 학습하는 것이 목표입니다.
+    이 예제는 [GooAQ](https://huggingface.co/datasets/sentence-transformers/gooaq) 같은 데이터세트에서 마이닝한 (query, positive_passage) 쌍 데이터에 [`SpladeLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SpladeLoss)(내부적으로 [`SparseMultipleNegativesRankingLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss) 사용)를 사용합니다. 쿼리와 해당 positive_passage의 유사도는 높고, 배치의 다른 단락(배치 내 네거티브)과는 유사하지 않은 SPLADE 모델을 학습하는 것이 목표입니다.
 
-    모델은 [`SparseNanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseNanoBEIREvaluator) 같은 평가기를 통해 적절한 검색 지표(예: nDCG@k, MRR@k)를 사용하여 [MS MARCO](https://huggingface.co/datasets/sentence-transformers/NanoMSMARCO-bm25), [NFCorpus](https://huggingface.co/datasets/sentence-transformers/NanoNFCorpus-bm25), [NQ](https://huggingface.co/datasets/sentence-transformers/NanoNQ-bm25) 같은 데이터세트에서 검색 성능을 평가합니다.
+    모델은 [`SparseNanoBEIREvaluator`](../../../../docs/package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseNanoBEIREvaluator) 같은 평가기를 통해 적절한 검색 지표(예: nDCG@k, MRR@k)를 사용하여 [MS MARCO](https://huggingface.co/datasets/sentence-transformers/NanoMSMARCO-bm25), [NFCorpus](https://huggingface.co/datasets/sentence-transformers/NanoNFCorpus-bm25), [NQ](https://huggingface.co/datasets/sentence-transformers/NanoNQ-bm25) 같은 데이터세트에서 검색 성능을 평가합니다.
 
 
 - **[train_splade_nq.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sparse_encoder/training/retrievers/train_splade_nq.py)**:
 
-    이 예제도 [`SpladeLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SpladeLoss)(마찬가지로 [`SparseMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss) 활용)를 사용하며 [NQ(natural questions)](https://huggingface.co/datasets/sentence-transformers/natural-questions) 데이터세트로 학습합니다. 희소 검색을 위해 질문-답변 데이터로 SPLADE 모델을 학습하는 다른 설정이나 접근 방식을 보여 줍니다.
+    이 예제도 [`SpladeLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SpladeLoss)(마찬가지로 [`SparseMultipleNegativesRankingLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss) 활용)를 사용하며 [NQ(natural questions)](https://huggingface.co/datasets/sentence-transformers/natural-questions) 데이터세트로 학습합니다. 희소 검색을 위해 질문-답변 데이터로 SPLADE 모델을 학습하는 다른 설정이나 접근 방식을 보여 줍니다.
 
 
 - **[train_splade_nq_cached.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sparse_encoder/training/retrievers/train_splade_nq_cached.py)**:
 
-    이 예제는 앞의 예제와 비슷하지만 [`CachedSpladeLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.CachedSpladeLoss)를 사용해 GPU 메모리 사용량을 늘리지 않고 학습 중에 훨씬 더 큰 배치 크기(예: 16 대신 512)를 사용합니다. [`SparseMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)는 배치 크기가 커질수록(배치 내 네거티브가 많아질수록) 큰 이점을 얻으므로 검색 성능이 더 좋아집니다.
+    이 예제는 앞의 예제와 비슷하지만 [`CachedSpladeLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.CachedSpladeLoss)를 사용해 GPU 메모리 사용량을 늘리지 않고 학습 중에 훨씬 더 큰 배치 크기(예: 16 대신 512)를 사용합니다. [`SparseMultipleNegativesRankingLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)는 배치 크기가 커질수록(배치 내 네거티브가 많아질수록) 큰 이점을 얻으므로 검색 성능이 더 좋아집니다.
 
 
 - **[train_csr_nq.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sparse_encoder/training/retrievers/train_csr_nq.py)**:
 
-    이 예제는 희소 검색기에 [`CSRLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.CSRLoss)(내부적으로 [`SparseMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss) 사용)를 사용합니다. [NQ(natural questions)](https://huggingface.co/datasets/sentence-transformers/natural-questions) 같은 데이터세트의 데이터로 학습합니다. 스크립트는 검색 작업을 위해 SentenceTransformer 모델 위에 SparseAutoEncoder 헤드를 얹은 희소 모델을 학습하는 방법을 보여 줍니다.
+    이 예제는 희소 검색기에 [`CSRLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.CSRLoss)(내부적으로 [`SparseMultipleNegativesRankingLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss) 사용)를 사용합니다. [NQ(natural questions)](https://huggingface.co/datasets/sentence-transformers/natural-questions) 같은 데이터세트의 데이터로 학습합니다. 스크립트는 검색 작업을 위해 SentenceTransformer 모델 위에 SparseAutoEncoder 헤드를 얹은 희소 모델을 학습하는 방법을 보여 줍니다.
 
 
 ## SparseMultipleNegativesRankingLoss (MNRL)
 
-[`SparseMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)는 검색용 희소 모델을 학습하는 데 매우 흔히 쓰이는 효과적인 손실입니다. (query, positive_document) 쌍을 받습니다. 배치의 각 쿼리에 대해 해당하는 positive_document를 포지티브로, (배치의 다른 쌍에 있는) 다른 모든 문서를 네거티브(배치 내 네거티브)로 간주합니다. 이 손실의 목표는 쿼리와 해당 positive_document의 유사도 점수(예: 내적)를 최대화하면서 쿼리와 모든 negative_documents의 유사도 점수를 최소화하는 것입니다.
+[`SparseMultipleNegativesRankingLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)는 검색용 희소 모델을 학습하는 데 매우 흔히 쓰이는 효과적인 손실입니다. (query, positive_document) 쌍을 받습니다. 배치의 각 쿼리에 대해 해당하는 positive_document를 포지티브로, (배치의 다른 쌍에 있는) 다른 모든 문서를 네거티브(배치 내 네거티브)로 간주합니다. 이 손실의 목표는 쿼리와 해당 positive_document의 유사도 점수(예: 내적)를 최대화하면서 쿼리와 모든 negative_documents의 유사도 점수를 최소화하는 것입니다.
 
 희소 모델에서는 출력 임베딩이 희소하며 유사도는 일반적으로 내적입니다. 유익한 네거티브를 충분히 제공할 수 있을 만큼 배치 크기를 크게 하는 것이 매우 중요합니다.
 
@@ -128,4 +128,4 @@ Score: 1.3531 - Sentence: Two men pushed carts through the woods. - Top influent
 """
 ```
 
-평가는 일반적으로 벤치마크 데이터세트에서 nDCG@k, MRR@k, Recall@k, Precision@k 같은 표준 정보 검색 지표를 사용해 수행합니다. 이 목적으로 [`SparseInformationRetrievalEvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseInformationRetrievalEvaluator)를 사용할 수 있습니다.
+평가는 일반적으로 벤치마크 데이터세트에서 nDCG@k, MRR@k, Recall@k, Precision@k 같은 표준 정보 검색 지표를 사용해 수행합니다. 이 목적으로 [`SparseInformationRetrievalEvaluator`](../../../../docs/package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseInformationRetrievalEvaluator)를 사용할 수 있습니다.

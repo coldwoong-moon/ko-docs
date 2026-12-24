@@ -171,7 +171,7 @@ collections 모듈은 다음과 같은 [ABC](../glossary.md#term-abstract-base-c
 
     버전 3.5에서 변경: [`index()`](../builtins/stdtypes.md#sequence.index "sequence.index") 메서드에 *stop*과 *start* 인자에 대한 지원이 추가되었습니다.
 
-  Deprecated since version 3.12, will be removed in version 3.17: [`ByteString`](#collections.abc.ByteString "collections.abc.ByteString") ABC는 폐지되었습니다.
+  버전 3.12부터 폐지됨, 버전 3.17에서 제거 예정: [`ByteString`](#collections.abc.ByteString "collections.abc.ByteString") ABC는 폐지되었습니다.
 
   실행 시간에 `obj`가 [버퍼 프로토콜](https://docs.python.org/3.15/c-api/buffer.html#bufferobjects)을 구현하는지 검사하려면 `isinstance(obj, collections.abc.Buffer)`를 사용하세요. 형 어노테이션에 사용하려면, [`Buffer`](#collections.abc.Buffer "collections.abc.Buffer")를 사용하거나 코드가 지원하는 형을 명시적으로 지정하는 유니언(예: `bytes | bytearray | memoryview`)을 사용하세요.
 

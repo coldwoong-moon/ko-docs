@@ -7,8 +7,8 @@ Docker의 신뢰할 수 있는 콘텐츠 프로그램은 컨테이너 이미지�
 이 섹션에서는 다음 내용을 알아봅니다.
 
 - [Docker 공식 이미지](official-images.md): 컨테이너화된 애플리케이션의 신뢰할 수 있는 기반이 되는 Docker 공식 이미지에 기여하고, 제안하고, 유지 관리하는 방법을 알아봅니다.
-- [Docker 후원 오픈 소스(DSOS) 프로그램](https://docs.docker.com/docker-hub/repos/manage/trusted-content/dsos-program/): 오픈 소스 프로젝트가 인증 배지, 인사이트, Docker Scout 이용 같은 혜택을 얻어 Docker Hub에서 가시성과 신뢰를 높이는 방법을 알아봅니다.
-- [Docker 인증 게시자(DVP) 프로그램](https://docs.docker.com/docker-hub/repos/manage/trusted-content/dvp-program/): DVP 프로그램에 참여해 인증 배지로 신뢰할 수 있는 고품질 이미지를 선보이고, 검색 결과에서 우선순위를 얻고, 인사이트를 이용하고, 취약점 분석으로 보안을 강화하는 방법을 살펴봅니다.
-- [인사이트와 분석](https://docs.docker.com/docker-hub/repos/manage/trusted-content/insights-analytics/): 풀 횟수, 지리적 위치, 클라이언트 데이터를 포함한 이미지 및 확장 사용에 대한 상세한 지표를 이용해 사용자 행동을 이해하고 콘텐츠를 최적화합니다.
+- [Docker 후원 오픈 소스(DSOS) 프로그램](dsos-program.md): 오픈 소스 프로젝트가 인증 배지, 인사이트, Docker Scout 이용 같은 혜택을 얻어 Docker Hub에서 가시성과 신뢰를 높이는 방법을 알아봅니다.
+- [Docker 인증 게시자(DVP) 프로그램](dvp-program.md): DVP 프로그램에 참여해 인증 배지로 신뢰할 수 있는 고품질 이미지를 선보이고, 검색 결과에서 우선순위를 얻고, 인사이트를 이용하고, 취약점 분석으로 보안을 강화하는 방법을 살펴봅니다.
+- [인사이트와 분석](insights-analytics.md): 풀 횟수, 지리적 위치, 클라이언트 데이터를 포함한 이미지 및 확장 사용에 대한 상세한 지표를 이용해 사용자 행동을 이해하고 콘텐츠를 최적화합니다.
 
-기여 방법을 포함한 Docker Hardened Images 안내는 전용 DHI 문서 섹션의 [카탈로그에 기여하기](https://docs.docker.com/dhi/how-to/build/#contribute-to-the-catalog)를 참고하세요.
+기여 방법을 포함한 Docker Hardened Images 안내는 전용 DHI 문서 섹션의 [카탈로그에 기여하기](../../../../dhi/how-to/build.md#contribute-to-the-catalog)를 참고하세요.

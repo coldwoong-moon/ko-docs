@@ -54,7 +54,7 @@ $ docker buildx build --progress=plain --policy log-level=debug .
 
 ### policy eval로 정책 테스트하기
 
-[`docker buildx policy eval`](https://docs.docker.com/reference/cli/docker/buildx/policy/eval/)을 사용하면 전체 빌드를 실행하지 않고도 정책이 특정 소스를 허용하는지 테스트할 수 있습니다.
+[`docker buildx policy eval`](../../reference/cli/docker/buildx/policy/eval.md)을 사용하면 전체 빌드를 실행하지 않고도 정책이 특정 소스를 허용하는지 테스트할 수 있습니다.
 
 참고: `docker buildx policy eval`은 인수로 지정한 소스를 테스트합니다. Dockerfile을 파싱해 모든 입력을 평가하지는 않습니다. 그렇게 하려면 [--progress=plain으로 빌드](#viewing-inputs-from-your-dockerfile)하세요.
 

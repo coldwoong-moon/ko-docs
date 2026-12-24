@@ -37,7 +37,7 @@ MultiVectorEncoder 모델 학습에는 4~6개의 구성 요소가 필요합니�
 
 ## 모델
 
-다중 벡터 모델은 일련의 [모듈](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html), [Multi-Vector Encoder 전용 모듈](https://www.sbert.net/docs/package_reference/multi_vector_encoder/modules.html), [사용자 정의 모듈](usage/custom_models.md)로 구성되어 유연성이 높습니다. 기존 다중 벡터 모델을 추가로 파인튜닝하려는 경우(예: [modules.json 파일](https://huggingface.co/lightonai/LateOn/blob/main/modules.json)이 있는 경우)에는 어떤 모듈이 사용되는지 신경 쓰지 않아도 됩니다.
+다중 벡터 모델은 일련의 [모듈](../package_reference/sentence_transformer/modules.md), [Multi-Vector Encoder 전용 모듈](../package_reference/multi_vector_encoder/modules.md), [사용자 정의 모듈](usage/custom_models.md)로 구성되어 유연성이 높습니다. 기존 다중 벡터 모델을 추가로 파인튜닝하려는 경우(예: [modules.json 파일](https://huggingface.co/lightonai/LateOn/blob/main/modules.json)이 있는 경우)에는 어떤 모듈이 사용되는지 신경 쓰지 않아도 됩니다.
 
 ```python
 from sentence_transformers import MultiVectorEncoder
@@ -49,14 +49,14 @@ model = MultiVectorEncoder("lightonai/LateOn")
 
 === "Text Late Interaction (ColBERT)"
 
-    베이스 트랜스포머 모델에서 학습할 때는 전통적인 ColBERT 아키텍처가 기본값입니다. 문맥화된 토큰 임베딩을 생성하는 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer), 각 토큰을 다중 벡터 차원(전통적으로 128)으로 투영하는 토큰 수준 [`Dense`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Dense), 토큰별 점수 계산 마스크를 계산하는 [`MultiVectorMask`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/modules.html#sentence_transformers.multi_vector_encoder.modules.MultiVectorMask), 토큰 수준 [`Normalize`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Normalize)로 이루어집니다.
+    베이스 트랜스포머 모델에서 학습할 때는 전통적인 ColBERT 아키텍처가 기본값입니다. 문맥화된 토큰 임베딩을 생성하는 [`Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer), 각 토큰을 다중 벡터 차원(전통적으로 128)으로 투영하는 토큰 수준 [`Dense`](../package_reference/base/modules.md#sentence_transformers.base.modules.Dense), 토큰별 점수 계산 마스크를 계산하는 [`MultiVectorMask`](../package_reference/multi_vector_encoder/modules.md#sentence_transformers.multi_vector_encoder.modules.MultiVectorMask), 토큰 수준 [`Normalize`](../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Normalize)로 이루어집니다.
 
     !!! info "문서"
 
-        - [`sentence_transformers.base.modules.Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html)
-        - [`sentence_transformers.base.modules.Dense`](https://www.sbert.net/docs/package_reference/base/modules.html)
-        - [`sentence_transformers.multi_vector_encoder.modules.MultiVectorMask`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/modules.html)
-        - [`sentence_transformers.sentence_transformer.modules.Normalize`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html)
+        - [`sentence_transformers.base.modules.Transformer`](../package_reference/base/modules.md)
+        - [`sentence_transformers.base.modules.Dense`](../package_reference/base/modules.md)
+        - [`sentence_transformers.multi_vector_encoder.modules.MultiVectorMask`](../package_reference/multi_vector_encoder/modules.md)
+        - [`sentence_transformers.sentence_transformer.modules.Normalize`](../package_reference/sentence_transformer/modules.md)
 
     ```python
     from sentence_transformers import MultiVectorEncoder
@@ -114,14 +114,14 @@ model = MultiVectorEncoder("lightonai/LateOn")
 
         멀티모달 모델에는 추가 의존성이 필요합니다. 예를 들어 이미지 지원은 `pip install -U "sentence-transformers[image]"`로 설치합니다. 모든 옵션은 [설치](../installation.md)를 참고하세요.
 
-    ColPali 방식 모델은 텍스트 쿼리를 페이지 *이미지*와 매칭하므로, 검색할 때 OCR, 레이아웃 파싱, 청킹을 완전히 생략합니다. 이런 모델은 텍스트 모델과 똑같은 방법으로 만듭니다. [`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)에 멀티모달 임베딩 백본을 지정하면 새로 초기화된 토큰 수준 투영이 추가되며, 애초에 VLM을 ColPali와 ColQwen으로 만든 것이 바로 이 구성입니다.
+    ColPali 방식 모델은 텍스트 쿼리를 페이지 *이미지*와 매칭하므로, 검색할 때 OCR, 레이아웃 파싱, 청킹을 완전히 생략합니다. 이런 모델은 텍스트 모델과 똑같은 방법으로 만듭니다. [`MultiVectorEncoder`](../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)에 멀티모달 임베딩 백본을 지정하면 새로 초기화된 토큰 수준 투영이 추가되며, 애초에 VLM을 ColPali와 ColQwen으로 만든 것이 바로 이 구성입니다.
 
     !!! info "문서"
 
         - [Qwen/Qwen3-VL-Embedding-2B](https://huggingface.co/Qwen/Qwen3-VL-Embedding-2B)
-        - [`sentence_transformers.base.modules.Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html)
-        - [`sentence_transformers.base.modules.Dense`](https://www.sbert.net/docs/package_reference/base/modules.html)
-        - [`sentence_transformers.multi_vector_encoder.modules.MultiVectorMask`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/modules.html)
+        - [`sentence_transformers.base.modules.Transformer`](../package_reference/base/modules.md)
+        - [`sentence_transformers.base.modules.Dense`](../package_reference/base/modules.md)
+        - [`sentence_transformers.multi_vector_encoder.modules.MultiVectorMask`](../package_reference/multi_vector_encoder/modules.md)
         - [시각적 문서 검색 모델](pretrained_models.md#visual-document-retrieval-models)
 
     ```python
@@ -154,14 +154,14 @@ model = MultiVectorEncoder("lightonai/LateOn")
     # ['text', 'image', 'audio', 'video', 'message']
     ```
 
-    이미 공개된 transformers 네이티브 `*ForRetrieval` 체크포인트(ColPali, ColQwen2, ColModernVBert)도 불러올 수 있습니다. `config.json`의 아키텍처로 감지되며, `transformer_task="retrieval"`을 지정한 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer)와 그 뒤의 [`MultiVectorMask`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/modules.html#sentence_transformers.multi_vector_encoder.modules.MultiVectorMask)로 불러옵니다. 투영과 정규화가 transformers 모델 안에 있으므로 [`Dense`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Dense)와 [`Normalize`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Normalize)는 추가되지 않으며, 프로세서에 쿼리 접두사와 시각적 프롬프트가 내장되어 있습니다. 이 경로는 기존 체크포인트가 계속 동작하게 하려고 존재하므로, 새로 만드는 것에는 멀티모달 백본을 사용하세요. 불러오기에 관한 자세한 내용은 [Transformers 네이티브 검색기](usage/custom_models.md#transformers-native-retrievers-colpali-family)를 참고하세요.
+    이미 공개된 transformers 네이티브 `*ForRetrieval` 체크포인트(ColPali, ColQwen2, ColModernVBert)도 불러올 수 있습니다. `config.json`의 아키텍처로 감지되며, `transformer_task="retrieval"`을 지정한 [`Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer)와 그 뒤의 [`MultiVectorMask`](../package_reference/multi_vector_encoder/modules.md#sentence_transformers.multi_vector_encoder.modules.MultiVectorMask)로 불러옵니다. 투영과 정규화가 transformers 모델 안에 있으므로 [`Dense`](../package_reference/base/modules.md#sentence_transformers.base.modules.Dense)와 [`Normalize`](../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Normalize)는 추가되지 않으며, 프로세서에 쿼리 접두사와 시각적 프롬프트가 내장되어 있습니다. 이 경로는 기존 체크포인트가 계속 동작하게 하려고 존재하므로, 새로 만드는 것에는 멀티모달 백본을 사용하세요. 불러오기에 관한 자세한 내용은 [Transformers 네이티브 검색기](usage/custom_models.md#transformers-native-retrievers-colpali-family)를 참고하세요.
 
     두 경로를 모두 다루는 스크립트는 [학습 예제 > 멀티모달](../../examples/multi_vector_encoder/training/multimodal/README.md)을 참고하세요.
 
 
 ## 데이터세트
 
-[`MultiVectorEncoderTrainer`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/trainer.html#sentence_transformers.multi_vector_encoder.trainer.MultiVectorEncoderTrainer)는 [`datasets.Dataset`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.Dataset)(데이터세트 하나) 또는 [`datasets.DatasetDict`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.DatasetDict) 인스턴스(데이터세트 여러 개, [다중 데이터세트 학습](#multi-dataset-training)도 참고)로 학습하고 평가합니다.
+[`MultiVectorEncoderTrainer`](../package_reference/multi_vector_encoder/trainer.md#sentence_transformers.multi_vector_encoder.trainer.MultiVectorEncoderTrainer)는 [`datasets.Dataset`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.Dataset)(데이터세트 하나) 또는 [`datasets.DatasetDict`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.DatasetDict) 인스턴스(데이터세트 여러 개, [다중 데이터세트 학습](#multi-dataset-training)도 참고)로 학습하고 평가합니다.
 
 === "Data on 🤗 Hugging Face Hub"
 
@@ -252,7 +252,7 @@ model = MultiVectorEncoder("lightonai/LateOn")
 
 여기에 더해 다중 벡터에만 해당하는 규칙이 두 가지 있습니다.
 
-- **지식 증류 형식**: 후보 문서마다 열 하나, 즉 `(query, document_1, ..., document_N, scores)`이며 `scores`는 행마다 N개의 교사 점수가 든 리스트입니다. 이는 `(query, positive, negative_1, ...)`와 같은 다중 열 규칙이며, [`MultiVectorDistillKLDivLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#sentence_transformers.multi_vector_encoder.losses.MultiVectorDistillKLDivLoss)가 위치를 기준으로 읽습니다. 별도의 텍스트 데이터세트와 함께 쿼리 / 문서 *ID*를 저장하는 KD 데이터세트(예: [lightonai/ms-marco-en-bge](https://huggingface.co/datasets/lightonai/ms-marco-en-bge))에는 [`resolve_ids()`](https://www.sbert.net/docs/package_reference/util/dataset.html#sentence_transformers.util.dataset.resolve_ids)로 ID를 즉석에서 해석할 수 있습니다. 이 함수는 저장된 ID 리스트를 번호가 붙은 문서 열로 확장합니다.
+- **지식 증류 형식**: 후보 문서마다 열 하나, 즉 `(query, document_1, ..., document_N, scores)`이며 `scores`는 행마다 N개의 교사 점수가 든 리스트입니다. 이는 `(query, positive, negative_1, ...)`와 같은 다중 열 규칙이며, [`MultiVectorDistillKLDivLoss`](../package_reference/multi_vector_encoder/losses.md#sentence_transformers.multi_vector_encoder.losses.MultiVectorDistillKLDivLoss)가 위치를 기준으로 읽습니다. 별도의 텍스트 데이터세트와 함께 쿼리 / 문서 *ID*를 저장하는 KD 데이터세트(예: [lightonai/ms-marco-en-bge](https://huggingface.co/datasets/lightonai/ms-marco-en-bge))에는 [`resolve_ids()`](../package_reference/util/dataset.md#sentence_transformers.util.dataset.resolve_ids)로 ID를 즉석에서 해석할 수 있습니다. 이 함수는 저장된 ID 리스트를 번호가 붙은 문서 열로 확장합니다.
 - **위치에 따른 쿼리 / 문서 할당**: 첫 번째 열은 *쿼리*로, 그 뒤의 모든 열은 *문서*로 임베딩됩니다. 이 기본 동작은 표준 `router_mapping` 학습 인수로 열 이름을 `"query"` 또는 `"document"`에 매핑해 열별로 재정의할 수 있습니다.
 
 
@@ -282,9 +282,9 @@ Dataset({
 train_dataset = train_dataset.select_columns(["query", "image", "negative_0"])
 ```
 
-쿼리-페이지 쌍도 마찬가지로 잘 동작합니다. [training/multimodal/finetuning_colqwen2.py](https://github.com/huggingface/sentence-transformers/blob/main/examples/multi_vector_encoder/training/multimodal/finetuning_colqwen2.py)는 [`MultiVectorMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#sentence_transformers.multi_vector_encoder.losses.MultiVectorMultipleNegativesRankingLoss)로 두 열짜리 `(query, image)` 데이터세트에서 사전 학습된 ColQwen2를 파인튜닝하며, 배치의 다른 페이지를 배치 내 네거티브로 활용합니다.
+쿼리-페이지 쌍도 마찬가지로 잘 동작합니다. [training/multimodal/finetuning_colqwen2.py](https://github.com/huggingface/sentence-transformers/blob/main/examples/multi_vector_encoder/training/multimodal/finetuning_colqwen2.py)는 [`MultiVectorMultipleNegativesRankingLoss`](../package_reference/multi_vector_encoder/losses.md#sentence_transformers.multi_vector_encoder.losses.MultiVectorMultipleNegativesRankingLoss)로 두 열짜리 `(query, image)` 데이터세트에서 사전 학습된 ColQwen2를 파인튜닝하며, 배치의 다른 페이지를 배치 내 네거티브로 활용합니다.
 
-데이터 콜레이터가 모델의 `preprocess` 메서드를 통해 멀티모달 전처리를 자동으로 처리하므로 토큰화나 이미지 처리를 직접 할 필요가 없습니다. MaxSim은 모든 쿼리 토큰을 모든 이미지 패치 임베딩과 비교하므로 페이지 이미지 하나는 텍스트 문장 하나보다 훨씬 많은 벡터를 만든다는 점에 유의하세요. 이때 [`CachedMultiVectorMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#sentence_transformers.multi_vector_encoder.losses.CachedMultiVectorMultipleNegativesRankingLoss)를 사용하면 한 번에 몇 개의 샘플만 인코딩하면서도 유효 배치를 크게 유지할 수 있어 유용합니다. 전체 학습 스크립트는 [학습 예제 > 멀티모달](../../examples/multi_vector_encoder/training/multimodal/README.md)을 참고하세요.
+데이터 콜레이터가 모델의 `preprocess` 메서드를 통해 멀티모달 전처리를 자동으로 처리하므로 토큰화나 이미지 처리를 직접 할 필요가 없습니다. MaxSim은 모든 쿼리 토큰을 모든 이미지 패치 임베딩과 비교하므로 페이지 이미지 하나는 텍스트 문장 하나보다 훨씬 많은 벡터를 만든다는 점에 유의하세요. 이때 [`CachedMultiVectorMultipleNegativesRankingLoss`](../package_reference/multi_vector_encoder/losses.md#sentence_transformers.multi_vector_encoder.losses.CachedMultiVectorMultipleNegativesRankingLoss)를 사용하면 한 번에 몇 개의 샘플만 인코딩하면서도 유효 배치를 크게 유지할 수 있어 유용합니다. 전체 학습 스크립트는 [학습 예제 > 멀티모달](../../examples/multi_vector_encoder/training/multimodal/README.md)을 참고하세요.
 
 
 ## 손실 함수
@@ -293,12 +293,12 @@ train_dataset = train_dataset.select_columns(["query", "image", "negative_0"])
 
 아쉽게도 모든 사용 사례에 가장 잘 맞는 단 하나의 손실 함수는 없습니다. 어떤 손실 함수를 사용할지는 사용할 수 있는 데이터와 목표 작업에 크게 좌우됩니다. 어떤 데이터세트가 어떤 손실 함수에 유효한지는 [데이터세트 형식](#dataset-format)을 참고하세요. 선택지를 알아보는 데는 [손실 개요](loss_overview.md)가 가장 큰 도움이 됩니다.
 
-대부분의 손실 함수는 다음과 같이 학습할 [`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)와 몇 가지 선택적 매개변수만으로 초기화할 수 있습니다.
+대부분의 손실 함수는 다음과 같이 학습할 [`MultiVectorEncoder`](../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)와 몇 가지 선택적 매개변수만으로 초기화할 수 있습니다.
 
 !!! info "문서"
 
-    - [`sentence_transformers.multi_vector_encoder.losses.MultiVectorMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#sentence_transformers.multi_vector_encoder.losses.MultiVectorMultipleNegativesRankingLoss)
-    - [손실 API 레퍼런스](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html)
+    - [`sentence_transformers.multi_vector_encoder.losses.MultiVectorMultipleNegativesRankingLoss`](../package_reference/multi_vector_encoder/losses.md#sentence_transformers.multi_vector_encoder.losses.MultiVectorMultipleNegativesRankingLoss)
+    - [손실 API 레퍼런스](../package_reference/multi_vector_encoder/losses.md)
     - [손실 개요](loss_overview.md)
 
 ```python
@@ -327,7 +327,7 @@ Dataset({
 
 ## 학습 인수
 
-[`MultiVectorEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/training_args.html#sentence_transformers.multi_vector_encoder.training_args.MultiVectorEncoderTrainingArguments) 클래스로 학습 성능에 영향을 주는 매개변수를 지정하고 추적/디버깅 매개변수를 정의할 수 있습니다. 선택 사항이지만 여러 유용한 인수를 실험해 보기를 강력히 권장합니다.
+[`MultiVectorEncoderTrainingArguments`](../package_reference/multi_vector_encoder/training_args.md#sentence_transformers.multi_vector_encoder.training_args.MultiVectorEncoderTrainingArguments) 클래스로 학습 성능에 영향을 주는 매개변수를 지정하고 추적/디버깅 매개변수를 정의할 수 있습니다. 선택 사항이지만 여러 유용한 인수를 실험해 보기를 강력히 권장합니다.
 
 
 **학습 성능을 높이는 주요 학습 인수**
@@ -336,7 +336,7 @@ Dataset({
 **학습 성능을 관찰하는 주요 학습 인수**
 
 
-[`MultiVectorEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/training_args.html#sentence_transformers.multi_vector_encoder.training_args.MultiVectorEncoderTrainingArguments)를 초기화하는 예는 다음과 같습니다.
+[`MultiVectorEncoderTrainingArguments`](../package_reference/multi_vector_encoder/training_args.md#sentence_transformers.multi_vector_encoder.training_args.MultiVectorEncoderTrainingArguments)를 초기화하는 예는 다음과 같습니다.
 
 
 ```python
@@ -365,19 +365,19 @@ args = MultiVectorEncoderTrainingArguments(
 
 ## 평가기
 
-학습 중 평가 손실을 얻기 위해 [`MultiVectorEncoderTrainer`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/trainer.html#sentence_transformers.multi_vector_encoder.trainer.MultiVectorEncoderTrainer)에 `eval_dataset`을 제공할 수 있지만, 학습 중에 더 구체적인 지표를 얻는 것도 유용할 수 있습니다. 이를 위해 평가기로 학습 전, 학습 중, 학습 후에 유용한 지표로 모델의 성능을 평가할 수 있습니다. `eval_dataset`과 평가기를 둘 다 사용하거나, 하나만 사용하거나, 둘 다 사용하지 않을 수 있습니다. 이들은 `eval_strategy`와 `eval_steps` [학습 인수](#training-arguments)에 따라 평가합니다. [분산 데이터 병렬(DDP) 학습](../sentence_transformer/training/distributed.md) 중에는 트레이너가 평가기의 추론을 학습 프로세스 전체에 자동으로 분배합니다.
+학습 중 평가 손실을 얻기 위해 [`MultiVectorEncoderTrainer`](../package_reference/multi_vector_encoder/trainer.md#sentence_transformers.multi_vector_encoder.trainer.MultiVectorEncoderTrainer)에 `eval_dataset`을 제공할 수 있지만, 학습 중에 더 구체적인 지표를 얻는 것도 유용할 수 있습니다. 이를 위해 평가기로 학습 전, 학습 중, 학습 후에 유용한 지표로 모델의 성능을 평가할 수 있습니다. `eval_dataset`과 평가기를 둘 다 사용하거나, 하나만 사용하거나, 둘 다 사용하지 않을 수 있습니다. 이들은 `eval_strategy`와 `eval_steps` [학습 인수](#training-arguments)에 따라 평가합니다. [분산 데이터 병렬(DDP) 학습](../sentence_transformer/training/distributed.md) 중에는 트레이너가 평가기의 추론을 학습 프로세스 전체에 자동으로 분배합니다.
 
 Multi-Vector Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평가기는 다음과 같습니다.
 
 | 평가기 | 필요한 데이터 |
 |---|---|
-| [`MultiVectorInformationRetrievalEvaluator`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/evaluation.html#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorInformationRetrievalEvaluator) | 쿼리(qid => question), 말뭉치(cid => document), 관련 문서(qid => set[cid]). |
-| [`MultiVectorNanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/evaluation.html#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorNanoBEIREvaluator) | 데이터가 필요하지 않음. |
-| [`MultiVectorTripletEvaluator`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/evaluation.html#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorTripletEvaluator) | (anchor, positive, negative) 트리플렛. |
-| [`MultiVectorRerankingEvaluator`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/evaluation.html#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorRerankingEvaluator) | `{'query': '...', 'positive': [...], 'negative': [...]}` 딕셔너리의 리스트. |
-| [`MultiVectorDistillationEvaluator`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/evaluation.html#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorDistillationEvaluator) | 후보 문서와 교사 점수가 있는 쿼리. |
+| [`MultiVectorInformationRetrievalEvaluator`](../package_reference/multi_vector_encoder/evaluation.md#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorInformationRetrievalEvaluator) | 쿼리(qid => question), 말뭉치(cid => document), 관련 문서(qid => set[cid]). |
+| [`MultiVectorNanoBEIREvaluator`](../package_reference/multi_vector_encoder/evaluation.md#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorNanoBEIREvaluator) | 데이터가 필요하지 않음. |
+| [`MultiVectorTripletEvaluator`](../package_reference/multi_vector_encoder/evaluation.md#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorTripletEvaluator) | (anchor, positive, negative) 트리플렛. |
+| [`MultiVectorRerankingEvaluator`](../package_reference/multi_vector_encoder/evaluation.md#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorRerankingEvaluator) | `{'query': '...', 'positive': [...], 'negative': [...]}` 딕셔너리의 리스트. |
+| [`MultiVectorDistillationEvaluator`](../package_reference/multi_vector_encoder/evaluation.md#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorDistillationEvaluator) | 후보 문서와 교사 점수가 있는 쿼리. |
 
-또한 여러 평가기를 [`MultiVectorEncoderTrainer`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/trainer.html#sentence_transformers.multi_vector_encoder.trainer.MultiVectorEncoderTrainer)에 전달할 수 있는 하나의 평가기로 결합하려면 [`SequentialEvaluator`](https://www.sbert.net/docs/package_reference/base/evaluation.html#sentence_transformers.base.evaluation.SequentialEvaluator)를 사용해야 합니다.
+또한 여러 평가기를 [`MultiVectorEncoderTrainer`](../package_reference/multi_vector_encoder/trainer.md#sentence_transformers.multi_vector_encoder.trainer.MultiVectorEncoderTrainer)에 전달할 수 있는 하나의 평가기로 결합하려면 [`SequentialEvaluator`](../package_reference/base/evaluation.md#sentence_transformers.base.evaluation.SequentialEvaluator)를 사용해야 합니다.
 
 이런 평가기를 직접 준비하는 데 필요한 평가 데이터가 없어도, 일반적인 벤치마크에서 모델의 성능이 얼마나 좋은지 추적하고 싶을 때가 있습니다. 이런 경우 Hugging Face의 데이터로 다음 평가기를 사용할 수 있습니다.
 
@@ -385,7 +385,7 @@ Multi-Vector Encoder 모델용으로 Sentence Transformers에 구현되어 있�
 
     !!! info "문서"
 
-        - [`sentence_transformers.multi_vector_encoder.evaluation.MultiVectorNanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/evaluation.html)
+        - [`sentence_transformers.multi_vector_encoder.evaluation.MultiVectorNanoBEIREvaluator`](../package_reference/multi_vector_encoder/evaluation.md)
 
     ```python
     from sentence_transformers.multi_vector_encoder.evaluation import MultiVectorNanoBEIREvaluator
@@ -402,7 +402,7 @@ Multi-Vector Encoder 모델용으로 Sentence Transformers에 구현되어 있�
     !!! info "문서"
 
         - [sentence-transformers/msmarco-bm25](https://huggingface.co/datasets/sentence-transformers/msmarco-bm25)
-        - [`sentence_transformers.multi_vector_encoder.evaluation.MultiVectorTripletEvaluator`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/evaluation.html)
+        - [`sentence_transformers.multi_vector_encoder.evaluation.MultiVectorTripletEvaluator`](../package_reference/multi_vector_encoder/evaluation.md)
 
     ```python
     from datasets import load_dataset
@@ -432,29 +432,29 @@ Multi-Vector Encoder 모델용으로 Sentence Transformers에 구현되어 있�
 
 ## 트레이너
 
-[`MultiVectorEncoderTrainer`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/trainer.html#sentence_transformers.multi_vector_encoder.trainer.MultiVectorEncoderTrainer)는 앞의 모든 구성 요소가 합쳐지는 곳입니다. 트레이너에 모델, 학습 인수(선택 사항), 학습 데이터세트, 평가 데이터세트(선택 사항), 손실 함수, 평가기(선택 사항)를 지정하기만 하면 학습을 시작할 수 있습니다. 이 모든 구성 요소가 합쳐진 스크립트를 살펴보겠습니다.
+[`MultiVectorEncoderTrainer`](../package_reference/multi_vector_encoder/trainer.md#sentence_transformers.multi_vector_encoder.trainer.MultiVectorEncoderTrainer)는 앞의 모든 구성 요소가 합쳐지는 곳입니다. 트레이너에 모델, 학습 인수(선택 사항), 학습 데이터세트, 평가 데이터세트(선택 사항), 손실 함수, 평가기(선택 사항)를 지정하기만 하면 학습을 시작할 수 있습니다. 이 모든 구성 요소가 합쳐진 스크립트를 살펴보겠습니다.
 
 === "Contrastive (in-batch negatives)"
 
     !!! info "문서"
 
-        1. [`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)
+        1. [`MultiVectorEncoder`](../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)
 
-        2. [`MultiVectorEncoderModelCardData`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model_card.MultiVectorEncoderModelCardData)
+        2. [`MultiVectorEncoderModelCardData`](../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model_card.MultiVectorEncoderModelCardData)
 
         3. [`load_dataset()`](https://huggingface.co/docs/datasets/main/en/package_reference/loading_methods#datasets.load_dataset)
 
-        4. [`MultiVectorMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#sentence_transformers.multi_vector_encoder.losses.MultiVectorMultipleNegativesRankingLoss)
+        4. [`MultiVectorMultipleNegativesRankingLoss`](../package_reference/multi_vector_encoder/losses.md#sentence_transformers.multi_vector_encoder.losses.MultiVectorMultipleNegativesRankingLoss)
 
-        5. [`MultiVectorEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/training_args.html#sentence_transformers.multi_vector_encoder.training_args.MultiVectorEncoderTrainingArguments)
+        5. [`MultiVectorEncoderTrainingArguments`](../package_reference/multi_vector_encoder/training_args.md#sentence_transformers.multi_vector_encoder.training_args.MultiVectorEncoderTrainingArguments)
 
-        6. [`MultiVectorNanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/evaluation.html#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorNanoBEIREvaluator)
+        6. [`MultiVectorNanoBEIREvaluator`](../package_reference/multi_vector_encoder/evaluation.md#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorNanoBEIREvaluator)
 
-        7. [`MultiVectorEncoderTrainer`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/trainer.html#sentence_transformers.multi_vector_encoder.trainer.MultiVectorEncoderTrainer)
+        7. [`MultiVectorEncoderTrainer`](../package_reference/multi_vector_encoder/trainer.md#sentence_transformers.multi_vector_encoder.trainer.MultiVectorEncoderTrainer)
 
-        8. [`MultiVectorEncoder.save_pretrained()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.save_pretrained)
+        8. [`MultiVectorEncoder.save_pretrained()`](../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.save_pretrained)
 
-        9. [`MultiVectorEncoder.push_to_hub()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.push_to_hub)
+        9. [`MultiVectorEncoder.push_to_hub()`](../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.push_to_hub)
 
         - [학습 예제](training/examples.md)
 
@@ -551,29 +551,29 @@ Multi-Vector Encoder 모델용으로 Sentence Transformers에 구현되어 있�
 
 === "Knowledge Distillation"
 
-    가장 강력한 후기 상호작용 모델은 원시 쌍이나 트리플렛이 아니라, 쿼리당 N개의 후보 문서에 대한 강력한 교사(예: [Cross Encoder](../cross_encoder/usage/usage.md))의 순위를 증류해 학습합니다. [lightonai/ms-marco-en-bge](https://huggingface.co/datasets/lightonai/ms-marco-en-bge)가 바로 그것을 제공합니다. 쿼리별 후보 문서 ID와 교사 점수가 들어 있으며, [`resolve_ids()`](https://www.sbert.net/docs/package_reference/util/dataset.html#sentence_transformers.util.dataset.resolve_ids)가 ID를 즉석에서 텍스트로 해석합니다.
+    가장 강력한 후기 상호작용 모델은 원시 쌍이나 트리플렛이 아니라, 쿼리당 N개의 후보 문서에 대한 강력한 교사(예: [Cross Encoder](../cross_encoder/usage/usage.md))의 순위를 증류해 학습합니다. [lightonai/ms-marco-en-bge](https://huggingface.co/datasets/lightonai/ms-marco-en-bge)가 바로 그것을 제공합니다. 쿼리별 후보 문서 ID와 교사 점수가 들어 있으며, [`resolve_ids()`](../package_reference/util/dataset.md#sentence_transformers.util.dataset.resolve_ids)가 ID를 즉석에서 텍스트로 해석합니다.
 
     LateOn 방식의 병목 투영 헤드로 모델을 구성하는 것까지 포함한 전체 지식 증류 실행은 [training_kd.py](https://github.com/huggingface/sentence-transformers/blob/main/examples/multi_vector_encoder/training/msmarco/training_kd.py)를 참고하세요.
 
     !!! info "문서"
 
-        1. [`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)
+        1. [`MultiVectorEncoder`](../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)
 
-        2. [`MultiVectorEncoderModelCardData`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model_card.MultiVectorEncoderModelCardData)
+        2. [`MultiVectorEncoderModelCardData`](../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model_card.MultiVectorEncoderModelCardData)
 
         3. [`load_dataset()`](https://huggingface.co/docs/datasets/main/en/package_reference/loading_methods#datasets.load_dataset)
 
-        4. [`MultiVectorDistillKLDivLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#sentence_transformers.multi_vector_encoder.losses.MultiVectorDistillKLDivLoss)
+        4. [`MultiVectorDistillKLDivLoss`](../package_reference/multi_vector_encoder/losses.md#sentence_transformers.multi_vector_encoder.losses.MultiVectorDistillKLDivLoss)
 
-        5. [`MultiVectorEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/training_args.html#sentence_transformers.multi_vector_encoder.training_args.MultiVectorEncoderTrainingArguments)
+        5. [`MultiVectorEncoderTrainingArguments`](../package_reference/multi_vector_encoder/training_args.md#sentence_transformers.multi_vector_encoder.training_args.MultiVectorEncoderTrainingArguments)
 
-        6. [`MultiVectorNanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/evaluation.html#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorNanoBEIREvaluator)
+        6. [`MultiVectorNanoBEIREvaluator`](../package_reference/multi_vector_encoder/evaluation.md#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorNanoBEIREvaluator)
 
-        7. [`MultiVectorEncoderTrainer`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/trainer.html#sentence_transformers.multi_vector_encoder.trainer.MultiVectorEncoderTrainer)
+        7. [`MultiVectorEncoderTrainer`](../package_reference/multi_vector_encoder/trainer.md#sentence_transformers.multi_vector_encoder.trainer.MultiVectorEncoderTrainer)
 
-        8. [`MultiVectorEncoder.save_pretrained()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.save_pretrained)
+        8. [`MultiVectorEncoder.save_pretrained()`](../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.save_pretrained)
 
-        9. [`MultiVectorEncoder.push_to_hub()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.push_to_hub)
+        9. [`MultiVectorEncoder.push_to_hub()`](../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.push_to_hub)
 
         - [학습 예제](training/examples.md)
 
@@ -690,12 +690,12 @@ Multi-Vector Encoder 모델용으로 Sentence Transformers에 구현되어 있�
 
 ## 다중 데이터세트 학습
 
-최고 성능의 모델은 여러 데이터세트를 한꺼번에 사용해 학습합니다. 보통은 데이터세트마다 형식이 달라 상당히 까다롭습니다. 그러나 [`MultiVectorEncoderTrainer`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/trainer.html#sentence_transformers.multi_vector_encoder.trainer.MultiVectorEncoderTrainer)는 각 데이터세트를 같은 형식으로 변환하지 않고도 여러 데이터세트로 학습할 수 있습니다. 데이터세트마다 다른 손실 함수를 적용할 수도 있습니다. 여러 데이터세트로 학습하는 단계는 다음과 같습니다.
+최고 성능의 모델은 여러 데이터세트를 한꺼번에 사용해 학습합니다. 보통은 데이터세트마다 형식이 달라 상당히 까다롭습니다. 그러나 [`MultiVectorEncoderTrainer`](../package_reference/multi_vector_encoder/trainer.md#sentence_transformers.multi_vector_encoder.trainer.MultiVectorEncoderTrainer)는 각 데이터세트를 같은 형식으로 변환하지 않고도 여러 데이터세트로 학습할 수 있습니다. 데이터세트마다 다른 손실 함수를 적용할 수도 있습니다. 여러 데이터세트로 학습하는 단계는 다음과 같습니다.
 
 - `train_dataset`(그리고 선택적으로 `eval_dataset`)으로 [`Dataset`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.Dataset) 인스턴스의 딕셔너리(또는 [`DatasetDict`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.DatasetDict))를 사용합니다.
 - (선택 사항) 데이터세트 이름을 손실에 매핑하는 손실 함수 딕셔너리를 사용합니다. 데이터세트마다 다른 손실 함수를 사용하려는 경우에만 필요합니다.
 
-각 학습/평가 배치에는 데이터세트 중 하나의 샘플만 들어갑니다. 여러 데이터세트에서 배치를 샘플링하는 순서는 [`MultiDatasetBatchSamplers`](https://www.sbert.net/docs/package_reference/base/sampler.html#sentence_transformers.base.sampler.MultiDatasetBatchSamplers) 열거형으로 정의하며, `multi_dataset_batch_sampler`를 통해 [`MultiVectorEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/training_args.html#sentence_transformers.multi_vector_encoder.training_args.MultiVectorEncoderTrainingArguments)에 전달할 수 있습니다. 유효한 옵션은 다음과 같습니다.
+각 학습/평가 배치에는 데이터세트 중 하나의 샘플만 들어갑니다. 여러 데이터세트에서 배치를 샘플링하는 순서는 [`MultiDatasetBatchSamplers`](../package_reference/base/sampler.md#sentence_transformers.base.sampler.MultiDatasetBatchSamplers) 열거형으로 정의하며, `multi_dataset_batch_sampler`를 통해 [`MultiVectorEncoderTrainingArguments`](../package_reference/multi_vector_encoder/training_args.md#sentence_transformers.multi_vector_encoder.training_args.MultiVectorEncoderTrainingArguments)에 전달할 수 있습니다. 유효한 옵션은 다음과 같습니다.
 
 - `MultiDatasetBatchSamplers.ROUND_ROBIN`: 데이터세트 하나가 소진될 때까지 각 데이터세트에서 라운드 로빈 방식으로 샘플링합니다. 이 전략에서는 각 데이터세트의 모든 샘플이 사용되지 않을 수 있지만, 각 데이터세트에서 똑같이 샘플링합니다.
 - `MultiDatasetBatchSamplers.PROPORTIONAL`(기본값): 각 데이터세트에서 크기에 비례해 샘플링합니다. 이 전략에서는 각 데이터세트의 모든 샘플이 사용되며, 큰 데이터세트에서 더 자주 샘플링합니다.
@@ -705,22 +705,22 @@ Multi-Vector Encoder 모델용으로 Sentence Transformers에 구현되어 있�
 
 Multi-Vector Encoder 모델에는 학습할 때 알아 두어야 할 특성이 몇 가지 있습니다.
 
-1. 대조 손실의 기본값은 PyLate와 같은 `scale=1.0`(즉, `temperature=1.0`)이며, 밀집 모델용 [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)의 기본값 `scale=20.0`과 다릅니다. 20.0은 *유계인* 코사인 유사도(`[-1, 1]`)를 증폭하기 위한 값이지만, MaxSim은 쿼리 토큰 유사도의 *유계가 아닌* 합(범위 `~[0, num_query_tokens]`)이므로 증폭이 필요하지 않습니다. 밀집 모델용 손실이 내적 유사도에 `scale=1`을 권장하는 것과 정확히 같은 이유입니다. 여기서 `scale`을 크게 하면 소프트맥스가 포화되어 기울기가 사라집니다.
-2. 가장 강력한 후기 상호작용 모델은 텍스트 쌍이나 트리플렛으로 직접 학습하는 대신, 거의 예외 없이 [`MultiVectorDistillKLDivLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#sentence_transformers.multi_vector_encoder.losses.MultiVectorDistillKLDivLoss)를 사용해 더 강력한 교사 모델에서 n-way 지식 증류로 학습합니다. [트레이너](#trainer) 아래의 Knowledge Distillation 탭을 참고하세요.
-3. 배치 내 네거티브 손실은 배치 크기가 클수록 큰 이점을 얻습니다. GPU 메모리가 병목이라면 [`CachedMultiVectorMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#sentence_transformers.multi_vector_encoder.losses.CachedMultiVectorMultipleNegativesRankingLoss)가 [GradCache](https://huggingface.co/papers/2101.06983)를 통해 약간의 속도 손실만으로 훨씬 큰 유효 배치 크기를 달성합니다.
+1. 대조 손실의 기본값은 PyLate와 같은 `scale=1.0`(즉, `temperature=1.0`)이며, 밀집 모델용 [`MultipleNegativesRankingLoss`](../package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)의 기본값 `scale=20.0`과 다릅니다. 20.0은 *유계인* 코사인 유사도(`[-1, 1]`)를 증폭하기 위한 값이지만, MaxSim은 쿼리 토큰 유사도의 *유계가 아닌* 합(범위 `~[0, num_query_tokens]`)이므로 증폭이 필요하지 않습니다. 밀집 모델용 손실이 내적 유사도에 `scale=1`을 권장하는 것과 정확히 같은 이유입니다. 여기서 `scale`을 크게 하면 소프트맥스가 포화되어 기울기가 사라집니다.
+2. 가장 강력한 후기 상호작용 모델은 텍스트 쌍이나 트리플렛으로 직접 학습하는 대신, 거의 예외 없이 [`MultiVectorDistillKLDivLoss`](../package_reference/multi_vector_encoder/losses.md#sentence_transformers.multi_vector_encoder.losses.MultiVectorDistillKLDivLoss)를 사용해 더 강력한 교사 모델에서 n-way 지식 증류로 학습합니다. [트레이너](#trainer) 아래의 Knowledge Distillation 탭을 참고하세요.
+3. 배치 내 네거티브 손실은 배치 크기가 클수록 큰 이점을 얻습니다. GPU 메모리가 병목이라면 [`CachedMultiVectorMultipleNegativesRankingLoss`](../package_reference/multi_vector_encoder/losses.md#sentence_transformers.multi_vector_encoder.losses.CachedMultiVectorMultipleNegativesRankingLoss)가 [GradCache](https://huggingface.co/papers/2101.06983)를 통해 약간의 속도 손실만으로 훨씬 큰 유효 배치 크기를 달성합니다.
 4. 베이스 트랜스포머에서 새로 만든 모델은 전통적인 ColBERT 토큰화 기법(`[MASK]` 쿼리 확장, `[Q]` / `[D]` 접두사, 문서 길이 상한, 구두점 스킵리스트) 없이 시작합니다. 이들은 명시적으로 설정할 가치가 있습니다. 특히 쿼리 확장과 접두사 토큰은 공개된 체크포인트 대부분이 사용하는 전통적인 방식의 일부입니다. 전체 기본값과 각각을 변경하는 방법은 [사용자 정의 모델 만들기](usage/custom_models.md)를 참고하세요.
-5. 다중 벡터 모델은 MaxSim으로 평가하며(학습 중 점수 계산도 마찬가지), 쿼리 토큰별 점수 기여도를 살펴볼 수 있습니다. 이미지 문서의 유사도 맵과 히트맵은 [해석 가능성 유틸리티](https://www.sbert.net/docs/package_reference/multi_vector_encoder/interpretability.html)를 참고하세요.
+5. 다중 벡터 모델은 MaxSim으로 평가하며(학습 중 점수 계산도 마찬가지), 쿼리 토큰별 점수 기여도를 살펴볼 수 있습니다. 이미지 문서의 유사도 맵과 히트맵은 [해석 가능성 유틸리티](../package_reference/multi_vector_encoder/interpretability.md)를 참고하세요.
 
 
 ## SentenceTransformer 학습과의 비교
 
-[`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder) 모델 학습은 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델 학습과 매우 비슷하지만 몇 가지 주요 차이가 있습니다.
+[`MultiVectorEncoder`](../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder) 모델 학습은 [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델 학습과 매우 비슷하지만 몇 가지 주요 차이가 있습니다.
 
-- [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 학습에서는 `router_mapping` 학습 인수로 지정한 경우에만 열이 특정 작업으로 인코딩됩니다. [`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder) 학습에서는 기본적으로 위치에 따라 할당됩니다. 열 이름과 관계없이 첫 번째 열은 `"query"`로, 그 뒤의 모든 열은 `"document"`로 인코딩됩니다. 이 경우에도 `router_mapping`으로 열별로 재정의할 수 있습니다.
-- [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델은 입력마다 임베딩 하나를 생성하지만 [`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder) 모델은 토큰마다 임베딩 하나를 생성합니다. 따라서 쌍의 점수를 코사인 유사도가 아니라 MaxSim으로 계산하며, 이 때문에 대조 손실의 기본값이 `scale=20.0`이 아니라 `scale=1.0`입니다. [학습 팁](#training-tips)을 참고하세요.
+- [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 학습에서는 `router_mapping` 학습 인수로 지정한 경우에만 열이 특정 작업으로 인코딩됩니다. [`MultiVectorEncoder`](../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder) 학습에서는 기본적으로 위치에 따라 할당됩니다. 열 이름과 관계없이 첫 번째 열은 `"query"`로, 그 뒤의 모든 열은 `"document"`로 인코딩됩니다. 이 경우에도 `router_mapping`으로 열별로 재정의할 수 있습니다.
+- [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델은 입력마다 임베딩 하나를 생성하지만 [`MultiVectorEncoder`](../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder) 모델은 토큰마다 임베딩 하나를 생성합니다. 따라서 쌍의 점수를 코사인 유사도가 아니라 MaxSim으로 계산하며, 이 때문에 대조 손실의 기본값이 `scale=20.0`이 아니라 `scale=1.0`입니다. [학습 팁](#training-tips)을 참고하세요.
 - 다중 벡터 모델에는 밀집 모델에 대응하는 것이 없는 토큰화 설정이 있습니다. `[MASK]` 쿼리 확장, `[Q]` / `[D]` 접두사 토큰, 별도의 문서 길이 상한, 구두점 스킵리스트입니다. [사용자 정의 모델 만들기](usage/custom_models.md)를 참고하세요.
 
-[`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델 학습에 관한 자세한 내용은 [Sentence Transformer > 학습 개요](../sentence_transformer/training_overview.md) 문서를 참고하세요.
+[`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델 학습에 관한 자세한 내용은 [Sentence Transformer > 학습 개요](../sentence_transformer/training_overview.md) 문서를 참고하세요.
 
 
 ## 전체 과정 예제

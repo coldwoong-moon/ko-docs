@@ -134,7 +134,7 @@ Dockerfile 작성 방법을 더 알아보려면 다음 자료를 참고하세요
 * [Dockerfile 레퍼런스](../../../reference/dockerfile.md)
 * [Dockerfile 모범 사례](../../../build/building/best-practices.md)
 * [베이스 이미지](../../../build/building/base-images.md)
-* [Gordon](https://docs.docker.com/ai/gordon/). Docker의 AI 어시스턴트가 프로젝트에 맞는 Dockerfile을 생성할 수 있습니다. Gordon에게 코드를 분석하고 사용하는 언어와 프레임워크에 최적화된 Dockerfile을 제안하도록 요청하세요.
+* [Gordon](../../../ai/gordon/index.md). Docker의 AI 어시스턴트가 프로젝트에 맞는 Dockerfile을 생성할 수 있습니다. Gordon에게 코드를 분석하고 사용하는 언어와 프레임워크에 최적화된 Dockerfile을 제안하도록 요청하세요.
 
 ## 다음 단계
 

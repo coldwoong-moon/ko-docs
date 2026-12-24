@@ -14,11 +14,11 @@ Docker는 여러 플랫폼에 내려받아 설치할 수 있습니다. 다음 �
 >
 > 대기업(직원 250명 초과 또는 연간 매출 1,000만 미국 달러 초과)에서 Docker Desktop을 상업적으로 사용하려면 [유료 구독](https://www.docker.com/pricing?ref=Docs&refAction=DocsGetDocker)이 필요합니다.
 
-- [Mac용 Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/): macOS 샌드박스 보안 모델을 사용하며 모든 Docker 도구를 Mac에 제공하는 네이티브 애플리케이션입니다.
+- [Mac용 Docker Desktop](../desktop/setup/install/mac-install.md): macOS 샌드박스 보안 모델을 사용하며 모든 Docker 도구를 Mac에 제공하는 네이티브 애플리케이션입니다.
 
-- [Windows용 Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/): 모든 Docker 도구를 Windows 컴퓨터에 제공하는 네이티브 Windows 애플리케이션입니다.
+- [Windows용 Docker Desktop](../desktop/setup/install/windows-install.md): 모든 Docker 도구를 Windows 컴퓨터에 제공하는 네이티브 Windows 애플리케이션입니다.
 
-- [Linux용 Docker Desktop](https://docs.docker.com/desktop/setup/install/linux/): 모든 Docker 도구를 Linux 컴퓨터에 제공하는 네이티브 Linux 애플리케이션입니다.
+- [Linux용 Docker Desktop](../desktop/setup/install/linux/index.md): 모든 Docker 도구를 Linux 컴퓨터에 제공하는 네이티브 Linux 애플리케이션입니다.
 
 !!! note "Note"
 

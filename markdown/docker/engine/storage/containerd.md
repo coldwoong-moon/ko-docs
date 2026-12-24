@@ -147,4 +147,4 @@ Environment="DOCKER_MIGRATE_SNAPSHOTTER_THRESHOLD=200M"
 
 ## 추가 자료
 
-containerd 이미지 저장소와 Docker Desktop에서의 기능에 대해 자세히 알아보려면 [Docker Desktop의 containerd 이미지 저장소](https://docs.docker.com/desktop/features/containerd/)를 참고하세요.
+containerd 이미지 저장소와 Docker Desktop에서의 기능에 대해 자세히 알아보려면 [Docker Desktop의 containerd 이미지 저장소](../../desktop/features/containerd.md)를 참고하세요.

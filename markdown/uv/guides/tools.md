@@ -299,6 +299,6 @@ $ uv tool run --from nuitka==2.6.7 nuitka --version
 ## 다음 단계
 
 uv로 도구를 관리하는 방법을 더 알아보려면 [도구 개념](../concepts/tools.md) 페이지와
-[명령 레퍼런스](https://docs.astral.sh/uv/reference/cli/#uv-tool)를 참조하세요.
+[명령 레퍼런스](../reference/cli.md#uv-tool)를 참조하세요.
 
 또는 계속 읽어 [프로젝트에서 작업](projects.md)하는 방법을 알아보세요.

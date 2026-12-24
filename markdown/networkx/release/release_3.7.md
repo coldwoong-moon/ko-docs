@@ -1,0 +1,389 @@
+<!-- 원문: https://networkx.org/documentation/stable/release/release_3.7.html | NetworkX 3.7 | 라이선스: BSD-3-Clause | 번역 상태: 완료 -->
+
+# networkx 3.7
+
+networkx 3.7의 릴리스를 알리게 되어 기쁩니다!
+
+## 주요 내용
+
+- 동형 검사 도구 모음을 업그레이드했습니다. 이제 VF2++ 함수가 부분 그래프 동형과 부분 그래프 단사 동형 검사를 제공합니다 ([#8506](https://github.com/networkx/networkx/pull/8506)).
+- 이제 `leiden_communities`와 `leiden_partitions`로 Leiden 기반 커뮤니티 탐지 알고리즘을 지원합니다. Louvain 함수와 비교해 대안이 되며 많은 경우 더 나은 커뮤니티 탐지 알고리즘을 제공합니다 ([#8509](https://github.com/networkx/networkx/pull/8509)).
+- 이제 pygraphviz 라이브러리를 GraphViz 바이너리가 포함된 휠로 `pip`에서 설치할 수 있습니다. 그래프 레이아웃과 렌더링에 NetworkX의 pygraphviz 인터페이스를 더 쉽게 사용할 수 있을 것입니다 ([#8694](https://github.com/networkx/networkx/pull/8694)).
+
+## API 변경 사항
+
+- Expire random lobster dep ([#8499](https://github.com/networkx/networkx/pull/8499)).
+- API: Expire deprecations of could-be isomorphism aliases ([#8498](https://github.com/networkx/networkx/pull/8498)).
+- Proposal to deprecate `bfs_predecessors` ([#8494](https://github.com/networkx/networkx/pull/8494)).
+- Change maximal_independent_set to return set instead of list ([#8564](https://github.com/networkx/networkx/pull/8564)).
+- Add centroid as alias to barycenter ([#8622](https://github.com/networkx/networkx/pull/8622)).
+- API: Deprecate p2g module ([#8855](https://github.com/networkx/networkx/pull/8855)).
+
+## 개선 사항
+
+- Adding the Tree Optimization in Floyd Warshall ([#8361](https://github.com/networkx/networkx/pull/8361)).
+- Kruskal MST early break for efficiency ([#8296](https://github.com/networkx/networkx/pull/8296)).
+- create new generator that returns a random k-lift of a d-regular graph ([#8045](https://github.com/networkx/networkx/pull/8045)).
+- Floyd Warshall: Adding support for weight parameter as a callable ([#8386](https://github.com/networkx/networkx/pull/8386)).
+- [ENH] Flow algorithms: Add support for callable capacity parameter ([#8406](https://github.com/networkx/networkx/pull/8406)).
+- fix: add suggestions from #8021 and #8029 to `is_aperiodic` ([#8148](https://github.com/networkx/networkx/pull/8148)).
+- Improve chordal code readability by removing helper function ([#8479](https://github.com/networkx/networkx/pull/8479)).
+- FEAT: Added basic random walk utilities #8378 ([#8383](https://github.com/networkx/networkx/pull/8383)).
+- Implement Constant-Potts Model (for use with Leiden community detection) ([#8507](https://github.com/networkx/networkx/pull/8507)).
+- 동형 검사 도구 모음을 업그레이드했습니다. 이제 VF2++ 함수가 부분 그래프 동형과 부분 그래프 단사 동형 검사를 제공합니다 ([#8506](https://github.com/networkx/networkx/pull/8506)).
+- Adding optional sp arg to closeness_centrality ([#8424](https://github.com/networkx/networkx/pull/8424)).
+- perf: replace built-in sum() with np.sum() in pagerank and katz ([#8561](https://github.com/networkx/networkx/pull/8561)).
+- ENH: Add format parameter to adjacency_matrix ([#8545](https://github.com/networkx/networkx/pull/8545)).
+- Proposal: Add density to `nx.describe` defaults ([#8569](https://github.com/networkx/networkx/pull/8569)).
+- Add utility to extract faces from PlanarEmbedding ([#8512](https://github.com/networkx/networkx/pull/8512)).
+- Improving views exceptions ([#8588](https://github.com/networkx/networkx/pull/8588)).
+- Optimize `_build_paths_from_predecessors` stack logic for 30-40% speedup ([#8460](https://github.com/networkx/networkx/pull/8460)).
+- EHN: Add nonedge argument to from_numpy_array and complete the roundtrip ([#8552](https://github.com/networkx/networkx/pull/8552)).
+- State-of-the-art implementation of Tarjan’s algorithm ([#8615](https://github.com/networkx/networkx/pull/8615)).
+- Add description and keywords support to GEXF reader/writer ([#8629](https://github.com/networkx/networkx/pull/8629)).
+- DOC: more `barycenter` and `centroid` equivalence ([#8630](https://github.com/networkx/networkx/pull/8630)).
+- ENH: Add Barber’s bipartite modularity quality function ([#8618](https://github.com/networkx/networkx/pull/8618)).
+- 이제 `leiden_communities`와 `leiden_partitions`로 Leiden 기반 커뮤니티 탐지 알고리즘을 지원합니다. Louvain 함수와 비교해 대안이 되며 많은 경우 더 나은 커뮤니티 탐지 알고리즘을 제공합니다 ([#8509](https://github.com/networkx/networkx/pull/8509)).
+- ENH: Add Shen’s overlapping modularity quality function ([#8647](https://github.com/networkx/networkx/pull/8647)).
+- ENH: leiden test and doc_string improvements ([#8656](https://github.com/networkx/networkx/pull/8656)).
+- Add butterflies() to bipartite cluster module ([#8591](https://github.com/networkx/networkx/pull/8591)).
+- Avoid O(E) lookup in nx.display -issue8639 ([#8663](https://github.com/networkx/networkx/pull/8663)).
+- Add HITS algorithm benchmark to benchmark suite ([#8625](https://github.com/networkx/networkx/pull/8625)).
+- Add DAG antichain width ([#8654](https://github.com/networkx/networkx/pull/8654)).
+- escape tuple labels in generate_gml ([#8755](https://github.com/networkx/networkx/pull/8755)).
+- Speed up the residual flow reset in `edmonds_karp` and simplify the `minimum_cut` partition ([#8756](https://github.com/networkx/networkx/pull/8756)).
+- Avoid building the flow dict in maximum_flow_value ([#8754](https://github.com/networkx/networkx/pull/8754)).
+- ENH: add n_samples parameter to rich_club_coefficient for multi-sample averaging ([#8721](https://github.com/networkx/networkx/pull/8721)).
+- Simplifying _build_paths_from_predecessors - 10% faster ([#8844](https://github.com/networkx/networkx/pull/8844)).
+- {label=Highlight} 동형 검사 도구 모음을 업그레이드했습니다. 대칭을 고려하는 ISMAGS 동형 및 부분 그래프 동형 검사 도구가 이제 방향 그래프와 다중 그래프를 지원합니다. 또한 (유도) 부분 그래프 동형에 더해 (비유도 부분 그래프) 단사 동형도 지원합니다 ([#8838](https://github.com/networkx/networkx/pull/8838)).
+- ENH: adding magnetic_laplacian_matrix ([#8562](https://github.com/networkx/networkx/pull/8562)).
+- ENH: Speed up connectivity checks in random_reference and lattice_reference ([#8893](https://github.com/networkx/networkx/pull/8893)).
+- [BUG][PERF] Fix ISMAGS directed matching and monomorphism overhead ([#8900](https://github.com/networkx/networkx/pull/8900)).
+- Add: Shrikhande graph ([#8884](https://github.com/networkx/networkx/pull/8884)).
+
+## 버그 수정
+
+- Bug: Floyd Warshall: resolved self positive loop bug introduced in #8386 ([#8425](https://github.com/networkx/networkx/pull/8425)).
+- Bugfix for spring layouts with empty list of fixed nodes ([#8446](https://github.com/networkx/networkx/pull/8446)).
+- Fixed diameter/radius error for null graphs ([#8454](https://github.com/networkx/networkx/pull/8454)).
+- Floyd warshall: raises error if negative cycle is found ([#8440](https://github.com/networkx/networkx/pull/8440)).
+- BUG: fix ISMAGS self-loops error ([#8519](https://github.com/networkx/networkx/pull/8519)).
+- Fix cost function in min_weighted_dominating_set ([#8531](https://github.com/networkx/networkx/pull/8531)).
+- Fix sparse heuristic not applied to diagonal blocks in stochastic_block_model ([#8557](https://github.com/networkx/networkx/pull/8557)).
+- BUG: fix SpanningTreeIterator AttributeError when using next() directly ([#8584](https://github.com/networkx/networkx/pull/8584)).
+- Fix all_node_cuts: correct Even-Tarjan reduction for Kanevsky’s algorithm ([#8586](https://github.com/networkx/networkx/pull/8586)).
+- fix multigraph isomorphism tests and fix support in ISMAGS and in VF2pp ([#8616](https://github.com/networkx/networkx/pull/8616)).
+- BUG: Make argmap._lazy_compile thread-safe ([#8659](https://github.com/networkx/networkx/pull/8659)).
+- reject out-of-range bytes in graph6/sparse6 decoders ([#8692](https://github.com/networkx/networkx/pull/8692)).
+- Fix: bug with mean degree part of geometric_soft_configuration_model ([#8726](https://github.com/networkx/networkx/pull/8726)).
+- Fix k_components losing or truncating k-components ([#8734](https://github.com/networkx/networkx/pull/8734)).
+- Fix ISMAGS ignoring matches when graph has extra node/edge colors (gh-8738) ([#8800](https://github.com/networkx/networkx/pull/8800)).
+- BUG: reverse the map returned by vf2pp functions ([#8813](https://github.com/networkx/networkx/pull/8813)).
+- BUG: Fix node connectivity and node cuts for digraphs ([#8837](https://github.com/networkx/networkx/pull/8837)).
+- BUG: Use power iteration as the default HITS implementation ([#8620](https://github.com/networkx/networkx/pull/8620)).
+- BUG: group betweenness gives incorrect values for undirected connected graph ([#8879](https://github.com/networkx/networkx/pull/8879)).
+- BUG: Group betweenness centrality counts paths incorrectly for directed but not strongly connected ([#8880](https://github.com/networkx/networkx/pull/8880)).
+- BUG: Group betweenness skips adjustments if any sigma is zero ([#8881](https://github.com/networkx/networkx/pull/8881)).
+- BUG: Handle KeyErrors in directed not strongly-connected group_betweenness_centrality ([#8882](https://github.com/networkx/networkx/pull/8882)).
+- BUG: correct normalization of group betweenness centrality when endpoints is true ([#8883](https://github.com/networkx/networkx/pull/8883)).
+- [BUG][PERF] Fix ISMAGS directed matching and monomorphism overhead ([#8900](https://github.com/networkx/networkx/pull/8900)).
+- BUG: Fix vf2 handling of isomorphism_iter with isolated subgraph nodes ([#8895](https://github.com/networkx/networkx/pull/8895)).
+- fix: handle empty candidate sets in ISMAGS.largest_common_subgraph ([#8890](https://github.com/networkx/networkx/pull/8890)).
+- BUG: Hold the graph weakly in cached edge and degree views ([#8892](https://github.com/networkx/networkx/pull/8892)).
+
+## 문서
+
+- Improving FP recommendations ([#8381](https://github.com/networkx/networkx/pull/8381)).
+- DOC: add Reporting Views reference page and include in toctree ([#8379](https://github.com/networkx/networkx/pull/8379)).
+- Betweenness documentation definitions should match default behavior ([#8380](https://github.com/networkx/networkx/pull/8380)).
+- docs: clarify chordal_cycle_graph degree for multigraph vs simple graph ([#8396](https://github.com/networkx/networkx/pull/8396)).
+- DOC: dedup graph setup in fp tutorial cells ([#8391](https://github.com/networkx/networkx/pull/8391)).
+- Clarify decorator usage in backend implementations ([#8384](https://github.com/networkx/networkx/pull/8384)).
+- DOC: Warn that env vars must be set before importing networkx ([#8385](https://github.com/networkx/networkx/pull/8385)).
+- Update PGF/TikZ link ([#8415](https://github.com/networkx/networkx/pull/8415)).
+- Consolidate reportviews documentation ([#8394](https://github.com/networkx/networkx/pull/8394)).
+- Document betweenness normalizations correctly ([#8401](https://github.com/networkx/networkx/pull/8401)).
+- DOC: Add nx-guides cross-link to plot_lca example ([#8407](https://github.com/networkx/networkx/pull/8407)).
+- DOC: Update link to football data ([#8419](https://github.com/networkx/networkx/pull/8419)).
+- Clarify that bfs_predecessors() does not actually search through predecessors ([#8445](https://github.com/networkx/networkx/pull/8445)).
+- Add example to filter multiedges in `edge_subgraph` docstring ([#8409](https://github.com/networkx/networkx/pull/8409)).
+- Doc: Add nx_pydot to DOT file documentation ([#8433](https://github.com/networkx/networkx/pull/8433)).
+- Adopt scikit-learn’s agentic AI policy ([#8468](https://github.com/networkx/networkx/pull/8468)).
+- Clarify a note on graph ordering in graph_atlas_g docstring ([#8475](https://github.com/networkx/networkx/pull/8475)).
+- DOC: Update import convention for bipartite docstring examples ([#8477](https://github.com/networkx/networkx/pull/8477)).
+- DOC: Use `dict(G.degree)` in examples ([#8490](https://github.com/networkx/networkx/pull/8490)).
+- Fix typo: thrid-party to third-party in tutorial ([#8502](https://github.com/networkx/networkx/pull/8502)).
+- Fix: minor typo in docstring ([#8532](https://github.com/networkx/networkx/pull/8532)).
+- DOC: Add docstring examples to `random_walk` ([#8535](https://github.com/networkx/networkx/pull/8535)).
+- DOC: first step to add football.zip to examples directory ([#8537](https://github.com/networkx/networkx/pull/8537)).
+- DOC: Add football example using url to our own examples github folder ([#8538](https://github.com/networkx/networkx/pull/8538)).
+- DOC: Remove Good First Issue references from docs ([#8551](https://github.com/networkx/networkx/pull/8551)).
+- DOC: Add note about from_scipy_sparse_array treating zeros as explicit zeros ([#8553](https://github.com/networkx/networkx/pull/8553)).
+- Update maximal_independent_set docstring ([#8555](https://github.com/networkx/networkx/pull/8555)).
+- Add examples to `degree_histogram` docstring ([#8571](https://github.com/networkx/networkx/pull/8571)).
+- Gallery: Fix and update `basic_properties` example ([#8568](https://github.com/networkx/networkx/pull/8568)).
+- Added example for `SpanningTreeIterator` to find min spanning trees ([#8556](https://github.com/networkx/networkx/pull/8556)).
+- Gallery: Update basic read/write example ([#8570](https://github.com/networkx/networkx/pull/8570)).
+- Gallery: split simple graph example into two separate ones ([#8567](https://github.com/networkx/networkx/pull/8567)).
+- Fix broken links in quotient_graph docstring and other minor doc warnings ([#8598](https://github.com/networkx/networkx/pull/8598)).
+- Gallery: Improve plot_dag example ([#8600](https://github.com/networkx/networkx/pull/8600)).
+- Gallery: Improve plot_degree_sequence example ([#8601](https://github.com/networkx/networkx/pull/8601)).
+- Enhance has_cycle docstring with usage examples ([#8583](https://github.com/networkx/networkx/pull/8583)).
+- DOC: Remove redundant sphinx links ([#8607](https://github.com/networkx/networkx/pull/8607)).
+- DOC: clarify lazy exception behavior in topological_sort generator ([#8606](https://github.com/networkx/networkx/pull/8606)).
+- Fixed incorrect description of modularity formula for directed graphs ([#8609](https://github.com/networkx/networkx/pull/8609)).
+- DOC: clarify remaining readwrite generator docstrings ([#8619](https://github.com/networkx/networkx/pull/8619)).
+- DOC: Add note about connectionstyle effectiveness ([#8623](https://github.com/networkx/networkx/pull/8623)).
+- DOC: more `barycenter` and `centroid` equivalence ([#8630](https://github.com/networkx/networkx/pull/8630)).
+- DOC: Add xref to nx-guides to gallery overview ([#8650](https://github.com/networkx/networkx/pull/8650)).
+- DOC: Add conference information to visualization in football example ([#8655](https://github.com/networkx/networkx/pull/8655)).
+- leiden: fix “wen” + duplicate “the the” in q_add comment ([#8662](https://github.com/networkx/networkx/pull/8662)).
+- Fix star graph node count in dual_barabasi_albert_graph comment ([#8665](https://github.com/networkx/networkx/pull/8665)).
+- DOC: update to roadmap ([#8684](https://github.com/networkx/networkx/pull/8684)).
+- DOC: Clarify degree_centrality behavior for directed graphs ([#8674](https://github.com/networkx/networkx/pull/8674)).
+- DOC: Fixups for Leiden docstrings ([#8701](https://github.com/networkx/networkx/pull/8701)).
+- DOC: Update install guide ([#8725](https://github.com/networkx/networkx/pull/8725)).
+- Louvain updates to docs and code readability ([#8722](https://github.com/networkx/networkx/pull/8722)).
+- DOC: Add Hiveplotlib to Drawing Docs and External Examples Gallery ([#8714](https://github.com/networkx/networkx/pull/8714)).
+- Clarify attribute behavior in relabel_nodes when multiple nodes map to the same target ([#8704](https://github.com/networkx/networkx/pull/8704)).
+- MAINT: update code of conduct form link to match NumFOCUS link ([#8729](https://github.com/networkx/networkx/pull/8729)).
+- Warn when PageRank convergence check is ineffective ([#8735](https://github.com/networkx/networkx/pull/8735)).
+- DOC: fix lattice_reference niter default (5, not 1) ([#8744](https://github.com/networkx/networkx/pull/8744)).
+- Fix typos in comments and docstrings ([#8750](https://github.com/networkx/networkx/pull/8750)).
+- DOC: Add example of floating point handling for maximum_flow capacity ([#8761](https://github.com/networkx/networkx/pull/8761)).
+- DOC: minor tweaks to biconnected docstring examples ([#8765](https://github.com/networkx/networkx/pull/8765)).
+- BUG: fix bfs_successors yielding empty tuple for zero-successor source ([#8799](https://github.com/networkx/networkx/pull/8799)).
+- DOC: clarify method=’unweighted’ behavior in all_shortest_paths helpers ([#8817](https://github.com/networkx/networkx/pull/8817)).
+- Fix docstring parameters that are not in the signature ([#8819](https://github.com/networkx/networkx/pull/8819)).
+- Raise NetworkXError on unknown attribute class in GEXF reader ([#8818](https://github.com/networkx/networkx/pull/8818)).
+- DOC: add example of immediate post-dominators ([#8824](https://github.com/networkx/networkx/pull/8824)).
+- Fix four docstring parameter names that do not match the signature ([#8822](https://github.com/networkx/networkx/pull/8822)).
+- DOC: Add details about steiner tree approxmation for disconnected graphs ([#8850](https://github.com/networkx/networkx/pull/8850)).
+- DOC: Fix broken link in `leiden_partitions` ([#8852](https://github.com/networkx/networkx/pull/8852)).
+- DOC: Fixup communicability ([#8851](https://github.com/networkx/networkx/pull/8851)).
+- DOC: document bfs_layout raises ([#8868](https://github.com/networkx/networkx/pull/8868)).
+- Add and correct ISMAGS method docs ([#8856](https://github.com/networkx/networkx/pull/8856)).
+- DOC: Fix write graphml docstring examples ([#8873](https://github.com/networkx/networkx/pull/8873)).
+- DOC: Fix edgelist docstring examples ([#8876](https://github.com/networkx/networkx/pull/8876)).
+- DOC: Fix TeX docstring examples ([#8874](https://github.com/networkx/networkx/pull/8874)).
+- DOC: Fixing adjlist docstring examples ([#8875](https://github.com/networkx/networkx/pull/8875)).
+- DOC: Fix gexf docstring examples ([#8877](https://github.com/networkx/networkx/pull/8877)).
+- DOC: Fixing `bipartite.write_edgelist` docstring examples ([#8872](https://github.com/networkx/networkx/pull/8872)).
+- DOC: Fix pajek docstring examples ([#8888](https://github.com/networkx/networkx/pull/8888)).
+- DOC: Update bipartite.read_edgelist docstring examples ([#8887](https://github.com/networkx/networkx/pull/8887)).
+- DOC: Fix multiadjlist docstring examples ([#8886](https://github.com/networkx/networkx/pull/8886)).
+- DOC: Fix gml docstring examples ([#8894](https://github.com/networkx/networkx/pull/8894)).
+- [BUG][PERF] Fix ISMAGS directed matching and monomorphism overhead ([#8900](https://github.com/networkx/networkx/pull/8900)).
+- DOC: Fix Parameters indentation in generate_gexf ([#8897](https://github.com/networkx/networkx/pull/8897)).
+- Expose *Matcher classes to get them into the objects inventory ([#8903](https://github.com/networkx/networkx/pull/8903)).
+
+## 유지 관리
+
+- Relaxes check for undirected edge node ordering when backends are used for networkx tests ([#8376](https://github.com/networkx/networkx/pull/8376)).
+- Revert “pin python 3.14 to be version 3.14.0 until dataclasses are fixed (#8365)” ([#8382](https://github.com/networkx/networkx/pull/8382)).
+- MAINT: Single implementation for different returns ([#8392](https://github.com/networkx/networkx/pull/8392)).
+- CI: Build docs in parallel ([#8344](https://github.com/networkx/networkx/pull/8344)).
+- BENCH: Add minimum spanning tree to benchmarks ([#8403](https://github.com/networkx/networkx/pull/8403)).
+- fix: circular_ladder_graph edge cases for n < 2 ([#8399](https://github.com/networkx/networkx/pull/8399)).
+- Fix/refactor dag root to leaf ([#8437](https://github.com/networkx/networkx/pull/8437)).
+- fix: preserve string positions in to_agraph conversion (Fixes #8203) ([#8397](https://github.com/networkx/networkx/pull/8397)).
+- BUG: forceatlas2 layout with nonarray complete initial positions ([#8451](https://github.com/networkx/networkx/pull/8451)).
+- Add benchmarks for is_chordal ([#8462](https://github.com/networkx/networkx/pull/8462)).
+- Explicitly install nx after deps ([#8469](https://github.com/networkx/networkx/pull/8469)).
+- Minor improvements to chordal_graph_treewidth ([#8470](https://github.com/networkx/networkx/pull/8470)).
+- DOC: Eliminate sphinx build warnings ([#8474](https://github.com/networkx/networkx/pull/8474)).
+- CI: Bump dispatch workflow python version ([#8480](https://github.com/networkx/networkx/pull/8480)).
+- Update minimum dependencies (SPEC 0) and drop python 3.11 ([#8482](https://github.com/networkx/networkx/pull/8482)).
+- Remove _hits_scipy code that has been deprecated ([#8483](https://github.com/networkx/networkx/pull/8483)).
+- DOC: footnote -> hyperlink ([#8493](https://github.com/networkx/networkx/pull/8493)).
+- Linting exceptions ([#8496](https://github.com/networkx/networkx/pull/8496)).
+- BUGFIX: spring energy and ARF layouts with zero iterations ([#8486](https://github.com/networkx/networkx/pull/8486)).
+- Expire random lobster dep ([#8499](https://github.com/networkx/networkx/pull/8499)).
+- MAINT: Reuse `could_be_isomorphic` in `fast_/faster_` variants ([#8497](https://github.com/networkx/networkx/pull/8497)).
+- API: Expire deprecations of could-be isomorphism aliases ([#8498](https://github.com/networkx/networkx/pull/8498)).
+- MAINT: Bump linters ([#8513](https://github.com/networkx/networkx/pull/8513)).
+- CI: Use pixi for CI platform/OS independent tasks ([#8508](https://github.com/networkx/networkx/pull/8508)).
+- CI: Explicitly add pip as a dep while resolving doc env ([#8522](https://github.com/networkx/networkx/pull/8522)).
+- Minor random_walks test refactor ([#8524](https://github.com/networkx/networkx/pull/8524)).
+- Refactor random walk implementation ([#8525](https://github.com/networkx/networkx/pull/8525)).
+- Minor update to zip examples ([#8544](https://github.com/networkx/networkx/pull/8544)).
+- TST: Dedup and refactor closeness centrality tests ([#8548](https://github.com/networkx/networkx/pull/8548)).
+- MAINT: clarify error when RandomState is used with random API ([#8558](https://github.com/networkx/networkx/pull/8558)).
+- MAINT: remove unused functions and imports ([#8572](https://github.com/networkx/networkx/pull/8572)).
+- MAINT: Minor readability tweaks to pagerank ([#8582](https://github.com/networkx/networkx/pull/8582)).
+- Raise ValueError in `write_gexf` for mixed typed attributes ([#8549](https://github.com/networkx/networkx/pull/8549)).
+- BUG: Handle small graphs in information_centrality ([#7475](https://github.com/networkx/networkx/pull/7475)).
+- CI: fix benchmark PR workflow checkout ([#8633](https://github.com/networkx/networkx/pull/8633)).
+- Followup that fixes import order ([#8634](https://github.com/networkx/networkx/pull/8634)).
+- MAINT: remove unused imports and dead helpers ([#8627](https://github.com/networkx/networkx/pull/8627)).
+- MAINT: Handle insufficient degree Pearson samples ([#8628](https://github.com/networkx/networkx/pull/8628)).
+- Optimize VF2 GMState frontier update by removing full core scan ([#8649](https://github.com/networkx/networkx/pull/8649)).
+- MAINT: Avoid subgraph views in `strategy_connected_sequential` ([#8643](https://github.com/networkx/networkx/pull/8643)).
+- Cleanup butterflies tests ([#8664](https://github.com/networkx/networkx/pull/8664)).
+- Remove unused dsum variable from havel_hakimi_graph ([#8678](https://github.com/networkx/networkx/pull/8678)).
+- CI: networkx default deps were leaking into the pixi default env ([#8683](https://github.com/networkx/networkx/pull/8683)).
+- DOC/CI: Update github label requirements for user experience ([#8689](https://github.com/networkx/networkx/pull/8689)).
+- CI: Redo benchmarks to use pixi around asv ([#8688](https://github.com/networkx/networkx/pull/8688)).
+- MAINT: Fix ci permissions ([#8690](https://github.com/networkx/networkx/pull/8690)).
+- MAINT: Minor touchups to lexicographical_toplogical_sort ([#8695](https://github.com/networkx/networkx/pull/8695)).
+- MAINT: Rm MANIFEST.in ([#8700](https://github.com/networkx/networkx/pull/8700)).
+- CI: Add image comparison tests to pre-release workflows ([#8699](https://github.com/networkx/networkx/pull/8699)).
+- MAINT: Avoid subgraph views in `is_forest` ([#8642](https://github.com/networkx/networkx/pull/8642)).
+- TST, MAINT: explict graphviz check for test_pydot ([#8702](https://github.com/networkx/networkx/pull/8702)).
+- CI: Fix circleci artifact redirector permissions ([#8707](https://github.com/networkx/networkx/pull/8707)).
+- write xsd:boolean true/false for dynamic gexf attvalues ([#8709](https://github.com/networkx/networkx/pull/8709)).
+- escape quotes and backslashes in pajek make_qstr ([#8693](https://github.com/networkx/networkx/pull/8693)).
+- Louvain updates to docs and code readability ([#8722](https://github.com/networkx/networkx/pull/8722)).
+- Align boruvka_mst_edges keys default with kruskal/prim and fix docstring typo ([#8728](https://github.com/networkx/networkx/pull/8728)).
+- TST: Test maintenance for `test_clique.py` ([#8214](https://github.com/networkx/networkx/pull/8214)).
+- Optimize Leiden data handling ([#8715](https://github.com/networkx/networkx/pull/8715)).
+- MAINT: Avoid Louvain infinite loops ([#8757](https://github.com/networkx/networkx/pull/8757)).
+- MAINT: avoid timeouts on circleci ([#8758](https://github.com/networkx/networkx/pull/8758)).
+- MAINT: bump copyright year before release ([#8766](https://github.com/networkx/networkx/pull/8766)).
+- BENCH: Add `clustering` to algorithm benchmarks ([#8764](https://github.com/networkx/networkx/pull/8764)).
+- CI: Add back –doctest-modules flag to base tests ([#8696](https://github.com/networkx/networkx/pull/8696)).
+- Prune nested components in `k_components` reconstruction and add tests the private helpers ([#8753](https://github.com/networkx/networkx/pull/8753)).
+- Fix `reverse` to preserve all attributes in dispatch conversions ([#8807](https://github.com/networkx/networkx/pull/8807)).
+- Clear the dispatch cache in `remove_{node,edge}_attributes` ([#8806](https://github.com/networkx/networkx/pull/8806)).
+- Fix “accidentally quadratic” use of list as queue in `full_rary_tree` ([#8808](https://github.com/networkx/networkx/pull/8808)).
+- MAINT: allow isomorphism match helpers to be lists or not ([#8803](https://github.com/networkx/networkx/pull/8803)).
+- fix: correct typo in test variable name ([#8809](https://github.com/networkx/networkx/pull/8809)).
+- Allow spectral_layout to handle dim>=len(G). Added dim tests ([#8801](https://github.com/networkx/networkx/pull/8801)).
+- META: Add agents.md ([#8843](https://github.com/networkx/networkx/pull/8843)).
+- MNT: Use linalg.eigh to compute HITS eigenvalues ([#8859](https://github.com/networkx/networkx/pull/8859)).
+- TST: parameterizing with iterables is deprecated in pytest ([#8858](https://github.com/networkx/networkx/pull/8858)).
+- TST: Cleanup & modernize the minimum cuts test suite ([#8864](https://github.com/networkx/networkx/pull/8864)).
+- MAINT: Refactor communicability tests ([#8869](https://github.com/networkx/networkx/pull/8869)).
+- ENH: Use linear algebra to compute communicability ([#8870](https://github.com/networkx/networkx/pull/8870)).
+- MNT: Raise warnings to errors while running pytest ([#8860](https://github.com/networkx/networkx/pull/8860)).
+- MAINT: sparse.eye is deprecated, use eye_array ([#8901](https://github.com/networkx/networkx/pull/8901)).
+- BUG: Fix _hits_numpy inf/NaN when eigh returns negated eigenvector ([#8899](https://github.com/networkx/networkx/pull/8899)).
+- Fix typo while dispatching vf2pp ([#8904](https://github.com/networkx/networkx/pull/8904)).
+- Support for Py3.15 ([#8896](https://github.com/networkx/networkx/pull/8896)).
+- Update minimum dependencies (SPEC 0) ([#8916](https://github.com/networkx/networkx/pull/8916)).
+
+## 기타
+
+- TST: Common tests for all isomorphism algorithms ([#8412](https://github.com/networkx/networkx/pull/8412)).
+- TST: Add test cases for len(G) != 3 ([#8675](https://github.com/networkx/networkx/pull/8675)).
+- TST: shorten leiden tests ([#8687](https://github.com/networkx/networkx/pull/8687)).
+- TST: Update pytest-mpl baselines for matplotlib v3.11 ([#8698](https://github.com/networkx/networkx/pull/8698)).
+- Adding regression test for duplicate shortest-paths ([#8840](https://github.com/networkx/networkx/pull/8840)).
+
+## 기여자
+
+이 릴리스에 추가된 저자 72명(알파벳순):
+
+- [@Aka2210](https://github.com/Aka2210)
+- [@dean985](https://github.com/dean985)
+- [@deepakganesh78](https://github.com/deepakganesh78)
+- [@dk-gh](https://github.com/dk-gh)
+- [@floppy73](https://github.com/floppy73)
+- [@gulshan-123](https://github.com/gulshan-123)
+- [@OliCheesman](https://github.com/OliCheesman)
+- [@romazu](https://github.com/romazu)
+- [@satemochi](https://github.com/satemochi)
+- [@sean-chernov](https://github.com/sean-chernov)
+- [@uwezkhan](https://github.com/uwezkhan)
+- Alain Kadar ([@AlainKadar](https://github.com/AlainKadar))
+- Alejandro Candioti ([@amcandio](https://github.com/amcandio))
+- Aman Jha ([@AmanJha016](https://github.com/AmanJha016))
+- Anton Karpov ([@karpovantonme](https://github.com/karpovantonme))
+- Berqia Mouad ([@BerqiaMouad](https://github.com/BerqiaMouad))
+- Buha Deep maheshbhai ([@DeepBuha06](https://github.com/DeepBuha06))
+- Caiwen ([@caiwen666](https://github.com/caiwen666))
+- Charlie Tonneslan ([@c-tonneslan](https://github.com/c-tonneslan))
+- Chintan ([@ChinTn](https://github.com/ChinTn))
+- Cursor Agent ([@cursoragent](https://github.com/cursoragent))
+- Dan Schult ([@dschult](https://github.com/dschult))
+- DESHWAL ADITYA JITENDER ([@Aditya-Deshwal23](https://github.com/Aditya-Deshwal23))
+- Dipak Chaudhari ([@dchaudhari7177](https://github.com/dchaudhari7177))
+- Dresden ([@DresdenGman](https://github.com/DresdenGman))
+- edvatar ([@toroleapinc](https://github.com/toroleapinc))
+- Erik Welch ([@eriknw](https://github.com/eriknw))
+- Fabio Zanini ([@iosonofabio](https://github.com/iosonofabio))
+- Fei Pan ([@fei0319](https://github.com/fei0319))
+- Fridayworks ([@worksbyfriday](https://github.com/worksbyfriday))
+- Gary Koplik ([@gjkoplik](https://github.com/gjkoplik))
+- Gilles Peiffer ([@Peiffap](https://github.com/Peiffap))
+- Gitank Chandrakar ([@Gitank444](https://github.com/Gitank444))
+- Hannah Chartier ([@geekish](https://github.com/geekish))
+- Ishwer Kumar ([@roboGOD](https://github.com/roboGOD))
+- Jarrod Millman ([@jarrodmillman](https://github.com/jarrodmillman))
+- Jiya Gupta ([@Jiya873](https://github.com/Jiya873))
+- Jordi Torrents ([@jtorrents](https://github.com/jtorrents))
+- Joris ([@jorisfu](https://github.com/jorisfu))
+- Jose Pinilla ([@joseppinilla](https://github.com/joseppinilla))
+- Karmanya Gupta ([@KarmanyaGupta1421](https://github.com/KarmanyaGupta1421))
+- Mag ([@magnuls](https://github.com/magnuls))
+- Maninder Dhanauta ([@Maninder-sd](https://github.com/Maninder-sd))
+- Marcus Fedarko ([@fedarko](https://github.com/fedarko))
+- max ([@maxtaran2010](https://github.com/maxtaran2010))
+- mehmet turac ([@mturac](https://github.com/mturac))
+- Melcion ([@mcbosch](https://github.com/mcbosch))
+- Mingyi Kang ([@jerrykcode](https://github.com/jerrykcode))
+- Mridul Seth ([@MridulS](https://github.com/MridulS))
+- Muhammad Mujtaba ([@mmujtaba0085](https://github.com/mmujtaba0085))
+- Neel Mishra ([@NeelMishra](https://github.com/NeelMishra))
+- oha ([@duriantaco](https://github.com/duriantaco))
+- Ori Press ([@oripress](https://github.com/oripress))
+- Parafee41 ([@koriyoshi2041](https://github.com/koriyoshi2041))
+- Pierre Amedodji ([@pamedodji](https://github.com/pamedodji))
+- Prajjwal Nijhara ([@pnijhara](https://github.com/pnijhara))
+- Ravichandar nayakar ([@Ravichandranayakar](https://github.com/Ravichandranayakar))
+- Rick Ratzel ([@rlratzel](https://github.com/rlratzel))
+- Robert Jankowski ([@robertjankowski](https://github.com/robertjankowski))
+- Ross Barnowski ([@rossbar](https://github.com/rossbar))
+- Samarth D N ([@TheGreatApollyon](https://github.com/TheGreatApollyon))
+- Samay Mehar ([@samay2504](https://github.com/samay2504))
+- Sebastiano Vigna ([@vigna](https://github.com/vigna))
+- Shamik Basu ([@ShamikOfficial](https://github.com/ShamikOfficial))
+- Siddhant ([@siddhants4-png](https://github.com/siddhants4-png))
+- Sreekant Baheti ([@Sreekant13](https://github.com/Sreekant13))
+- Swarit Kumar ([@Swaritz](https://github.com/Swaritz))
+- Syed Abdul Khaliq ([@abdul-khaliq-khalid](https://github.com/abdul-khaliq-khalid))
+- Vanitas ([@VanitasCodes](https://github.com/VanitasCodes))
+- Varand Arakelian ([@VarandArakelian](https://github.com/VarandArakelian))
+- yeseo ([@yeseoLee](https://github.com/yeseoLee))
+- Yorgos Vasilantonakis ([@toastmt](https://github.com/toastmt))
+
+이 릴리스에 추가된 리뷰어 36명(알파벳순):
+
+- [@Copilot](https://github.com/apps/copilot-pull-request-reviewer)
+- [@dk-gh](https://github.com/dk-gh)
+- [@gulshan-123](https://github.com/gulshan-123)
+- [@OliCheesman](https://github.com/OliCheesman)
+- [@satemochi](https://github.com/satemochi)
+- [@sean-chernov](https://github.com/sean-chernov)
+- [@uwezkhan](https://github.com/uwezkhan)
+- Aditi Juneja ([@Schefflera-Arboricola](https://github.com/Schefflera-Arboricola))
+- Alejandro Candioti ([@amcandio](https://github.com/amcandio))
+- Buha Deep maheshbhai ([@DeepBuha06](https://github.com/DeepBuha06))
+- Chintan ([@ChinTn](https://github.com/ChinTn))
+- Dan Schult ([@dschult](https://github.com/dschult))
+- DESHWAL ADITYA JITENDER ([@Aditya-Deshwal23](https://github.com/Aditya-Deshwal23))
+- Erik Welch ([@eriknw](https://github.com/eriknw))
+- Fabio Zanini ([@iosonofabio](https://github.com/iosonofabio))
+- Fridayworks ([@worksbyfriday](https://github.com/worksbyfriday))
+- Gilles Peiffer ([@Peiffap](https://github.com/Peiffap))
+- Ishwer Kumar ([@roboGOD](https://github.com/roboGOD))
+- Jarrod Millman ([@jarrodmillman](https://github.com/jarrodmillman))
+- Jiya Gupta ([@Jiya873](https://github.com/Jiya873))
+- Jordi Torrents ([@jtorrents](https://github.com/jtorrents))
+- Kelly Boothby ([@boothby](https://github.com/boothby))
+- M Bussonnier ([@Carreau](https://github.com/Carreau))
+- Maninder Dhanauta ([@Maninder-sd](https://github.com/Maninder-sd))
+- Melcion ([@mcbosch](https://github.com/mcbosch))
+- Mridul Seth ([@MridulS](https://github.com/MridulS))
+- Muhammad Mujtaba ([@mmujtaba0085](https://github.com/mmujtaba0085))
+- Neel Mishra ([@NeelMishra](https://github.com/NeelMishra))
+- Peter C Kroon ([@pckroon](https://github.com/pckroon))
+- Pierre Amedodji ([@pamedodji](https://github.com/pamedodji))
+- Rick Ratzel ([@rlratzel](https://github.com/rlratzel))
+- Ross Barnowski ([@rossbar](https://github.com/rossbar))
+- Sebastiano Vigna ([@vigna](https://github.com/vigna))
+- Syed Abdul Khaliq ([@abdul-khaliq-khalid](https://github.com/abdul-khaliq-khalid))
+- Vanitas ([@VanitasCodes](https://github.com/VanitasCodes))
+- Varand Arakelian ([@VarandArakelian](https://github.com/VarandArakelian))
+
+_이 목록은 자동으로 생성되며, 완전하지 않거나 중복이 있을 수 있습니다._

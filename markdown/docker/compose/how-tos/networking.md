@@ -6,7 +6,7 @@ Compose는 기본으로 네트워킹을 처리해 주지만 필요할 때는 세
 
 ## 기본 네트워크와 서비스 검색
 
-기본적으로 Compose는 앱에 단일 [네트워크](https://docs.docker.com/reference/cli/docker/network/create/)를 설정합니다. 서비스의 각 컨테이너는 기본 네트워크에 참여하며, 그 네트워크의 다른 컨테이너가 접근할 수 있고 서비스 이름으로 찾을 수 있습니다. 이 네트워크는 `bridge` 드라이버를 사용합니다. 서비스를 다른 Compose 네트워크나 외부 네트워크에 연결하려면 [사용자 지정 네트워크 지정하기](#specify-custom-networks)를 참고하세요. 서비스가 호스트 네트워크 스택을 사용하는 방식을 바꾸려면(`network_mode: host`) [네트워크 모드 변경하기](#change-the-network-mode)를 참고하세요.
+기본적으로 Compose는 앱에 단일 [네트워크](../../reference/cli/docker/network/create.md)를 설정합니다. 서비스의 각 컨테이너는 기본 네트워크에 참여하며, 그 네트워크의 다른 컨테이너가 접근할 수 있고 서비스 이름으로 찾을 수 있습니다. 이 네트워크는 `bridge` 드라이버를 사용합니다. 서비스를 다른 Compose 네트워크나 외부 네트워크에 연결하려면 [사용자 지정 네트워크 지정하기](#specify-custom-networks)를 참고하세요. 서비스가 호스트 네트워크 스택을 사용하는 방식을 바꾸려면(`network_mode: host`) [네트워크 모드 변경하기](#change-the-network-mode)를 참고하세요.
 
 대부분의 개발 설정에는 기본 네트워크로 충분합니다. `docker compose up`을 실행하면 Compose는 `<project-name>_default`라는 네트워크를 만들고 모든 서비스를 연결합니다. 각 서비스는 내부 DNS 서버에 이름을 등록하므로 컨테이너는 서비스 이름을 직접 사용해 서로 접근할 수 있습니다. IP 주소나 수동 구성은 필요하지 않습니다.
 
@@ -38,7 +38,7 @@ Compose는 모든 서비스를 기본 네트워크에 자동으로 연결하므�
 
     Docker는 컨테이너가 시작될 때마다 네트워크의 서브넷에서 컨테이너 IP 주소를 동적으로 할당하므로, 다시 시작하거나 다시 만들면 주소가 유지되지 않습니다. 따라서 항상 IP 주소가 아니라 이름으로 서비스를 참조해야 합니다. 구성을 변경한 뒤처럼 컨테이너가 다시 만들어지면 새 IP 주소를 받습니다. 서비스 이름은 그대로 유지됩니다.
 
-앱의 네트워크 이름은 앱이 있는 디렉터리의 이름에서 가져온 "프로젝트 이름"을 바탕으로 정해집니다. [`--project-name` 플래그](https://docs.docker.com/reference/cli/docker/compose/)나 [`COMPOSE_PROJECT_NAME` 환경 변수](environment-variables/envvars.md#compose_project_name)로 프로젝트 이름을 재정의할 수 있습니다.
+앱의 네트워크 이름은 앱이 있는 디렉터리의 이름에서 가져온 "프로젝트 이름"을 바탕으로 정해집니다. [`--project-name` 플래그](../../reference/cli/docker/compose/index.md)나 [`COMPOSE_PROJECT_NAME` 환경 변수](environment-variables/envvars.md#compose_project_name)로 프로젝트 이름을 재정의할 수 있습니다.
 
 `HOST_PORT`와 `CONTAINER_PORT`는 용도가 다릅니다. 위의 예에서 `db`의 `HOST_PORT`는 `8001`이고 컨테이너 포트는 `5432`(Postgres 기본값)입니다. 네트워크로 연결된 서비스 간 통신은 `CONTAINER_PORT`를 사용합니다. 호스트 포트는 네트워크 외부에서 서비스에 접근할 때만 사용됩니다.
 

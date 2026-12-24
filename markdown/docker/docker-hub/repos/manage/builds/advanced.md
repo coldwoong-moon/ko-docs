@@ -83,7 +83,7 @@ $ docker build --build-arg CUSTOM=$VAR -f $DOCKERFILE_PATH -t $IMAGE_NAME .
 
     `hooks/build` 파일은 빌더가 사용하는 기본 `docker build` 명령을 재정의하므로, 훅에 비슷한 빌드 명령을 포함해야 합니다. 그렇지 않으면 자동 빌드가 실패합니다.
 
-Docker 빌드 시점 변수에 대해 자세히 알아보려면 [docker build 문서](https://docs.docker.com/reference/cli/docker/buildx/build/#build-arg)를 참고하세요.
+Docker 빌드 시점 변수에 대해 자세히 알아보려면 [docker build 문서](../../../../reference/cli/docker/buildx/build.md#build-arg)를 참고하세요.
 
 #### 여러 저장소에 푸시하기
 

@@ -7,7 +7,7 @@
 ## 필요한 것 설치하기
 
 - [Docker 설치하기](get-docker.md) (Docker): 사용하는 운영 체제에 맞는 Docker Desktop 또는 Docker Engine을 받습니다.
-- [Docker Sandboxes 설치하기](https://docs.docker.com/sandboxes-cli/install/) (Docker Sandboxes): 격리된 환경에서 코딩 에이전트를 실행하는 sbx 명령을 설치합니다.
+- [Docker Sandboxes 설치하기](../sandboxes-cli/install.md) (Docker Sandboxes): 격리된 환경에서 코딩 에이전트를 실행하는 sbx 명령을 설치합니다.
 
 ## 튜토리얼 고르기
 

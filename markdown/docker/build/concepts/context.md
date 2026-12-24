@@ -269,13 +269,13 @@ $ docker build \
 
 비공개 저장소인 Git 컨텍스트를 지정하면 필요한 인증 자격 증명을 빌더에 제공해야 합니다. SSH 인증이나 토큰 기반 인증을 사용할 수 있습니다.
 
-지정한 Git 컨텍스트가 SSH 주소나 Git 주소이면 Buildx가 자동으로 SSH 자격 증명을 감지해 사용합니다. 기본적으로 `$SSH_AUTH_SOCK`을 사용합니다. 사용할 SSH 자격 증명은 [`--ssh` 플래그](https://docs.docker.com/reference/cli/docker/buildx/build/#ssh)로 구성할 수 있습니다.
+지정한 Git 컨텍스트가 SSH 주소나 Git 주소이면 Buildx가 자동으로 SSH 자격 증명을 감지해 사용합니다. 기본적으로 `$SSH_AUTH_SOCK`을 사용합니다. 사용할 SSH 자격 증명은 [`--ssh` 플래그](../../reference/cli/docker/buildx/build.md#ssh)로 구성할 수 있습니다.
 
 ```console
 $ docker buildx build --ssh default git@github.com:user/private.git
 ```
 
-대신 토큰 기반 인증을 사용하려면 [`--secret` 플래그](https://docs.docker.com/reference/cli/docker/buildx/build/#secret)로 토큰을 전달합니다.
+대신 토큰 기반 인증을 사용하려면 [`--secret` 플래그](../../reference/cli/docker/buildx/build.md#secret)로 토큰을 전달합니다.
 
 ```console
 $ GIT_AUTH_TOKEN=<token> docker buildx build \
@@ -656,5 +656,5 @@ $ docker buildx bake app
 
 이름 있는 컨텍스트 사용에 대한 자세한 내용은 다음을 참고하세요.
 
-- [`--build-context` CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/buildx/build/#build-context)
+- [`--build-context` CLI 레퍼런스](../../reference/cli/docker/buildx/build.md#build-context)
 - [추가 컨텍스트와 함께 Bake 사용하기](../bake/contexts.md)

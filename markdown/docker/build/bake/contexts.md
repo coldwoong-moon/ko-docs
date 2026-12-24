@@ -2,7 +2,7 @@
 
 # 추가 컨텍스트와 함께 Bake 사용하기
 
-각 타깃은 빌드 컨텍스트를 정의하는 기본 `context` 키 외에도, `contexts` 키로 정의한 맵으로 이름 있는 컨텍스트를 추가로 정의할 수 있습니다. 이 값은 [빌드 명령](https://docs.docker.com/reference/cli/docker/buildx/build/#build-context)의 `--build-context` 플래그에 매핑됩니다.
+각 타깃은 빌드 컨텍스트를 정의하는 기본 `context` 키 외에도, `contexts` 키로 정의한 맵으로 이름 있는 컨텍스트를 추가로 정의할 수 있습니다. 이 값은 [빌드 명령](../../reference/cli/docker/buildx/build.md#build-context)의 `--build-context` 플래그에 매핑됩니다.
 
 Dockerfile 안에서 이 컨텍스트는 `FROM` 지시어나 `--from` 플래그와 함께 사용할 수 있습니다.
 

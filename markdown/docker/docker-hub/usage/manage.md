@@ -24,5 +24,5 @@
 5. 조직의 경우 다음과 같이 조직 정책을 모니터링하고 적용합니다.
 
     - 정기적으로 [Docker Hub 사용량을 확인](https://hub.docker.com/usage)해 사용량을 모니터링합니다.
-    - [로그인을 강제](https://docs.docker.com/desktop/enterprise/enforce-sign-in/)해 사용자의 사용량을 모니터링할 수 있게 하고 사용자가 더 높은 사용량 제한을 받게 합니다.
+    - [로그인을 강제](../../desktop/enterprise/enforce-sign-in/index.md)해 사용자의 사용량을 모니터링할 수 있게 하고 사용자가 더 높은 사용량 제한을 받게 합니다.
     - Docker에서 중복된 사용자 계정을 찾고 필요에 따라 조직에서 계정을 제거합니다.

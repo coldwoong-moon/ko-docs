@@ -41,7 +41,7 @@ SQLAlchemy에서 사용하는 예외입니다.
 
   [The <some function> in SQLAlchemy 2.0 will no longer <something>](../errors.md#error-b8d9).
 
-  [SQLAlchemy 2.0 Deprecations Mode](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#deprecation-20-mode)
+  [SQLAlchemy 2.0 사용 중단 모드](../changelog/migration_14.md#deprecation-20-mode)
 
   ***attribute* [`sqlalchemy.exc.Base20DeprecationWarning.`](#sqlalchemy.exc.Base20DeprecationWarning)deprecated_since*: str | None* *= '1.4'***
     이 사용 중단 경고를 발생시키기 시작한 버전을 나타냅니다

@@ -2,7 +2,7 @@
 
 # 빌드 가비지 컬렉션
 
-[`docker builder prune`](https://docs.docker.com/reference/cli/docker/builder/prune/)이나 [`docker buildx prune`](https://docs.docker.com/reference/cli/docker/buildx/prune/) 명령은 한 번 실행되지만, 가비지 컬렉션(GC)은 주기적으로 실행되며 순서가 있는 정리 정책 목록을 따릅니다. BuildKit 데몬은 캐시 크기가 너무 커지거나 캐시 유효 기간이 만료되면 빌드 캐시를 비웁니다.
+[`docker builder prune`](../../reference/cli/docker/builder/prune.md)이나 [`docker buildx prune`](../../reference/cli/docker/buildx/prune.md) 명령은 한 번 실행되지만, 가비지 컬렉션(GC)은 주기적으로 실행되며 순서가 있는 정리 정책 목록을 따릅니다. BuildKit 데몬은 캐시 크기가 너무 커지거나 캐시 유효 기간이 만료되면 빌드 캐시를 비웁니다.
 
 대부분의 사용자에게는 기본 GC 동작으로 충분하며 별도의 개입이 필요하지 않습니다. 고급 사용자, 특히 대규모 빌드, 자체 관리형 빌더, 제한된 저장 환경을 다루는 사용자는 워크플로의 요구에 더 잘 맞도록 이 설정을 사용자 지정하면 도움이 될 수 있습니다. 다음 절에서는 GC의 동작 방식을 설명하고 사용자 지정 구성으로 동작을 조정하는 방법을 안내합니다.
 
@@ -46,7 +46,7 @@ GC를 실행하면 첫 번째 정책에 따라 오래된 캐시 2GB를 삭제해
 
 ### Docker 데몬 구성 파일
 
-기본 [`docker` 드라이버](../builders/drivers/docker.md)를 사용한다면 GC는 [`daemon.json` 구성 파일](https://docs.docker.com/reference/cli/dockerd/#daemon-configuration-file)에서 구성하고, Docker Desktop을 사용한다면 [**Settings > Docker Engine**](https://docs.docker.com/desktop/settings-and-maintenance/settings/)에서 구성합니다.
+기본 [`docker` 드라이버](../builders/drivers/docker.md)를 사용한다면 GC는 [`daemon.json` 구성 파일](../../reference/cli/dockerd.md#daemon-configuration-file)에서 구성하고, Docker Desktop을 사용한다면 [**Settings > Docker Engine**](../../desktop/settings-and-maintenance/settings.md)에서 구성합니다.
 
 다음 조각은 Docker Desktop 사용자를 위한 `docker` 드라이버의 기본 빌더 구성을 보여 줍니다.
 
@@ -130,7 +130,7 @@ Docker Desktop의 `defaultKeepStorage` 기본값이 20GB이므로 기본 GC 정�
     | `private=true`      | `private==true`      |
     | `shared=true`       | `shared==true`       |
 
-    사용 가능한 GC 필터에 대한 정보는 [prune 필터](https://docs.docker.com/reference/cli/docker/buildx/prune/#filter)를 참고하세요. `daemon.json`의 GC 구성은 `mutable`과 `immutable`을 제외한 모든 필터를 지원합니다.
+    사용 가능한 GC 필터에 대한 정보는 [prune 필터](../../reference/cli/docker/buildx/prune.md#filter)를 참고하세요. `daemon.json`의 GC 구성은 `mutable`과 `immutable`을 제외한 모든 필터를 지원합니다.
 
 ### BuildKit 구성 파일
 
@@ -224,4 +224,4 @@ GC 정책을 정의할 때는 `reservedSpace`, `maxUsedSpace`, `minFreeSpace` �
 - `all`: 기본적으로 BuildKit은 GC 중에 일부 캐시 레코드를 정리 대상에서 제외합니다. 이 옵션을 `true`로 설정하면 모든 캐시 레코드를 정리할 수 있습니다.
 - `filters`: 필터를 사용하면 GC 정책이 정리할 수 있는 캐시 레코드의 특정 유형을 지정할 수 있습니다.
 
-사용 가능한 GC 필터에 대한 정보는 [buildx prune 필터](https://docs.docker.com/reference/cli/docker/buildx/prune/#filter)를 참고하세요.
+사용 가능한 GC 필터에 대한 정보는 [buildx prune 필터](../../reference/cli/docker/buildx/prune.md#filter)를 참고하세요.

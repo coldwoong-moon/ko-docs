@@ -1,4 +1,4 @@
-<!-- 원문: https://opentelemetry.io/docs/demo/services/email/ | OpenTelemetry 1.46.2 | 라이선스: CC BY 4.0 | 번역 상태: 미완료 85% -->
+<!-- 원문: https://opentelemetry.io/docs/demo/services/email/ | OpenTelemetry 1.46.2 | 라이선스: CC BY 4.0 | 번역 상태: 완료 -->
 
 # 이메일 서비스
 
@@ -41,14 +41,14 @@ current_span = OpenTelemetry::Trace.current_span
 
 ```ruby
 current_span.add_attributes({
-  "app.order.id" => data.order.order_id,
+  "demo.order.id" => data.order.order_id,
 })
 ```
 
 단일 속성만 추가하려면 스팬 객체의 `set_attribute`를 사용한다.
 
 ```ruby
-span.set_attribute("app.email.recipient", data.email)
+span.set_attribute("demo.order.id", data.order.order_id)
 ```
 
 ### 새 스팬 생성하기 {#create-new-spans}
@@ -90,14 +90,14 @@ meter = OpenTelemetry.meter_provider.meter("email")
 `counter`)을 생성할 수 있다.
 
 ```ruby
-$confirmation_counter = meter.create_counter("app.confirmation.counter", unit: "1", description: "Counts the number of order confirmation emails sent")
+$confirmation_counter = meter.create_counter("demo.notification.confirmations", unit: "1", description: "Counts the number of order confirmation emails sent")
 ```
 
 ### 커스텀 메트릭 {#custom-metrics}
 
 현재 다음 커스텀 메트릭을 사용할 수 있다.
 
-- `app.confirmation.counter`: 전송된 주문 확인 이메일 수의 누적값
+- `demo.notification.confirmations`: 전송된 주문 확인 이메일 수의 누적값
 
 ## 로그 {#logs}
 
@@ -116,20 +116,25 @@ Ruby SDK는 오픈텔레메트리 표준 환경 변수를 사용하여 OTLP 내�
 로거를 생성하려면 로거 프로바이더가 필요하다.
 
 ```ruby
-$logger = OpenTelemetry.logger_provider.logger(name: "email")
+$logger = OpenTelemetry.logger_provider.logger(name: 'email')
 ```
 
 ### 구조화된 로그 생성하기 {#emitting-structured-logs}
 
-로거의 `on_emit` 메서드를 사용하여 구조화된 로그를 작성할 수 있다.
-`severity_text`(예: `INFO`, `ERROR`), 사람이 읽을 수 있는 `body`, 그리고 추후
-로그를 조회할 때 도움이 될 수 있는 `app.email.recipient` 속성을 포함한다.
+로거의 `on_emit` 메서드를 사용하여 구조화된 로그를 작성할 수 있다. `severity_text`(예: `INFO`, `ERROR`), 사람이 읽을 수 있는 `body`, 이벤트의 종류를 식별하는 `event_name`, 그리고 추후 로그를 조회할 때 도움이 될 수 있는 `demo.order.id` 속성을 포함한다.
 
 ```ruby
 $logger.on_emit(
   timestamp: Time.now,
-  severity_text: "INFO",
-  body: "Order confirmation email sent",
-  attributes: { "app.email.recipient" => data.email }
+  severity_text: 'INFO',
+  body: 'Order confirmation email sent',
+  attributes: { 'demo.order.id' => data.order.order_id },
+  event_name: 'email.confirmation_sent',
 )
 ```
+
+## 피처 플래그 {#feature-flags}
+
+이 서비스는 OpenFeature SDK를 통해 `emailMemoryLeak` [피처 플래그](../feature-flags/index.md)를 읽는다. `FLAGD_PROTOCOL` 환경 변수는 서비스가 flagd에 연결하는 방식을 선택한다. flagd gRPC 프로바이더(`grpc`, 기본값) 또는 `FLAGD_HOST`와 `FLAGD_OFREP_PORT`를 사용하는 OFREP 프로바이더(`ofrep`)를 사용할 수 있다.
+
+플래그는 `send_email` 스팬 안에서 평가된다. OFREP 프로바이더에는 타기팅 키가 필요하므로 평가 컨텍스트에 주문 ID를 전달한다.

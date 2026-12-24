@@ -117,7 +117,7 @@ node-1
 
 그러나 컨테이너의 안전한 오케스트레이션에 영향을 주지 않는 일부 기능은 분산된 방식으로 설정하는 편이 더 나을 수 있으므로 엔진 레이블도 여전히 유용합니다. 예를 들어 엔진에는 특정 유형의 디스크 장치가 있음을 나타내는 레이블이 있을 수 있으며, 이는 보안과 직접 관련이 없을 수 있습니다. 이런 레이블은 Swarm 오케스트레이터가 더 쉽게 "신뢰"합니다.
 
-서비스 제약에 대한 자세한 내용은 `docker service create` [CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/service/create/)를 참고하세요.
+서비스 제약에 대한 자세한 내용은 `docker service create` [CLI 레퍼런스](../../reference/cli/docker/service/create.md)를 참고하세요.
 
 ### 노드 승격 또는 강등하기
 
@@ -186,5 +186,5 @@ $ docker node rm node-2
 ## 더 알아보기
 
 * [Swarm 관리 가이드](admin_guide.md)
-* [Docker Engine 명령줄 레퍼런스](https://docs.docker.com/reference/cli/docker/)
+* [Docker Engine 명령줄 레퍼런스](../../reference/cli/docker/index.md)
 * [Swarm 모드 튜토리얼](swarm-tutorial/index.md)

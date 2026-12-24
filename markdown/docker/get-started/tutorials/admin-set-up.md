@@ -12,8 +12,8 @@
 
 - Docker Business 구독
 - Docker 조직에 대한 소유자 권한
-- [검증된 회사 도메인](https://docs.docker.com/security/authentication/single-sign-on/connect/#step-1-add-a-domain)
-- [강제 적용된 Docker Desktop 로그인](https://docs.docker.com/desktop/enterprise/enforce-sign-in/)
+- [검증된 회사 도메인](../../security/authentication/single-sign-on/connect.md#step-1-add-a-domain)
+- [강제 적용된 Docker Desktop 로그인](../../desktop/enterprise/enforce-sign-in/index.md)
 - Docker Desktop을 설치한 시범 사용자 한 명
 
 ## 시범 사용자 초대하기
@@ -56,8 +56,8 @@ Docker Desktop은 시작할 때, 그리고 실행 중에는 60분마다 정책 �
 
 배포를 확대할 준비가 되면 다음 가이드를 이어서 살펴보세요.
 
-- 전체 배포 안내서는 [Docker 배포 계획하고 진행하기](https://docs.docker.com/accounts/organization/setup/rollout/)
-- 역할, 팀, 대량 초대는 [조직 구성원 관리하기](https://docs.docker.com/accounts/organization/manage/members/)
-- 추가 정책과 배포 제어는 [Settings Management 구성하기](https://docs.docker.com/desktop/enterprise/hardened-desktop/settings-management/configure-admin-console/)
-- 중앙 집중식 ID 관리는 [SSO와 프로비저닝 설정하기](https://docs.docker.com/security/authentication/single-sign-on/)
-- 조직 전체의 에이전트 정책은 [Docker Sandboxes 거버넌스 적용하기](https://docs.docker.com/ai-governance/organization/)
+- 전체 배포 안내서는 [Docker 배포 계획하고 진행하기](../../accounts/organization/setup/rollout.md)
+- 역할, 팀, 대량 초대는 [조직 구성원 관리하기](../../accounts/organization/manage/members.md)
+- 추가 정책과 배포 제어는 [Settings Management 구성하기](../../desktop/enterprise/hardened-desktop/settings-management/configure-admin-console.md)
+- 중앙 집중식 ID 관리는 [SSO와 프로비저닝 설정하기](../../security/authentication/single-sign-on/index.md)
+- 조직 전체의 에이전트 정책은 [Docker Sandboxes 거버넌스 적용하기](../../ai-governance/organization/index.md)

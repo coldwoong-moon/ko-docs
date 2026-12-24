@@ -19,8 +19,8 @@
 
 - 서버는 POST를 받는 단일 HTTP 엔드포인트(**MCP 엔드포인트**)를 노출합니다.
 - 클라이언트는 모든 JSON-RPC 요청이나 알림을 각각 별도의 HTTP POST로 보냅니다.
-- 서버는 각 요청에 단일 JSON 객체나, 요청 관련 알림에 이어 최종 응답을 전달하는 해당 요청 범위의 [Server-Sent Events][sse](SSE) 스트림으로 답합니다.
-- 서버에서 클라이언트로의 상호작용(샘플링, 사용자 입력 요청, 루트)은 [다중 왕복 요청(MRTR)][mrtr]([SEP-2322][sep-2322])에 따라 결과 안에 입력 요청으로 포함됩니다.
+- 서버는 각 요청에 단일 JSON 객체나, 요청 관련 알림에 이어 최종 응답을 전달하는 해당 요청 범위의 [Server-Sent Events][sse] (SSE) 스트림으로 답합니다.
+- 서버에서 클라이언트로의 상호작용(샘플링, 사용자 입력 요청, 루트)은 [다중 왕복 요청(MRTR)][mrtr] ([SEP-2322][sep-2322])에 따라 결과 안에 입력 요청으로 포함됩니다.
 - 오래 유지되는 변경 알림(목록 변경과 리소스 업데이트 등)은 [`subscriptions/listen`][subscriptions-listen] 요청의 응답 스트림으로 전달됩니다.
 
 이러한 상호작용의 시퀀스 다이어그램은 [메시지 흐름](#message-flow)을 참고하세요.
@@ -63,7 +63,7 @@ Streamable HTTP 트랜스포트를 구현할 때는 다음을 따릅니다.
 서버가 SSE 응답 스트림(`Content-Type: text/event-stream`)을 반환하면 다음과 같습니다.
 
 - 서버는 최종 응답 전에 JSON-RPC *알림*을 보낼 수 있습니다(**MAY**). 예를 들면 [`notifications/progress`][notifications-progress]나 [`notifications/message`][notifications-message]입니다. 이러한 알림은 반드시 원래 클라이언트 요청과 관련되어야 합니다(**MUST**).
-- 서버는 이 스트림에 독립적인 JSON-RPC *요청*을 보내서는 안 됩니다(**MUST NOT**). 서버에서 클라이언트로의 상호작용(샘플링, 사용자 입력 요청, 루트 목록)은 이 스트림이나 다른 스트림에 별도의 요청으로 전달되지 않고, [MRTR][mrtr]([SEP-2322][sep-2322])에 따라 [`InputRequiredResult`][input-required-result] 안에 입력 요청으로 포함됩니다. 이는 서버가 SSE 스트림에 이러한 요청을 보낼 수 있었던 프로토콜 버전 `2025-03-26`부터 `2025-11-25`까지의 Streamable HTTP에서 변경된 점입니다.
+- 서버는 이 스트림에 독립적인 JSON-RPC *요청*을 보내서는 안 됩니다(**MUST NOT**). 서버에서 클라이언트로의 상호작용(샘플링, 사용자 입력 요청, 루트 목록)은 이 스트림이나 다른 스트림에 별도의 요청으로 전달되지 않고, [MRTR][mrtr] ([SEP-2322][sep-2322])에 따라 [`InputRequiredResult`][input-required-result] 안에 입력 요청으로 포함됩니다. 이는 서버가 SSE 스트림에 이러한 요청을 보낼 수 있었던 프로토콜 버전 `2025-03-26`부터 `2025-11-25`까지의 Streamable HTTP에서 변경된 점입니다.
 - 최종 JSON-RPC *응답*은 스트림을 종료하는 것이 좋습니다(**SHOULD**).
 
 오래 유지되는 알림 스트림은 [`subscriptions/listen`][subscriptions-listen] 요청을 보내 얻습니다. 서버의 응답 자체가 열린 상태를 유지하며 클라이언트가 선택한 변경 알림(`notifications/tools/list_changed`나 `notifications/resources/updated` 등)을 전달하는 SSE 스트림입니다. `notifications/progress`와 `notifications/message` 같은 요청 범위의 알림은 수신 스트림으로 전달되지 **않으며**, 관련 요청의 응답 스트림으로만 흐릅니다.
@@ -78,7 +78,7 @@ SSE 스트림을 시작할 때 서버는 HTTP 응답에 `X-Accel-Buffering: no` 
 
 [notifications-progress]: ../patterns/progress.md
 [notifications-message]: ../../server/utilities/logging.md
-[input-required-result]: https://modelcontextprotocol.io/specification/2026-07-28/schema#inputrequiredresult
+[input-required-result]: ../../schema.md#inputrequiredresult
 [mrtr]: ../patterns/mrtr.md
 [sep-2322]: https://modelcontextprotocol.io/seps/2322-MRTR
 [subscriptions-listen]: ../patterns/subscriptions.md
@@ -165,7 +165,7 @@ MCP 엔드포인트에 대한 모든 POST 요청은 반드시 `MCP-Protocol-Vers
 
 `2025-06-18`보다 이전 프로토콜 버전(`MCP-Protocol-Version` 헤더를 정의하지 않았음)을 구현하는 클라이언트를 지원하는 서버는 헤더를 생략한 요청을 프로토콜 버전 `2025-03-26`으로 취급할 수 있습니다(**MAY**). 이러한 클라이언트를 지원하지 않는 서버는 [서버 유효성 검사](#server-validation)에 따라 헤더가 없는 요청을 반드시 거부해야 합니다(**MUST**).
 
-[unsupported-version]: https://modelcontextprotocol.io/specification/2026-07-28/schema#unsupportedprotocolversionerror
+[unsupported-version]: ../../schema.md#unsupportedprotocolversionerror
 [lifecycle-version]: ../versioning.md#protocol-version-negotiation
 
 ### 표준 요청 헤더
@@ -408,7 +408,7 @@ HTTP 트랜스포트로 `tools/call` 요청을 구성할 때 클라이언트는 
 
 | 코드 | 이름 | 설명 |
 | --- | --- | --- |
-| `-32020` | [`HeaderMismatch`](https://modelcontextprotocol.io/specification/2026-07-28/schema#headermismatcherror) | HTTP 헤더가 요청 본문의 대응하는 값과 일치하지 않거나, 필수 헤더가 없거나 형식이 잘못되었습니다. |
+| `-32020` | [`HeaderMismatch`](../../schema.md#headermismatcherror) | HTTP 헤더가 요청 본문의 대응하는 값과 일치하지 않거나, 필수 헤더가 없거나 형식이 잘못되었습니다. |
 
 이 오류 코드는 MCP 명세가 프로토콜 정의 오류용으로 예약한 하위 범위에서 할당되었습니다. [오류 코드](../index.md#error-codes)를 참고하세요.
 
@@ -466,7 +466,7 @@ HTTP 트랜스포트로 `tools/call` 요청을 구성할 때 클라이언트는 
 
     **사용 중단됨**: 프로토콜 버전 2024-11-05의 [HTTP+SSE 트랜스포트][http-sse]는 프로토콜 버전 `2025-03-26`부터 사용 중단되었으며 [기능 수명 주기 정책](https://modelcontextprotocol.io/community/feature-lifecycle#deprecating-a-feature)([SEP-2596](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2596))에 따라 사용 중단으로 분류됩니다. 새 구현에서는 이를 채택하지 않는 것이 좋으며(**SHOULD NOT**), 기존 구현은 [Streamable HTTP](#)로 마이그레이션하는 것이 좋습니다(**SHOULD**). 향후 리비전에서 제거될 수 있습니다. [사용 중단된 기능 레지스트리](../../deprecated.md)를 참고하세요.
 
-클라이언트와 서버는 다음과 같이 사용 중단된 [HTTP+SSE 트랜스포트][http-sse](프로토콜 버전 2024-11-05)와의 하위 호환성을 유지할 수 있습니다.
+클라이언트와 서버는 다음과 같이 사용 중단된 [HTTP+SSE 트랜스포트][http-sse] (프로토콜 버전 2024-11-05)와의 하위 호환성을 유지할 수 있습니다.
 
 이전 클라이언트를 지원하려는 **서버**는 다음을 따르는 것이 좋습니다.
 

@@ -383,7 +383,7 @@ func newLoggerProvider(res *resource.Resource) (*log.LoggerProvider, error) {
     패키지를 사용하면 `OTEL_TRACES_EXPORTER`, `OTEL_METRICS_EXPORTER`,
     `OTEL_LOGS_EXPORTER`, `OTEL_EXPORTER_OTLP_ENDPOINT`와 같은 환경 변수로
     익스포터를 구성할 수 있다. 자세한 내용은
-    [익스포터](https://opentelemetry.io/docs/languages/go/exporters/)를 참고한다.
+    [익스포터](exporters.md)를 참고한다.
 
 
 트레이싱이나 메트릭 중 하나만 사용한다면, 그에 따라 TracerProvider 또는
@@ -748,7 +748,7 @@ go run .
 문서를 참고한다.
 
 하나 이상의 텔레메트리 백엔드로
-[텔레메트리 데이터를 내보내려면](https://opentelemetry.io/docs/languages/go/exporters/) 적절한
+[텔레메트리 데이터를 내보내려면](exporters.md) 적절한
 익스포터도 구성해야 한다.
 
 더 복잡한 예제를 살펴보고 싶다면 Go로 작성된

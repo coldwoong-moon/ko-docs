@@ -174,7 +174,7 @@ True
 dtype('int64')  # "int" for integer, "64" for 64-bit
 ```
 
-[배열 어트리뷰트에 대해서는 여기](https://numpy.org/doc/2.5/reference/arrays.ndarray.html#arrays-ndarray "(numpyref에서)")에서, [배열 객체에 대해서는 여기](https://numpy.org/doc/2.5/reference/arrays.html#arrays "(numpyref에서)")에서 자세히 알아볼 수 있습니다.
+[배열 어트리뷰트에 대해서는 여기](../reference/arrays.ndarray.md#arrays-ndarray)에서, [배열 객체에 대해서는 여기](../reference/arrays.md#arrays)에서 자세히 알아볼 수 있습니다.
 
 ## 기본 배열을 만드는 방법
 
@@ -388,7 +388,7 @@ array([[0, 1, 2, 3, 4, 5]])
 
 `order:` `C`는 C와 같은 인덱스 순서로 요소를 읽고 쓰는 것을, `F`는 Fortran과 같은 인덱스 순서로 요소를 읽고 쓰는 것을 의미합니다. `A`는 a가 메모리에서 Fortran 연속이면 Fortran과 같은 인덱스 순서로, 그렇지 않으면 C와 같은 순서로 요소를 읽고 쓰는 것을 의미합니다. (선택적 매개변수이므로 지정하지 않아도 됩니다.)
 
-C와 Fortran 순서에 대해 더 알고 싶다면 [NumPy 배열의 내부 구성에 대해 여기에서 자세히 읽어 볼 수 있습니다](https://numpy.org/doc/2.5/dev/internals.html#numpy-internals "(numpyref에서)"). 기본적으로 C와 Fortran 순서는 배열이 메모리에 저장되는 순서와 인덱스가 어떻게 대응하는지에 관한 것입니다. Fortran에서는 메모리에 저장된 순서대로 2차원 배열의 요소를 따라갈 때 **첫 번째** 인덱스가 가장 빨리 변하는 인덱스입니다. 첫 번째 인덱스가 변하면서 다음 행으로 이동하므로, 행렬은 한 번에 한 열씩 저장됩니다. 이것이 Fortran을 **열 우선 언어**로 여기는 이유입니다. 반면 C에서는 **마지막** 인덱스가 가장 빨리 변합니다. 행렬이 행 단위로 저장되므로 C는 **행 우선 언어**입니다. C나 Fortran에서 어떻게 할지는 인덱싱 관례를 보존하는 것과 데이터의 순서를 바꾸지 않는 것 중 무엇이 더 중요한지에 달려 있습니다.
+C와 Fortran 순서에 대해 더 알고 싶다면 [NumPy 배열의 내부 구성에 대해 여기에서 자세히 읽어 볼 수 있습니다](../dev/internals.md#numpy-internals). 기본적으로 C와 Fortran 순서는 배열이 메모리에 저장되는 순서와 인덱스가 어떻게 대응하는지에 관한 것입니다. Fortran에서는 메모리에 저장된 순서대로 2차원 배열의 요소를 따라갈 때 **첫 번째** 인덱스가 가장 빨리 변하는 인덱스입니다. 첫 번째 인덱스가 변하면서 다음 행으로 이동하므로, 행렬은 한 번에 한 열씩 저장됩니다. 이것이 Fortran을 **열 우선 언어**로 여기는 이유입니다. 반면 C에서는 **마지막** 인덱스가 가장 빨리 변합니다. 행렬이 행 단위로 저장되므로 C는 **행 우선 언어**입니다. C나 Fortran에서 어떻게 할지는 인덱싱 관례를 보존하는 것과 데이터의 순서를 바꾸지 않는 것 중 무엇이 더 중요한지에 달려 있습니다.
 
 [형상 조작 더 알아보기](quickstart.md#quickstart-shape-manipulation).
 
@@ -460,7 +460,7 @@ C와 Fortran 순서에 대해 더 알고 싶다면 [NumPy 배열의 내부 구�
 (1, 6)
 ```
 
-[newaxis에 대한 자세한 내용은 여기](https://numpy.org/doc/2.5/reference/routines.indexing.html#arrays-indexing "(numpyref에서)")에서, `expand_dims`에 대한 자세한 내용은 [`expand_dims`](https://numpy.org/doc/2.5/reference/generated/numpy.expand_dims.html#numpy.expand_dims "(numpyref에서)")에서 확인할 수 있습니다.
+[newaxis에 대한 자세한 내용은 여기](../reference/routines.indexing.md#arrays-indexing)에서, `expand_dims`에 대한 자세한 내용은 [`expand_dims`](https://numpy.org/doc/2.5/reference/generated/numpy.expand_dims.html#numpy.expand_dims "(numpyref에서)")에서 확인할 수 있습니다.
 
 ## 인덱싱과 슬라이싱
 
@@ -838,7 +838,7 @@ array([0.12697628, 0.05093587, 0.26590556, 0.5510652 ])
 
 위에 나열된 네 개의 값은 배열의 열 수에 대응합니다. 열이 4개인 배열에서는 결과로 4개의 값을 얻습니다.
 
-[배열 메서드에 대한 자세한 내용은 여기](https://numpy.org/doc/2.5/reference/arrays.ndarray.html#array-ndarray-methods "(numpyref에서)")에서 확인할 수 있습니다.
+[배열 메서드에 대한 자세한 내용은 여기](../reference/arrays.ndarray.md#array-ndarray-methods)에서 확인할 수 있습니다.
 
 ## 행렬 만들기
 
@@ -976,7 +976,7 @@ array([[0.01652764, 0.81327024],
 
 (그림은 원문에서 볼 수 있습니다: ../../_images/np_ones_zeros_matrix.png)
 
-`0`이나 `1`, 다른 값으로 채워지거나 초기화되지 않은 배열을 만드는 방법은 [배열 생성 루틴](https://numpy.org/doc/2.5/reference/routines.array-creation.html#routines-array-creation "(numpyref에서)")에서 자세히 알아볼 수 있습니다.
+`0`이나 `1`, 다른 값으로 채워지거나 초기화되지 않은 배열을 만드는 방법은 [배열 생성 루틴](../reference/routines.array-creation.md#routines-array-creation)에서 자세히 알아볼 수 있습니다.
 
 ## 난수 생성
 
@@ -992,7 +992,7 @@ array([[2, 1, 1, 0],
        [0, 0, 0, 4]])  # may vary
 ```
 
-[난수 생성 더 알아보기](https://numpy.org/doc/2.5/reference/random/index.html#numpyrandom "(numpyref에서)").
+[난수 생성 더 알아보기](../reference/random/index.md#numpyrandom).
 
 ## 고유한 항목과 개수를 얻는 방법
 
@@ -1497,7 +1497,7 @@ array([1., 2., 3., 4., 5., 6., 7., 8.])
 
 [`savetxt`](https://numpy.org/doc/2.5/reference/generated/numpy.savetxt.html#numpy.savetxt "(numpyref에서)")를 사용하면 머리글, 바닥글, 주석 등을 지정할 수 있습니다.
 
-[입출력 루틴에 대한 자세한 내용은 여기](https://numpy.org/doc/2.5/reference/routines.io.html#routines-io "(numpyref에서)")에서 확인할 수 있습니다.
+[입출력 루틴에 대한 자세한 내용은 여기](../reference/routines.io.md#routines-io)에서 확인할 수 있습니다.
 
 ## CSV 가져오기와 내보내기
 

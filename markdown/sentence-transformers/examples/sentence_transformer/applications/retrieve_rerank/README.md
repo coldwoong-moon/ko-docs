@@ -10,7 +10,7 @@
 
 ![InformationRetrieval](https://raw.githubusercontent.com/huggingface/sentence-transformers/main/docs/img/InformationRetrieval.png)
 
-검색 쿼리가 주어지면 먼저 **검색 시스템**을 사용해 쿼리와 관련이 있을 수 있는 결과를 100개 정도로 넉넉하게 검색합니다. 검색에는 Elasticsearch 같은 벡터 엔진을 사용한 어휘 검색이나, [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)(바이 인코더라고도 함)를 사용한 밀집 검색을 쓸 수 있습니다. 그러나 검색 시스템은 검색 쿼리와 그다지 관련이 없는 문서를 검색할 수도 있습니다. 따라서 두 번째 단계에서 [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 기반 **리랭커**를 사용해 주어진 검색 쿼리에 대한 모든 후보의 관련성 점수를 계산합니다. 출력은 사용자에게 보여 줄 수 있는 순위가 매겨진 결과 목록입니다.
+검색 쿼리가 주어지면 먼저 **검색 시스템**을 사용해 쿼리와 관련이 있을 수 있는 결과를 100개 정도로 넉넉하게 검색합니다. 검색에는 Elasticsearch 같은 벡터 엔진을 사용한 어휘 검색이나, [`SentenceTransformer`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)(바이 인코더라고도 함)를 사용한 밀집 검색을 쓸 수 있습니다. 그러나 검색 시스템은 검색 쿼리와 그다지 관련이 없는 문서를 검색할 수도 있습니다. 따라서 두 번째 단계에서 [`CrossEncoder`](../../../../docs/package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 기반 **리랭커**를 사용해 주어진 검색 쿼리에 대한 모든 후보의 관련성 점수를 계산합니다. 출력은 사용자에게 보여 줄 수 있는 순위가 매겨진 결과 목록입니다.
 
 
 ## 검색: 바이 인코더

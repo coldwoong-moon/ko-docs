@@ -25,9 +25,9 @@
 !!! info "참고 자료"
 
     1. [mixedbread-ai/mxbai-embed-large-v1](https://huggingface.co/mixedbread-ai/mxbai-embed-large-v1)
-    2. [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)
-    3. [`SentenceTransformer.encode`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)
-    4. [`quantize_embeddings()`](https://www.sbert.net/docs/package_reference/util/quantization.html#sentence_transformers.util.quantization.quantize_embeddings)
+    2. [`SentenceTransformer`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)
+    3. [`SentenceTransformer.encode`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)
+    4. [`quantize_embeddings()`](../../../../docs/package_reference/util/quantization.md#sentence_transformers.util.quantization.quantize_embeddings)
 
 
 ```python
@@ -94,9 +94,9 @@ Sentence Transformers로 스칼라 양자화된 임베딩을 만드는 방법은
 !!! info "참고 자료"
 
     1. [mixedbread-ai/mxbai-embed-large-v1](https://huggingface.co/mixedbread-ai/mxbai-embed-large-v1)
-    2. [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)
-    3. [`SentenceTransformer.encode`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)
-    4. [`quantize_embeddings()`](https://www.sbert.net/docs/package_reference/util/quantization.html#sentence_transformers.util.quantization.quantize_embeddings)
+    2. [`SentenceTransformer`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)
+    3. [`SentenceTransformer.encode`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)
+    4. [`quantize_embeddings()`](../../../../docs/package_reference/util/quantization.md#sentence_transformers.util.quantization.quantize_embeddings)
 
 
 ```python
@@ -142,7 +142,7 @@ int8
 이진 양자화와 스칼라 양자화를 결합하면 두 방식의 장점, 즉 이진 임베딩의 매우 빠른 속도와 점수를 재계산하는 스칼라 임베딩의 뛰어난 성능 보존을 모두 얻을 수 있습니다. Wikipedia의 텍스트 4,100만 개를 대상으로 이 접근 방식을 실제로 구현한 예는 아래의 [데모](#demo)를 참고하세요. 해당 구성의 파이프라인은 다음과 같습니다.
 
 1. [`mixedbread-ai/mxbai-embed-large-v1`](https://huggingface.co/mixedbread-ai/mxbai-embed-large-v1) SentenceTransformer 모델로 쿼리를 임베딩합니다.
-1. `sentence-transformers` 라이브러리의 [`quantize_embeddings`](https://www.sbert.net/docs/package_reference/util/quantization.html#sentence_transformers.util.quantization.quantize_embeddings) 함수로 쿼리를 이진으로 양자화합니다.
+1. `sentence-transformers` 라이브러리의 [`quantize_embeddings`](../../../../docs/package_reference/util/quantization.md#sentence_transformers.util.quantization.quantize_embeddings) 함수로 쿼리를 이진으로 양자화합니다.
 1. 양자화된 쿼리로 이진 인덱스(이진 임베딩 4,100만 개, 메모리/디스크 공간 5.2GB)를 검색해 상위 40개 문서를 찾습니다.
 1. 디스크에 있는 int8 인덱스(int8 임베딩 4,100만 개, 메모리 0바이트, 디스크 공간 47.5GB)에서 상위 40개 문서를 즉석에서 불러옵니다.
 1. float32 쿼리와 int8 임베딩으로 상위 40개 문서의 점수를 다시 계산해 상위 10개 문서를 얻습니다.
@@ -173,8 +173,8 @@ int8
 - **권장 검색**:
     - [semantic_search_recommended.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/applications/embedding-quantization/semantic_search_recommended.py): 이 스크립트는 위의 데모와 마찬가지로 이진 검색과 스칼라 점수 재계산을 결합해 저렴하고 효율적이며 성능이 좋은 검색을 수행합니다.
 - **사용법**:
-    - [semantic_search_faiss.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/applications/embedding-quantization/semantic_search_faiss.py): 이 스크립트는 [`semantic_search_faiss`](https://www.sbert.net/docs/package_reference/util/quantization.html#sentence_transformers.util.quantization.semantic_search_faiss) 유틸리티 함수를 사용해 FAISS로 이진 또는 스칼라 양자화, 검색, 점수 재계산을 수행하는 일반적인 사용법을 보여 줍니다.
-    - [semantic_search_usearch.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/applications/embedding-quantization/semantic_search_usearch.py): 이 스크립트는 [`semantic_search_usearch`](https://www.sbert.net/docs/package_reference/util/quantization.html#sentence_transformers.util.quantization.semantic_search_usearch) 유틸리티 함수를 사용해 USearch로 이진 또는 스칼라 양자화, 검색, 점수 재계산을 수행하는 일반적인 사용법을 보여 줍니다.
+    - [semantic_search_faiss.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/applications/embedding-quantization/semantic_search_faiss.py): 이 스크립트는 [`semantic_search_faiss`](../../../../docs/package_reference/util/quantization.md#sentence_transformers.util.quantization.semantic_search_faiss) 유틸리티 함수를 사용해 FAISS로 이진 또는 스칼라 양자화, 검색, 점수 재계산을 수행하는 일반적인 사용법을 보여 줍니다.
+    - [semantic_search_usearch.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/applications/embedding-quantization/semantic_search_usearch.py): 이 스크립트는 [`semantic_search_usearch`](../../../../docs/package_reference/util/quantization.md#sentence_transformers.util.quantization.semantic_search_usearch) 유틸리티 함수를 사용해 USearch로 이진 또는 스칼라 양자화, 검색, 점수 재계산을 수행하는 일반적인 사용법을 보여 줍니다.
 - **벤치마크**:
-    - [semantic_search_faiss_benchmark.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/applications/embedding-quantization/semantic_search_faiss_benchmark.py): 이 스크립트에는 FAISS를 사용하는 `float32` 검색, 이진 검색 + 점수 재계산, 스칼라 검색 + 점수 재계산의 검색 속도 벤치마크가 있습니다. [`semantic_search_faiss`](https://www.sbert.net/docs/package_reference/util/quantization.html#sentence_transformers.util.quantization.semantic_search_faiss) 유틸리티 함수를 사용합니다. 벤치마크에서는 특히 `ubinary`의 속도가 향상되었습니다.
-    - [semantic_search_usearch_benchmark.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/applications/embedding-quantization/semantic_search_usearch_benchmark.py): 이 스크립트에는 USearch를 사용하는 `float32` 검색, 이진 검색 + 점수 재계산, 스칼라 검색 + 점수 재계산의 검색 속도 벤치마크가 있습니다. [`semantic_search_usearch`](https://www.sbert.net/docs/package_reference/util/quantization.html#sentence_transformers.util.quantization.semantic_search_usearch) 유틸리티 함수를 사용합니다. 실험에 따르면 최신 하드웨어에서 속도가 크게 향상되며, 특히 `int8`에서 그렇습니다.
+    - [semantic_search_faiss_benchmark.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/applications/embedding-quantization/semantic_search_faiss_benchmark.py): 이 스크립트에는 FAISS를 사용하는 `float32` 검색, 이진 검색 + 점수 재계산, 스칼라 검색 + 점수 재계산의 검색 속도 벤치마크가 있습니다. [`semantic_search_faiss`](../../../../docs/package_reference/util/quantization.md#sentence_transformers.util.quantization.semantic_search_faiss) 유틸리티 함수를 사용합니다. 벤치마크에서는 특히 `ubinary`의 속도가 향상되었습니다.
+    - [semantic_search_usearch_benchmark.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/applications/embedding-quantization/semantic_search_usearch_benchmark.py): 이 스크립트에는 USearch를 사용하는 `float32` 검색, 이진 검색 + 점수 재계산, 스칼라 검색 + 점수 재계산의 검색 속도 벤치마크가 있습니다. [`semantic_search_usearch`](../../../../docs/package_reference/util/quantization.md#sentence_transformers.util.quantization.semantic_search_usearch) 유틸리티 함수를 사용합니다. 실험에 따르면 최신 하드웨어에서 속도가 크게 향상되며, 특히 `int8`에서 그렇습니다.

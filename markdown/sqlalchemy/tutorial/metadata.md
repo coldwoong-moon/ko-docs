@@ -293,7 +293,7 @@ class User(Base):
 
 위의 클래스는 [`Column`](../core/metadata.md#sqlalchemy.schema.Column "sqlalchemy.schema.Column")을 직접 사용하는 클래스에 비해, `User` 클래스와 `User` 인스턴스가 플러그인 없이도 타입 도구에 올바른 타입 정보를 나타낸다는 장점이 있습니다. [`mapped_column()`](../orm/mapping_api.md#sqlalchemy.orm.mapped_column "sqlalchemy.orm.mapped_column")은 지연 열 로딩과 같은 동작을 구성하는 ORM 전용 매개변수도 추가로 받을 수 있는데, 이전에는 별도의 [`deferred()`](../orm/queryguide/columns.md#sqlalchemy.orm.deferred "sqlalchemy.orm.deferred") 함수를 [`Column`](../core/metadata.md#sqlalchemy.schema.Column "sqlalchemy.schema.Column")과 함께 사용해야 했습니다.
 
-예전 방식의 선언적 클래스를 새 방식으로 변환하는 예도 있으며, [What’s New in SQLAlchemy 2.0?](https://docs.sqlalchemy.org/en/21/changelog/whatsnew_20.html#whatsnew-20-toplevel) 안내서의 [ORM Declarative Models](https://docs.sqlalchemy.org/en/21/changelog/whatsnew_20.html#whatsnew-20-orm-declarative-typing)에서 볼 수 있습니다.
+예전 방식의 선언적 클래스를 새 방식으로 변환하는 예도 있으며, [SQLAlchemy 2.0의 새로운 기능](../changelog/whatsnew_20.md#whatsnew-20-toplevel) 안내서의 [ORM Declarative 모델](../changelog/whatsnew_20.md#whatsnew-20-orm-declarative-typing)에서 볼 수 있습니다.
 
 더 보기
 

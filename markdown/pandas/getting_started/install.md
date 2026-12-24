@@ -14,7 +14,7 @@ pandas 개발 팀은 다음 방법으로 pandas를 공식 배포합니다.
 
 ## Python 버전 지원
 
-[Python 지원 정책](https://pandas.pydata.org/docs/development/policies.html#policies-python-support "(pandasref에서)")을 참고하세요.
+[Python 지원 정책](../development/policies.md#policies-python-support)을 참고하세요.
 
 ## pandas 설치하기
 
@@ -61,7 +61,7 @@ pip install "pandas[excel]"
 
 ### 소스에서 설치하기
 
-git 소스 트리에서 빌드하는 전체 방법은 [기여 안내서](https://pandas.pydata.org/docs/development/contributing.html#contributing)를 참고하세요. pandas 개발 환경을 만들려면 [개발 환경 만들기](https://pandas.pydata.org/docs/development/contributing_environment.html#contributing-environment)도 참고하세요.
+git 소스 트리에서 빌드하는 전체 방법은 [기여 안내서](../development/contributing.md#contributing)를 참고하세요. pandas 개발 환경을 만들려면 [개발 환경 만들기](../development/contributing_environment.md#contributing-environment)도 참고하세요.
 
 ### pandas 개발 버전 설치하기
 

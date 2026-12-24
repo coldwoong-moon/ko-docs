@@ -6,7 +6,7 @@
 
 !!! note "Note"
 
-    이 페이지는 Docker Engine을 수동으로 설치한 사용자를 위한 것입니다. Docker Desktop을 사용한다면 [설정 페이지](https://docs.docker.com/desktop/settings-and-maintenance/settings/#docker-engine)를 참고하세요.
+    이 페이지는 Docker Engine을 수동으로 설치한 사용자를 위한 것입니다. Docker Desktop을 사용한다면 [설정 페이지](../../desktop/settings-and-maintenance/settings.md#docker-engine)를 참고하세요.
 
 ## Docker 데몬 구성하기
 
@@ -31,7 +31,7 @@ Docker 데몬을 구성하는 방법은 두 가지입니다.
 
 시작할 때 `dockerd --config-file` 플래그를 사용해 구성 파일의 위치를 명시적으로 지정할 수도 있습니다.
 
-사용할 수 있는 구성 옵션은 [dockerd 레퍼런스 문서](https://docs.docker.com/reference/cli/dockerd/#daemon-configuration-file)에서 알아보세요.
+사용할 수 있는 구성 옵션은 [dockerd 레퍼런스 문서](../../reference/cli/dockerd.md#daemon-configuration-file)에서 알아보세요.
 
 ### 플래그를 사용한 구성
 
@@ -67,7 +67,7 @@ PS C:\> dockerd -H unix://C:/Users/<USER>/docker.sock --group docker-users
 PS C:\> docker -H unix://C:/Users/<USER>/docker.sock info
 ```
 
-사용할 수 있는 구성 옵션은 [dockerd 레퍼런스 문서](https://docs.docker.com/reference/cli/dockerd/)에서 알아보거나 다음을 실행해 확인하세요.
+사용할 수 있는 구성 옵션은 [dockerd 레퍼런스 문서](../../reference/cli/dockerd.md)에서 알아보거나 다음을 실행해 확인하세요.
 
 ```console
 $ dockerd --help

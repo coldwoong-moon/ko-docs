@@ -61,7 +61,7 @@ Docker Hub에서 저장소를 만들 때 저장소의 공개 여부를 설정할
 
 ## 조직 역할
 
-조직은 개인에게 역할을 사용해 조직 안에서 서로 다른 권한을 부여할 수 있습니다. 자세한 내용은 [역할과 권한](https://docs.docker.com/security/roles-and-permissions/)을 참고하세요.
+조직은 개인에게 역할을 사용해 조직 안에서 서로 다른 권한을 부여할 수 있습니다. 자세한 내용은 [역할과 권한](../../../security/roles-and-permissions/index.md)을 참고하세요.
 
 ## 조직 팀
 
@@ -69,7 +69,7 @@ Docker Hub에서 저장소를 만들 때 저장소의 공개 여부를 설정할
 
 ### 팀 저장소 권한 구성하기
 
-저장소 권한을 구성하려면 먼저 팀을 만들어야 합니다. 자세한 내용은 [팀 만들고 관리하기](https://docs.docker.com/accounts/organization/manage/manage-a-team/)를 참고하세요.
+저장소 권한을 구성하려면 먼저 팀을 만들어야 합니다. 자세한 내용은 [팀 만들고 관리하기](../../../accounts/organization/manage/manage-a-team.md)를 참고하세요.
 
 팀 저장소 권한을 구성하려면 다음과 같이 합니다.
 
@@ -93,7 +93,7 @@ Docker Hub에서 저장소를 만들 때 저장소의 공개 여부를 설정할
 
 ## 조직 접근 토큰(OAT)
 
-조직은 OAT를 사용할 수 있습니다. OAT를 사용하면 토큰에 세밀한 저장소 접근 권한을 할당할 수 있습니다. 자세한 내용은 [조직 접근 토큰](https://docs.docker.com/security/access-tokens/organization-access-tokens/)을 참고하세요.
+조직은 OAT를 사용할 수 있습니다. OAT를 사용하면 토큰에 세밀한 저장소 접근 권한을 할당할 수 있습니다. 자세한 내용은 [조직 접근 토큰](../../../security/access-tokens/organization-access-tokens.md)을 참고하세요.
 
 ## 제한된 배포
 
@@ -109,7 +109,7 @@ id="dkr_docs_cs_hub_gated_distribution" class="link" rel="noopener">Docker 영�
 
 ### 배포자 구성원
 
-제한된 배포 자격이 있는 조직에 사용자를 초대할 때 접근 수준을 결정하는 역할을 할당합니다. 제한된 배포의 경우 외부 사용자는 직접 만든 특정 팀 안에 **배포자 구성원**으로 초대됩니다. 이 역할은 해당 팀에 할당된 저장소에 대한 풀 전용 접근 권한만 부여하며, 조직의 다른 것에 대한 권한은 부여하지 않습니다. 다른 역할의 접근 권한에 대한 자세한 내용은 [역할과 권한](https://docs.docker.com/security/roles-and-permissions/)을 참고하세요.
+제한된 배포 자격이 있는 조직에 사용자를 초대할 때 접근 수준을 결정하는 역할을 할당합니다. 제한된 배포의 경우 외부 사용자는 직접 만든 특정 팀 안에 **배포자 구성원**으로 초대됩니다. 이 역할은 해당 팀에 할당된 저장소에 대한 풀 전용 접근 권한만 부여하며, 조직의 다른 것에 대한 권한은 부여하지 않습니다. 다른 역할의 접근 권한에 대한 자세한 내용은 [역할과 권한](../../../security/roles-and-permissions/index.md)을 참고하세요.
 
 배포자 구성원은 팀이나 조직의 다른 구성원을 볼 수 없으며, 팀에 접근 권한이 부여된 저장소 이외의 저장소도 볼 수 없습니다. 이런 격리 덕분에 내부 협력자, 팀, 저장소를 노출하지 않고 외부 사용자, 파트너, 고객에게 제한된 이미지를 배포하는 데 이 역할이 적합합니다.
 
@@ -121,7 +121,7 @@ id="dkr_docs_cs_hub_gated_distribution" class="link" rel="noopener">Docker 영�
 
 배포자 구성원을 초대하려면 다음과 같이 합니다.
 
-1. [인증 API](https://docs.docker.com/reference/api/hub/latest/operations/AuthCreateAccessToken/)를 사용해 Docker Hub 계정의 bearer 토큰을 생성합니다. 이 토큰은 초대를 보내는 데 사용하는 API 요청을 인가합니다. `myusername`과 `dckr_pat_...`를 Docker ID와 [개인 접근 토큰](https://docs.docker.com/security/access-tokens/)으로 바꾸세요.
+1. [인증 API](https://docs.docker.com/reference/api/hub/latest/operations/AuthCreateAccessToken/)를 사용해 Docker Hub 계정의 bearer 토큰을 생성합니다. 이 토큰은 초대를 보내는 데 사용하는 API 요청을 인가합니다. `myusername`과 `dckr_pat_...`를 Docker ID와 [개인 접근 토큰](../../../security/access-tokens/index.md)으로 바꾸세요.
 
     ```console
     $ TOKEN=$(curl -s -X POST "https://hub.docker.com/v2/auth/token" \
@@ -139,7 +139,7 @@ id="dkr_docs_cs_hub_gated_distribution" class="link" rel="noopener">Docker 영�
         3. **Create team**을 선택합니다.
         4. 팀의 정보를 입력한 다음 **Create**를 선택합니다.
 
-        자세한 내용은 [팀 만들고 관리하기](https://docs.docker.com/accounts/organization/manage/manage-a-team/)를 참고하세요.
+        자세한 내용은 [팀 만들고 관리하기](../../../accounts/organization/manage/manage-a-team.md)를 참고하세요.
 
     === "API"
 

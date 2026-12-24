@@ -27,9 +27,9 @@ model = MultiVectorEncoder(
 embeddings = model.encode_document(["The sky is blue.", "The sun is bright."])
 ```
 
-[`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 백본에는 Sentence Transformers가 Transformers의 커널 통합을 사용해 지원되는 레이어의 대체 구현을 고릅니다. 다중 벡터 모델은 MaxSim 점수 계산과 계층적 토큰 풀링도 가속할 수 있습니다. 다음 절에서 각각의 사용법을 설명합니다.
+[`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 백본에는 Sentence Transformers가 Transformers의 커널 통합을 사용해 지원되는 레이어의 대체 구현을 고릅니다. 다중 벡터 모델은 MaxSim 점수 계산과 계층적 토큰 풀링도 가속할 수 있습니다. 다음 절에서 각각의 사용법을 설명합니다.
 
-[`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer), [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder), [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)도 `use_kernels=True`를 받아 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 백본에 커널을 활성화합니다.
+[`SentenceTransformer`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer), [`CrossEncoder`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder), [`SparseEncoder`](../../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)도 `use_kernels=True`를 받아 [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 백본에 커널을 활성화합니다.
 
 커널은 각 연산을 실행하는 디바이스에 맞게 선택됩니다. 커널을 활성화한다고 모든 연산이 대체되는 것은 아닙니다. 디바이스나 빌드에 호환되는 커널이 없으면 원래 구현을 계속 사용합니다.
 
@@ -37,7 +37,7 @@ embeddings = model.encode_document(["The sky is blue.", "The sun is bright."])
 
 다중 벡터 모델은 각 텍스트를 여러 토큰 벡터로 표현합니다. MaxSim은 각 쿼리 토큰과 가장 잘 맞는 문서 토큰을 찾은 다음 그 매칭을 합산해 문서에 대한 쿼리의 점수를 계산합니다. 따라서 많은 쿼리와 문서를 비교하려면 텍스트당 벡터 하나를 비교할 때보다 훨씬 많은 작업이 필요할 수 있습니다.
 
-커널을 활성화하면 [`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)는 CUDA에서 지원되는 MaxSim 연산에 [sentence-transformers/late-interaction-kernels](https://huggingface.co/kernels/sentence-transformers/late-interaction-kernels) 커널을 사용합니다. 이 커널은 [Triton](https://triton-lang.org/)으로 구현되어 있으므로 점수 계산을 가속하려면 Triton을 설치해야 합니다. Triton이 설치되어 있지 않으면 제공자는 대신 PyTorch 점수 계산을 사용합니다. 모델에 커널을 활성화하고 평소처럼 점수를 계산하세요.
+커널을 활성화하면 [`MultiVectorEncoder`](../../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)는 CUDA에서 지원되는 MaxSim 연산에 [sentence-transformers/late-interaction-kernels](https://huggingface.co/kernels/sentence-transformers/late-interaction-kernels) 커널을 사용합니다. 이 커널은 [Triton](https://triton-lang.org/)으로 구현되어 있으므로 점수 계산을 가속하려면 Triton을 설치해야 합니다. Triton이 설치되어 있지 않으면 제공자는 대신 PyTorch 점수 계산을 사용합니다. 모델에 커널을 활성화하고 평소처럼 점수를 계산하세요.
 
 ```python
 from sentence_transformers import MultiVectorEncoder
@@ -70,9 +70,9 @@ loss = CachedMultiVectorMultipleNegativesRankingLoss(model)
 
 ## 토큰 풀링 가속하기
 
-토큰 풀링은 저장하고 점수를 계산하는 문서 벡터의 수를 줄입니다. [`HierarchicalTokenPooling`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/modules.html#sentence_transformers.multi_vector_encoder.modules.HierarchicalTokenPooling)은 비슷한 토큰 벡터를 Ward 군집화로 묶고 각 그룹을 평균으로 대체해 이를 수행합니다. Ward 커널은 군집화 단계를 가속하고, 보호 토큰, 군집 평균, 출력 정규화는 풀러가 계속 처리합니다.
+토큰 풀링은 저장하고 점수를 계산하는 문서 벡터의 수를 줄입니다. [`HierarchicalTokenPooling`](../../package_reference/multi_vector_encoder/modules.md#sentence_transformers.multi_vector_encoder.modules.HierarchicalTokenPooling)은 비슷한 토큰 벡터를 Ward 군집화로 묶고 각 그룹을 평균으로 대체해 이를 수행합니다. Ward 커널은 군집화 단계를 가속하고, 보호 토큰, 군집 평균, 출력 정규화는 풀러가 계속 처리합니다.
 
-[`MultiVectorTokenPoolingLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#sentence_transformers.multi_vector_encoder.losses.MultiVectorTokenPoolingLoss)에 전달할 때를 포함해, 풀러는 기본적으로 모델의 커널 설정을 이어받습니다. 사용하지 않으려면 [`HierarchicalTokenPooling`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/modules.html#sentence_transformers.multi_vector_encoder.modules.HierarchicalTokenPooling)에 `use_kernels=False`를 설정하세요.
+[`MultiVectorTokenPoolingLoss`](../../package_reference/multi_vector_encoder/losses.md#sentence_transformers.multi_vector_encoder.losses.MultiVectorTokenPoolingLoss)에 전달할 때를 포함해, 풀러는 기본적으로 모델의 커널 설정을 이어받습니다. 사용하지 않으려면 [`HierarchicalTokenPooling`](../../package_reference/multi_vector_encoder/modules.md#sentence_transformers.multi_vector_encoder.modules.HierarchicalTokenPooling)에 `use_kernels=False`를 설정하세요.
 
 ```python
 from sentence_transformers import MultiVectorEncoder

@@ -117,11 +117,11 @@ Buildx는 여러 머신에서 빌드를 실행하는 것을 지원합니다. QEM
 
 | 이름              | 유형   | 설명 |
 | ----------------- | ------ | ---- |
-| `name`            | String | [노드 이름](https://docs.docker.com/reference/cli/docker/buildx/create/#node)입니다. 비어 있으면 노드가 속한 빌더의 이름에 인덱스 번호 접미사를 붙인 이름이 됩니다. 워크플로의 이후 단계에서 노드를 수정하거나 제거하려면 설정해 두는 것이 유용합니다. |
-| `endpoint`        | String | 빌더에 추가할 노드의 [Docker 컨텍스트 또는 엔드포인트](https://docs.docker.com/reference/cli/docker/buildx/create/#description) |
-| `driver-opts`     | List   | 추가 [드라이버별 옵션](https://docs.docker.com/reference/cli/docker/buildx/create/#driver-opt) 목록 |
-| `buildkitd-flags` | String | [buildkitd](https://docs.docker.com/reference/cli/docker/buildx/create/#buildkitd-flags) 데몬의 플래그 |
-| `platforms`       | String | 노드의 고정 [플랫폼](https://docs.docker.com/reference/cli/docker/buildx/create/#platform)입니다. 비어 있지 않으면 감지된 값보다 우선합니다. |
+| `name`            | String | [노드 이름](../../../reference/cli/docker/buildx/create.md#node)입니다. 비어 있으면 노드가 속한 빌더의 이름에 인덱스 번호 접미사를 붙인 이름이 됩니다. 워크플로의 이후 단계에서 노드를 수정하거나 제거하려면 설정해 두는 것이 유용합니다. |
+| `endpoint`        | String | 빌더에 추가할 노드의 [Docker 컨텍스트 또는 엔드포인트](../../../reference/cli/docker/buildx/create.md#description) |
+| `driver-opts`     | List   | 추가 [드라이버별 옵션](../../../reference/cli/docker/buildx/create.md#driver-opt) 목록 |
+| `buildkitd-flags` | String | [buildkitd](../../../reference/cli/docker/buildx/create.md#buildkitd-flags) 데몬의 플래그 |
+| `platforms`       | String | 노드의 고정 [플랫폼](../../../reference/cli/docker/buildx/create.md#platform)입니다. 비어 있지 않으면 감지된 값보다 우선합니다. |
 
 다음은 [`remote` 드라이버](../../builders/drivers/remote.md)와 [TLS 인증](#tls-authentication)으로 원격 노드를 사용하는 예입니다.
 

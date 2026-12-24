@@ -38,7 +38,7 @@ services:
 
 ## 특정 프로파일 시작하기
 
-특정 프로파일을 시작하려면 `--profile` [명령줄 옵션](https://docs.docker.com/reference/cli/docker/compose/)을 제공하거나 [`COMPOSE_PROFILES` 환경 변수](environment-variables/envvars.md#compose_profiles)를 사용합니다.
+특정 프로파일을 시작하려면 `--profile` [명령줄 옵션](../../reference/cli/docker/compose/index.md)을 제공하거나 [`COMPOSE_PROFILES` 환경 변수](environment-variables/envvars.md#compose_profiles)를 사용합니다.
 
 ```console
 $ docker compose --profile debug up
@@ -116,7 +116,7 @@ $ docker compose run db-migrations
 
 ## 특정 프로파일로 애플리케이션과 서비스 중지하기
 
-특정 프로파일을 시작할 때와 마찬가지로 `--profile` [명령줄 옵션](https://docs.docker.com/reference/cli/docker/compose/#use--p-to-specify-a-project-name)이나 [`COMPOSE_PROFILES` 환경 변수](environment-variables/envvars.md#compose_profiles)를 사용할 수 있습니다.
+특정 프로파일을 시작할 때와 마찬가지로 `--profile` [명령줄 옵션](../../reference/cli/docker/compose/index.md#use--p-to-specify-a-project-name)이나 [`COMPOSE_PROFILES` 환경 변수](environment-variables/envvars.md#compose_profiles)를 사용할 수 있습니다.
 
 ```console
 $ docker compose --profile debug down

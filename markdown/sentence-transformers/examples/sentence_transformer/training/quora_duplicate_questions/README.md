@@ -6,12 +6,12 @@
 
 이 데이터세트로 학습한 모델은 중복 질문을 마이닝하는 데 사용할 수 있습니다. 즉, 많은 문장(이 경우 질문)이 주어졌을 때 중복인 모든 쌍을 찾아냅니다. Sentence Transformers로 중복 질문/패러프레이즈를 마이닝하는 예는 [패러프레이즈 마이닝](../../applications/paraphrase-mining/README.md)을 참고하세요. 이 접근 방식은 수십만 개의 문장까지 확장할 수 있습니다.
 
-이 작업에 [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 모델을 학습하고 사용할 수도 있습니다. 자세한 내용은 [Cross Encoder > 학습 예제 > Quora 중복 질문](../../../cross_encoder/training/quora_duplicate_questions/README.md)을 참고하세요.
+이 작업에 [`CrossEncoder`](../../../../docs/package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 모델을 학습하고 사용할 수도 있습니다. 자세한 내용은 [Cross Encoder > 학습 예제 > Quora 중복 질문](../../../cross_encoder/training/quora_duplicate_questions/README.md)을 참고하세요.
 
 
 ## 학습
 
-유용한 모델을 파인튜닝하려면 올바른 손실 함수를 고르는 것이 매우 중요합니다. 이 작업에는 [`OnlineContrastiveLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.OnlineContrastiveLoss)와 [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss) 두 손실 함수가 특히 적합합니다.
+유용한 모델을 파인튜닝하려면 올바른 손실 함수를 고르는 것이 매우 중요합니다. 이 작업에는 [`OnlineContrastiveLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.OnlineContrastiveLoss)와 [`MultipleNegativesRankingLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss) 두 손실 함수가 특히 적합합니다.
 
 
 ### 대조 손실
@@ -20,9 +20,9 @@
 
 Quora 중복 데이터세트에는 질문 쌍과 레이블(중복이면 1, 다르면 0)로 이루어진 [pair-class 하위 집합](https://huggingface.co/datasets/sentence-transformers/quora-duplicates/viewer/pair-class)이 있습니다.
 
-[손실 개요](../../../../docs/sentence_transformer/loss_overview.md)에서 볼 수 있듯이 이 데이터에는 [`ContrastiveLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.ContrastiveLoss)를 사용할 수 있습니다. 레이블이 1인 유사한 쌍은 벡터 공간에서 가까워지도록 끌어당기고, 유사하지 않은데 정의된 마진보다 가까운 쌍은 벡터 공간에서 멀어지도록 밀어냅니다.
+[손실 개요](../../../../docs/sentence_transformer/loss_overview.md)에서 볼 수 있듯이 이 데이터에는 [`ContrastiveLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.ContrastiveLoss)를 사용할 수 있습니다. 레이블이 1인 유사한 쌍은 벡터 공간에서 가까워지도록 끌어당기고, 유사하지 않은데 정의된 마진보다 가까운 쌍은 벡터 공간에서 멀어지도록 밀어냅니다.
 
-개선된 버전은 [`OnlineContrastiveLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.OnlineContrastiveLoss)입니다. 이 손실은 어떤 네거티브 쌍의 거리가 가장 먼 포지티브 쌍보다 짧은지, 어떤 포지티브 쌍의 거리가 네거티브 쌍의 가장 짧은 거리보다 긴지를 찾습니다. 즉, 배치에서 어려운 사례를 자동으로 탐지하고 그 사례에 대해서만 손실을 계산합니다.
+개선된 버전은 [`OnlineContrastiveLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.OnlineContrastiveLoss)입니다. 이 손실은 어떤 네거티브 쌍의 거리가 가장 먼 포지티브 쌍보다 짧은지, 어떤 포지티브 쌍의 거리가 네거티브 쌍의 가장 짧은 거리보다 긴지를 찾습니다. 즉, 배치에서 어려운 사례를 자동으로 탐지하고 그 사례에 대해서만 손실을 계산합니다.
 
 
 이 손실은 다음과 같이 사용할 수 있습니다.
@@ -45,7 +45,7 @@ train_loss = OnlineContrastiveLoss(model=model, margin=0.5)
 
 전체 예제는 [training_multiple_negatives_ranking_loss.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/quora_duplicate_questions/training_multiple_negatives_ranking_loss.py)를 참고하세요.
 
-[`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)는 정보 검색/시맨틱 검색에 특히 적합합니다. 포지티브 쌍만 필요하다는 것이 큰 장점입니다. 즉, 중복 질문의 예만 있으면 됩니다. 이 손실의 작동 방식에 관한 자세한 내용은 [NLI > MultipleNegativesRankingLoss](../nli/README.md#multiplenegativesrankingloss)를 참고하세요.
+[`MultipleNegativesRankingLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)는 정보 검색/시맨틱 검색에 특히 적합합니다. 포지티브 쌍만 필요하다는 것이 큰 장점입니다. 즉, 중복 질문의 예만 있으면 됩니다. 이 손실의 작동 방식에 관한 자세한 내용은 [NLI > MultipleNegativesRankingLoss](../nli/README.md#multiplenegativesrankingloss)를 참고하세요.
 
 
 이 손실은 사용하기 쉽고 하이퍼파라미터를 조정할 필요가 없습니다.
@@ -85,14 +85,14 @@ train_dataset = concatenate_datasets([
 
 !!! note
 
-    [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)는 j != i인 *(a_i, b_j)*가 실제로 네거티브, 즉 중복이 아닌 질문 쌍일 때만 제대로 동작합니다. 드물게 이 가정이 틀리는 경우가 있습니다. 하지만 대부분의 경우 임의의 두 질문을 샘플링하면 중복이 아닙니다. 데이터세트가 이 속성을 만족하지 못하면 [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)가 잘 동작하지 않을 수 있습니다.
+    [`MultipleNegativesRankingLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)는 j != i인 *(a_i, b_j)*가 실제로 네거티브, 즉 중복이 아닌 질문 쌍일 때만 제대로 동작합니다. 드물게 이 가정이 틀리는 경우가 있습니다. 하지만 대부분의 경우 임의의 두 질문을 샘플링하면 중복이 아닙니다. 데이터세트가 이 속성을 만족하지 못하면 [`MultipleNegativesRankingLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)가 잘 동작하지 않을 수 있습니다.
 
 
 ### 다중 작업 학습
 
-[`ContrastiveLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.ContrastiveLoss)는 쌍 분류, 즉 두 쌍이 주어졌을 때 중복인지 아닌지를 판단하는 데 잘 동작합니다. 네거티브 쌍을 벡터 공간에서 멀리 밀어내므로 중복 쌍과 중복이 아닌 쌍을 잘 구별할 수 있습니다.
+[`ContrastiveLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.ContrastiveLoss)는 쌍 분류, 즉 두 쌍이 주어졌을 때 중복인지 아닌지를 판단하는 데 잘 동작합니다. 네거티브 쌍을 벡터 공간에서 멀리 밀어내므로 중복 쌍과 중복이 아닌 쌍을 잘 구별할 수 있습니다.
 
-반면 [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)는 주로 가능한 많은 후보 집합 중에서 포지티브 쌍 사이의 거리를 줄입니다. 하지만 중복이 아닌 질문 사이의 거리가 그다지 크지 않으므로, 쌍 분류에는 이 손실이 그리 잘 동작하지 않습니다.
+반면 [`MultipleNegativesRankingLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)는 주로 가능한 많은 후보 집합 중에서 포지티브 쌍 사이의 거리를 줄입니다. 하지만 중복이 아닌 질문 사이의 거리가 그다지 크지 않으므로, 쌍 분류에는 이 손실이 그리 잘 동작하지 않습니다.
 
 
 [training_multi_task_learning.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/quora_duplicate_questions/training_multi_task_learning.py)에서 두 손실을 모두 사용해 네트워크를 학습하는 방법을 보여 줍니다. 핵심 코드는 두 손실을 정의하고 fit 메서드에 전달하는 것입니다.

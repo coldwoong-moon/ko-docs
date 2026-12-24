@@ -1148,7 +1148,7 @@ MultiIndex([(1, 0, 0),
 
 ### NA 값이 `np.nan`인 `StringDtype`
 
-1. `dtype="object"`와 마찬가지로, **정수** 출력을 반환하는 [문자열 접근자 메서드](https://pandas.pydata.org/docs/reference/series.html#api-series-str "(pandasref에서)")는 NA 값이 있는지에 따라 dtype이 int이거나 float인 NumPy 배열을 반환합니다. **불리언** 출력을 반환하는 메서드는 dtype이 bool인 NumPy 배열을 반환하며, NA 값을 만나면 값은 `False`입니다.
+1. `dtype="object"`와 마찬가지로, **정수** 출력을 반환하는 [문자열 접근자 메서드](../reference/series.md#api-series-str)는 NA 값이 있는지에 따라 dtype이 int이거나 float인 NumPy 배열을 반환합니다. **불리언** 출력을 반환하는 메서드는 dtype이 bool인 NumPy 배열을 반환하며, NA 값을 만나면 값은 `False`입니다.
 
    ```ipython
    In [129]: s = pd.Series(["a", None, "b"], dtype="str")
@@ -1196,7 +1196,7 @@ MultiIndex([(1, 0, 0),
 
 ### NA 값이 `pd.NA`인 `StringDtype`
 
-1. **정수** 출력을 반환하는 [문자열 접근자 메서드](https://pandas.pydata.org/docs/reference/series.html#api-series-str "(pandasref에서)")는 (NA 값이 있는지에 따라) int나 float dtype이 아니라 항상 널 허용 정수 dtype을 반환합니다. **불리언** 출력을 반환하는 메서드는 널 허용 불리언 dtype을 반환합니다.
+1. **정수** 출력을 반환하는 [문자열 접근자 메서드](../reference/series.md#api-series-str)는 (NA 값이 있는지에 따라) int나 float dtype이 아니라 항상 널 허용 정수 dtype을 반환합니다. **불리언** 출력을 반환하는 메서드는 널 허용 불리언 dtype을 반환합니다.
 
    ```ipython
    In [135]: s = pd.Series(["a", None, "b"], dtype="string")

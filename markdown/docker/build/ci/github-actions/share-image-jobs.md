@@ -2,7 +2,7 @@
 
 # GitHub Actions에서 작업 간에 빌드한 이미지 공유하기
 
-각 작업은 자체 러너에 격리되어 있으므로, [자체 호스팅 러너](https://docs.github.com/en/actions/hosting-your-own-runners/about-self-hosted-runners)나 [Docker Build Cloud](https://docs.docker.com/build-cloud/)를 사용하는 경우가 아니면 빌드한 이미지를 작업 간에 사용할 수 없습니다. 하지만 [actions/upload-artifact](https://github.com/actions/upload-artifact)와 [actions/download-artifact](https://github.com/actions/download-artifact) 액션을 사용해 워크플로에서 [작업 간에 데이터를 전달](https://docs.github.com/en/actions/using-workflows/storing-workflow-data-as-artifacts#passing-data-between-jobs-in-a-workflow)할 수 있습니다.
+각 작업은 자체 러너에 격리되어 있으므로, [자체 호스팅 러너](https://docs.github.com/en/actions/hosting-your-own-runners/about-self-hosted-runners)나 [Docker Build Cloud](../../../build-cloud/index.md)를 사용하는 경우가 아니면 빌드한 이미지를 작업 간에 사용할 수 없습니다. 하지만 [actions/upload-artifact](https://github.com/actions/upload-artifact)와 [actions/download-artifact](https://github.com/actions/download-artifact) 액션을 사용해 워크플로에서 [작업 간에 데이터를 전달](https://docs.github.com/en/actions/using-workflows/storing-workflow-data-as-artifacts#passing-data-between-jobs-in-a-workflow)할 수 있습니다.
 
 !!! note "Note"
 

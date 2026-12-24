@@ -16,7 +16,7 @@ NumPy는 Python에서 과학 계산을 하기 위한 기본 패키지입니다. 
 
 NumPy가 처음인가요? 왕초보 안내서를 확인해 보세요. NumPy의 주요 개념에 대한 소개와 추가 튜토리얼 링크가 담겨 있습니다.
 
-[To the absolute beginner’s guide](user/absolute_beginners.md)
+[완전 초보자를 위한 안내로](user/absolute_beginners.md)
 
 ![](../../numpy/_images/user_guide.svg)
 
@@ -24,7 +24,7 @@ NumPy가 처음인가요? 왕초보 안내서를 확인해 보세요. NumPy의 �
 
 사용자 안내서는 유용한 배경 정보와 설명을 곁들여 NumPy의 핵심 개념에 대한 심도 있는 정보를 제공합니다.
 
-[To the user guide](user/index.md#user)
+[사용자 안내서로](user/index.md#user)
 
 ![](../../numpy/_images/api.svg)
 
@@ -32,7 +32,7 @@ API 레퍼런스
 
 레퍼런스 안내서에는 NumPy에 포함된 함수, 모듈, 객체에 대한 자세한 설명이 있습니다. 레퍼런스는 메서드가 어떻게 동작하고 어떤 매개변수를 사용할 수 있는지 설명하며, 핵심 개념을 이해하고 있다고 가정합니다.
 
-[To the reference guide](https://numpy.org/doc/2.5/reference/index.html#reference "(numpyref에서)")
+[레퍼런스 안내서로](reference/index.md#reference)
 
 ![](../../numpy/_images/contributor.svg)
 
@@ -40,4 +40,4 @@ API 레퍼런스
 
 코드베이스에 추가하고 싶은 것이 있나요? 문서에 번역이나 순서도를 추가하는 데 도움을 줄 수 있나요? 기여 지침이 NumPy를 개선하는 과정을 안내합니다.
 
-[To the contributor’s guide](https://numpy.org/doc/2.5/dev/index.html#devindex "(numpyref에서)")
+[기여자 안내서로](dev/index.md#devindex)

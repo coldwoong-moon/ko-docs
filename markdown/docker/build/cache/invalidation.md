@@ -46,7 +46,7 @@ RUN apk add curl
 이것이 이미지의 `curl` 버전이 항상 최신이라는 뜻은 아닙니다. 일주일 뒤에 이미지를 다시 빌드해도 이전과 같은 패키지를 받습니다. `RUN` 지시어를 강제로 다시 실행하려면 다음 방법을 사용할 수 있습니다.
 
 - 앞에 있는 레이어가 바뀌게 합니다.
-- 빌드하기 전에 [`docker builder prune`](https://docs.docker.com/reference/cli/docker/builder/prune/)으로 빌드 캐시를 비웁니다.
+- 빌드하기 전에 [`docker builder prune`](../../reference/cli/docker/builder/prune.md)으로 빌드 캐시를 비웁니다.
 - `--no-cache`나 `--no-cache-filter` 옵션을 사용합니다.
 
 `--no-cache-filter` 옵션을 사용하면 캐시를 무효화할 특정 빌드 단계를 지정할 수 있습니다.

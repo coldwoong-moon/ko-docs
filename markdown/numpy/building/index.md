@@ -106,7 +106,7 @@ MSVC 설치 프로그램은 컴파일러를 시스템 경로에 넣지 않으며
 
 자세한 안내는 [명령줄에서 Microsoft C++ 도구 집합 사용하기](https://learn.microsoft.com/en-us/cpp/build/building-on-the-command-line?view=msvc-170)를 참고하세요.
 
-`f2py`가 필요 없다면 MSVC만으로 충분합니다. (`f2py`에 필요한) Fortran 컴파일러 설정은 [F2PY와 Windows](https://numpy.org/doc/2.5/f2py/windows/index.html#f2py-windows "(numpyref에서)")를 참고하세요.
+`f2py`가 필요 없다면 MSVC만으로 충분합니다. (`f2py`에 필요한) Fortran 컴파일러 설정은 [F2PY와 Windows](../f2py/windows/index.md#f2py-windows)를 참고하세요.
 
 참고
 
@@ -114,7 +114,7 @@ MSVC 설치 프로그램은 컴파일러를 시스템 경로에 넣지 않으며
 
 경고
 
-conda 환경을 사용할 때 오래된 Fortran 컴파일러 때문에 환경 생성이 되지 않을 수 있습니다. 그런 일이 생기면 `environment.yml`에서 `compilers` 항목을 제거하고 다시 시도하세요. Fortran 컴파일러는 [F2PY Windows 문서](https://numpy.org/doc/2.5/f2py/windows/index.html#f2py-windows "(numpyref에서)")에 설명된 대로 설치해야 합니다.
+conda 환경을 사용할 때 오래된 Fortran 컴파일러 때문에 환경 생성이 되지 않을 수 있습니다. 그런 일이 생기면 `environment.yml`에서 `compilers` 항목을 제거하고 다시 시도하세요. Fortran 컴파일러는 [F2PY Windows 문서](../f2py/windows/index.md#f2py-windows)에 설명된 대로 설치해야 합니다.
 
 ARM64 기반 Windows에서는 NumPy를 빌드하는 데 사용할 수 있는 컴파일러 선택지가 제한적입니다. GCC와 gfortran은 아직 지원되지 않습니다. 현재 ARM64 기반 Windows용 NumPy 빌드는 MSVC와 LLVM 툴체인에서 지원됩니다.
 
@@ -124,7 +124,7 @@ MSVC 설치 프로그램은 컴파일러를 시스템 경로에 넣지 않으며
 
 자세한 안내는 [명령줄에서 Microsoft C++ 도구 집합 사용하기](https://learn.microsoft.com/en-us/cpp/build/building-on-the-command-line?view=msvc-170)를 참고하세요.
 
-`f2py`가 필요 없다면 MSVC만으로 충분합니다. (`f2py`에 필요한) Fortran 컴파일러 설정은 [F2PY와 Windows](https://numpy.org/doc/2.5/f2py/windows/index.html#f2py-windows "(numpyref에서)")를 참고하세요.
+`f2py`가 필요 없다면 MSVC만으로 충분합니다. (`f2py`에 필요한) Fortran 컴파일러 설정은 [F2PY와 Windows](../f2py/windows/index.md#f2py-windows)를 참고하세요.
 
 참고
 

@@ -153,9 +153,9 @@ subax2 = plt.subplot(122)
 nx.draw(G, pos=nx.circular_layout(G), node_color='r', edge_color='b')
 ```
 
-![../../../../networkx/_images/681c392e3ed7391782a72a53f009ff04029d89351608441a432270576a9407dd.png.webp](../../../networkx/_images/681c392e3ed7391782a72a53f009ff04029d89351608441a432270576a9407dd.png.webp)
+![../../../../networkx/_images/112888df61cefba4358c745e05392e1d50d2ab3979ecace91fc397fab7d276ef.png.webp](../../../networkx/_images/112888df61cefba4358c745e05392e1d50d2ab3979ecace91fc397fab7d276ef.png.webp)
 
-더 많은 아이디어는 [예제](https://networkx.org/documentation/stable/auto_examples/index.html)를 참고하세요.
+더 많은 아이디어는 [예제](../auto_examples/index.md)를 참고하세요.
 
 ## 자료 구조
 

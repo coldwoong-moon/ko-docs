@@ -274,7 +274,7 @@ MySQL이 실행 중이라는 것을 확인했으니 사용할 수 있습니다. 
 
 관련 정보:
 
-- [docker CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/)
+- [docker CLI 레퍼런스](../../reference/cli/docker/index.md)
 - [네트워킹 개요](../../engine/network/index.md)
 
 ## 다음 단계

@@ -93,7 +93,7 @@
   ```
 
 **advanced indexing**
-  축은 [스칼라](https://numpy.org/doc/2.5/reference/arrays.scalars.html)나 슬라이스를 인덱스로 사용하는 대신 배열로 인덱싱할 수 있으며, 이를 통해 세밀하게 선택할 수 있습니다. 이를 [고급 인덱싱](user/basics.indexing.md#advanced-indexing) 또는 “팬시 인덱싱(fancy indexing)”이라고 합니다.
+  축은 [스칼라](reference/arrays.scalars.md)나 슬라이스를 인덱스로 사용하는 대신 배열로 인덱싱할 수 있으며, 이를 통해 세밀하게 선택할 수 있습니다. 이를 [고급 인덱싱](user/basics.indexing.md#advanced-indexing) 또는 “팬시 인덱싱(fancy indexing)”이라고 합니다.
 
 **along an axis**
   배열 `a`의 축 n을 따르는(*along axis n*) 연산은, 그 인수가 `a`의 슬라이스로 이루어진 배열이고 각 슬라이스가 축 *n*의 연속하는 인덱스를 가지는 것처럼 동작합니다.
@@ -145,7 +145,7 @@
   NumPy 문서에서 [ndarray](#term-ndarray)와 같은 뜻으로 사용합니다.
 
 **array_like**
-  ndarray로 해석할 수 있는 모든 [스칼라](https://numpy.org/doc/2.5/reference/arrays.scalars.html) 또는 [시퀀스](../python/glossary.md#term-sequence "(in Python v3.15)")입니다. ndarray와 스칼라 외에도 이 범주에는 (중첩될 수 있고 서로 다른 요소 타입을 가질 수 있는) 리스트와 튜플이 포함됩니다. [numpy.array](https://numpy.org/doc/2.5/reference/generated/numpy.array.html)가 받는 모든 인수는 array_like입니다.
+  ndarray로 해석할 수 있는 모든 [스칼라](reference/arrays.scalars.md) 또는 [시퀀스](../python/glossary.md#term-sequence "(in Python v3.15)")입니다. ndarray와 스칼라 외에도 이 범주에는 (중첩될 수 있고 서로 다른 요소 타입을 가질 수 있는) 리스트와 튜플이 포함됩니다. [numpy.array](https://numpy.org/doc/2.5/reference/generated/numpy.array.html)가 받는 모든 인수는 array_like입니다.
 
   ```python
   >>> a = np.array([[1, 2.0], [0, 0], (1+1j, 3.)])
@@ -157,7 +157,7 @@
   ```
 
 **array scalar**
-  [배열 스칼라](https://numpy.org/doc/2.5/reference/arrays.scalars.html)는 float32, float64 등의 타입/클래스의 인스턴스입니다. 피연산자를 일관되게 처리하기 위해 NumPy는 스칼라를 0차원 배열로 취급합니다. 반면에 0차원 배열은 정확히 하나의 값을 담은 [ndarray](https://numpy.org/doc/2.5/reference/arrays.ndarray.html) 인스턴스입니다.
+  [배열 스칼라](reference/arrays.scalars.md)는 float32, float64 등의 타입/클래스의 인스턴스입니다. 피연산자를 일관되게 처리하기 위해 NumPy는 스칼라를 0차원 배열로 취급합니다. 반면에 0차원 배열은 정확히 하나의 값을 담은 [ndarray](reference/arrays.ndarray.md) 인스턴스입니다.
 
 **axis**
   배열 차원을 가리키는 다른 용어입니다. 축은 왼쪽에서 오른쪽으로 번호를 매기며, 축 0은 형상 튜플의 첫 번째 요소입니다.
@@ -211,7 +211,7 @@
   [엔디언](https://en.wikipedia.org/wiki/Endianness)을 참고하세요.
 
 **BLAS**
-  [Basic Linear Algebra Subprograms](https://en.wikipedia.org/wiki/Basic_Linear_Algebra_Subprograms)
+  [Basic Linear Algebra Subprograms(기본 선형대수 서브프로그램)](https://en.wikipedia.org/wiki/Basic_Linear_Algebra_Subprograms)
 
 **broadcast**
   *브로드캐스팅*은 크기가 서로 다른 ndarray를 모두 같은 크기인 것처럼 처리하는 NumPy의 기능입니다.
@@ -293,13 +293,13 @@
   [축](#term-axis)을 참고하세요.
 
 **dtype**
-  ndarray의 (모두 같은 타입인) 요소를 설명하는 데이터 타입입니다. 배열 내용을 다시 해석하도록 변경할 수 있습니다. 자세한 내용은 [데이터 타입 객체(dtype)](https://numpy.org/doc/2.5/reference/arrays.dtypes.html)를 참고하세요.
+  ndarray의 (모두 같은 타입인) 요소를 설명하는 데이터 타입입니다. 배열 내용을 다시 해석하도록 변경할 수 있습니다. 자세한 내용은 [데이터 타입 객체(dtype)](reference/arrays.dtypes.md)를 참고하세요.
 
 **fancy indexing**
   [고급 인덱싱](#term-advanced-indexing)을 가리키는 다른 용어입니다.
 
 **field**
-  [구조화된 데이터 타입](#term-structured-data-type)에서 각 하위 타입을 필드(*field*)라고 합니다. 필드(*field*)에는 이름(문자열), 타입(유효한 임의의 dtype), 그리고 선택적인 *title*이 있습니다. [Data type objects (dtype)](https://numpy.org/doc/2.5/reference/arrays.dtypes.html#arrays-dtypes "(numpyref에서)")를 참고하세요.
+  [구조화된 데이터 타입](#term-structured-data-type)에서 각 하위 타입을 필드(*field*)라고 합니다. 필드(*field*)에는 이름(문자열), 타입(유효한 임의의 dtype), 그리고 선택적인 *title*이 있습니다. [데이터 타입 객체(dtype)](reference/arrays.dtypes.md#arrays-dtypes)를 참고하세요.
 
 **Fortran order**
   [열 우선](#term-column-major)과 같습니다.
@@ -355,13 +355,13 @@
          fill_value=1e+20)
   ```
 
-  자세한 내용은 [마스크드 배열](https://numpy.org/doc/2.5/reference/maskedarray.html)을 참고하세요.
+  자세한 내용은 [마스크드 배열](reference/maskedarray.md)을 참고하세요.
 
 **matrix**
   NumPy의 2차원 [matrix 클래스](https://numpy.org/doc/2.5/reference/generated/numpy.matrix.html)는 더 이상 사용하지 않아야 합니다. 일반 ndarray를 사용하세요.
 
 **ndarray**
-  [NumPy의 기본 구조](https://numpy.org/doc/2.5/reference/arrays.html).
+  [NumPy의 기본 구조](reference/arrays.md).
 
 **object array**
   dtype이 `object`인 배열, 즉 Python 객체에 대한 참조를 담은 배열입니다. 배열을 인덱싱하면 Python 객체를 역참조하므로, 다른 ndarray와 달리 객체 배열은 서로 다른 종류의 객체를 담을 수 있습니다.
@@ -418,7 +418,7 @@
   NumPy에서는 보통 [dtype](#term-dtype)과 같은 뜻입니다. 더 일반적인 Python에서의 의미는 [여기를 참고하세요](../python/glossary.md#term-type "(in Python v3.15)").
 
 **ufunc**
-  NumPy의 빠른 요소별 계산([벡터화](#term-vectorization))에서는 어떤 함수를 적용할지 선택할 수 있습니다. 이 함수를 가리키는 일반적인 용어가 `universal function`의 줄임말인 `ufunc`입니다. NumPy 루틴에는 내장 ufunc이 있지만, 사용자가 [직접 작성할](https://numpy.org/doc/2.5/reference/ufuncs.html) 수도 있습니다.
+  NumPy의 빠른 요소별 계산([벡터화](#term-vectorization))에서는 어떤 함수를 적용할지 선택할 수 있습니다. 이 함수를 가리키는 일반적인 용어가 `universal function`의 줄임말인 `ufunc`입니다. NumPy 루틴에는 내장 ufunc이 있지만, 사용자가 [직접 작성할](reference/ufuncs.md) 수도 있습니다.
 
 **vectorization**
   NumPy는 배열 처리를 C에 넘기며, C에서는 루프와 계산이 Python보다 훨씬 빠릅니다. 이를 활용하기 위해 NumPy를 사용하는 프로그래머는 Python 루프를 없애고 배열 간 연산을 사용합니다. [벡터화](#term-vectorization)는 C로 작업을 넘기는 것과 이를 활용하도록 NumPy 코드를 구성하는 것을 모두 가리킬 수 있습니다.

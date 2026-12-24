@@ -6,9 +6,9 @@ Sentence Transformers를 [설치](../../../../docs/installation.md)했다면 Spa
 
 !!! info "문서"
 
-    1. [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)
-    2. [`SparseEncoder.encode`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode)
-    3. [`SparseEncoder.similarity`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity)
+    1. [`SparseEncoder`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)
+    2. [`SparseEncoder.encode`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode)
+    3. [`SparseEncoder.similarity`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity)
 
 ```python
 from sentence_transformers import SparseEncoder
@@ -47,7 +47,7 @@ print(f"Avg non-zero dimensions per embedding: {stats['active_dims']:.2f}")
 
 ## Sparse Encoder 모델 초기화하기
 
-첫 단계는 사전 학습된 Sparse Encoder 모델을 불러오는 것입니다. [사전 학습 모델](../../../../docs/sparse_encoder/pretrained_models.md)의 모델이나 로컬 모델을 사용할 수 있습니다. 매개변수에 관한 정보는 [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)도 참고하세요.
+첫 단계는 사전 학습된 Sparse Encoder 모델을 불러오는 것입니다. [사전 학습 모델](../../../../docs/sparse_encoder/pretrained_models.md)의 모델이나 로컬 모델을 사용할 수 있습니다. 매개변수에 관한 정보는 [`SparseEncoder`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)도 참고하세요.
 
 ```python
 from sentence_transformers import SparseEncoder
@@ -65,7 +65,7 @@ model = SparseEncoder("naver/splade-cocondenser-ensembledistil", device="cuda")
 
 ## 임베딩 계산
 
-임베딩을 계산하는 메서드는 [`SparseEncoder.encode`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode)입니다.
+임베딩을 계산하는 메서드는 [`SparseEncoder.encode`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode)입니다.
 
 ## 입력 시퀀스 길이
 
@@ -162,7 +162,7 @@ Embeddings with max_active_dims=32 memory: 1.88 KB
 """
 ```
 
-예제에서 보듯이 활성 차원을 32개로 제한하면 메모리 사용량이 약 43% 줄어듭니다. 이 효율성은 큰 문서 모음을 다룰 때 더욱 중요해지지만, 임베딩 표현의 품질이 떨어질 가능성과 균형을 맞춰야 합니다. 각 [평가기 클래스](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html)에는 평가 중에 활성 차원 수를 제어하도록 설정할 수 있는 `max_active_dims` 매개변수가 있으므로, 여러 설정의 성능을 쉽게 비교할 수 있습니다.
+예제에서 보듯이 활성 차원을 32개로 제한하면 메모리 사용량이 약 43% 줄어듭니다. 이 효율성은 큰 문서 모음을 다룰 때 더욱 중요해지지만, 임베딩 표현의 품질이 떨어질 가능성과 균형을 맞춰야 합니다. 각 [평가기 클래스](../../../../docs/package_reference/sparse_encoder/evaluation.md)에는 평가 중에 활성 차원 수를 제어하도록 설정할 수 있는 `max_active_dims` 매개변수가 있으므로, 여러 설정의 성능을 쉽게 비교할 수 있습니다.
 
 ## SPLADE 모델의 해석 가능성
 
@@ -209,7 +209,7 @@ Top tokens 10 for each text:
 
 둘 이상의 GPU(또는 CPU 머신의 여러 프로세스)로 입력 텍스트를 인코딩할 수 있습니다. 큰 데이터세트에는 크게 도움이 되는 편이지만, 작은 데이터세트에서는 여러 프로세스를 시작하는 오버헤드가 클 수 있습니다.
 
-[`SparseEncoder.encode()`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode)(또는 [`SparseEncoder.encode_query()`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_query)나 [`SparseEncoder.encode_document()`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_document))를 다음 중 하나와 함께 사용할 수 있습니다.
+[`SparseEncoder.encode()`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode)(또는 [`SparseEncoder.encode_query()`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_query)나 [`SparseEncoder.encode_document()`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_document))를 다음 중 하나와 함께 사용할 수 있습니다.
 
 - `device` 매개변수. 단일 프로세스 계산에는 `"cuda:0"`이나 `"cpu"` 등으로 설정하고, 다중 프로세스나 다중 GPU 계산에는 `["cuda:0", "cuda:1"]`이나 `["cpu", "cpu", "cpu", "cpu"]` 같은 디바이스 리스트로 설정할 수 있습니다.
 
@@ -228,7 +228,7 @@ Top tokens 10 for each text:
         main()
     ```
 
-- `pool` 매개변수. `["cuda:0", "cuda:1"]`이나 `["cpu", "cpu", "cpu", "cpu"]` 같은 디바이스 리스트로 [`SparseEncoder.start_multi_process_pool()`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.start_multi_process_pool)을 호출한 다음 제공할 수 있습니다. 이 방법의 장점은 여러 번의 [`SparseEncoder.encode()`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode) 호출에 풀을 재사용할 수 있다는 것이며, 호출할 때마다 새 풀을 시작하는 것보다 훨씬 효율적입니다.
+- `pool` 매개변수. `["cuda:0", "cuda:1"]`이나 `["cpu", "cpu", "cpu", "cpu"]` 같은 디바이스 리스트로 [`SparseEncoder.start_multi_process_pool()`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.start_multi_process_pool)을 호출한 다음 제공할 수 있습니다. 이 방법의 장점은 여러 번의 [`SparseEncoder.encode()`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode) 호출에 풀을 재사용할 수 있다는 것이며, 호출할 때마다 새 풀을 시작하는 것보다 훨씬 효율적입니다.
 
     ```python
     from sentence_transformers import SparseEncoder

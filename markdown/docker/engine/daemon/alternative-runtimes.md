@@ -83,7 +83,7 @@ containerd shim에 추가 구성을 전달해야 한다면 데몬 구성 파일�
     $ docker run --runtime gvisor hello-world
     ```
 
-containerd shim의 구성 옵션에 대한 자세한 내용은 [containerd shim 구성하기](https://docs.docker.com/reference/cli/dockerd/#configure-containerd-shims)를 참고하세요.
+containerd shim의 구성 옵션에 대한 자세한 내용은 [containerd shim 구성하기](../../reference/cli/dockerd.md#configure-containerd-shims)를 참고하세요.
 
 ## 예제
 
@@ -96,7 +96,7 @@ containerd shim의 구성 옵션에 대한 자세한 내용은 [containerd shim 
 
 youki는 Rust로 작성된 컨테이너 런타임입니다. youki는 runc보다 빠르고 메모리를 적게 사용한다고 주장하므로 자원이 제한된 환경에 좋은 선택입니다.
 
-youki는 runc를 바로 대체하는 역할을 하므로 런타임 바이너리를 호출하는 데 runc shim에 의존합니다. runc를 대체하는 런타임을 등록할 때는 런타임 실행 파일의 경로와 선택적으로 런타임 인수 집합을 구성합니다. 자세한 내용은 [runc 대체 런타임 구성하기](https://docs.docker.com/reference/cli/dockerd/#configure-runc-drop-in-replacements)를 참고하세요.
+youki는 runc를 바로 대체하는 역할을 하므로 런타임 바이너리를 호출하는 데 runc shim에 의존합니다. runc를 대체하는 런타임을 등록할 때는 런타임 실행 파일의 경로와 선택적으로 런타임 인수 집합을 구성합니다. 자세한 내용은 [runc 대체 런타임 구성하기](../../reference/cli/dockerd.md#configure-runc-drop-in-replacements)를 참고하세요.
 
 youki를 컨테이너 런타임으로 추가하려면 다음과 같이 합니다.
 
@@ -190,5 +190,5 @@ $ docker run --rm \
 
 ## 관련 정보
 
-- 컨테이너 런타임의 구성 옵션에 대해 자세히 알아보려면 [컨테이너 런타임 구성하기](https://docs.docker.com/reference/cli/dockerd/#configure-container-runtimes)를 참고하세요.
-- 데몬이 기본값으로 사용할 런타임을 구성할 수 있습니다. [기본 컨테이너 런타임 구성하기](https://docs.docker.com/reference/cli/dockerd/#configure-the-default-container-runtime)를 참고하세요.
+- 컨테이너 런타임의 구성 옵션에 대해 자세히 알아보려면 [컨테이너 런타임 구성하기](../../reference/cli/dockerd.md#configure-container-runtimes)를 참고하세요.
+- 데몬이 기본값으로 사용할 런타임을 구성할 수 있습니다. [기본 컨테이너 런타임 구성하기](../../reference/cli/dockerd.md#configure-the-default-container-runtime)를 참고하세요.

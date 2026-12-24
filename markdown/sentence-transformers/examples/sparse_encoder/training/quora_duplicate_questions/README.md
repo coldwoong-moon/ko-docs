@@ -8,12 +8,12 @@
 
 ## 학습
 
-유용한 희소 인코더 모델을 파인튜닝하려면 올바른 손실 함수를 고르는 것이 매우 중요합니다. 이 작업에는 [`SparseMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss) 손실 함수가 좋은 출발점입니다.
+유용한 희소 인코더 모델을 파인튜닝하려면 올바른 손실 함수를 고르는 것이 매우 중요합니다. 이 작업에는 [`SparseMultipleNegativesRankingLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss) 손실 함수가 좋은 출발점입니다.
 
 
 이 손실을 활용해 이 데이터세트로 splade 모델을 학습하는 전체 예제는 **[training_splade_quora.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sparse_encoder/training/quora_duplicate_questions/training_splade_quora.py)**를 참고하세요.
 
-[`SparseMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)는 희소 인코더를 사용하는 정보 검색/시맨틱 검색에 특히 적합합니다. 포지티브 쌍만 필요하다는 것이 큰 장점입니다. 즉, 중복 질문의 예만 있으면 됩니다.
+[`SparseMultipleNegativesRankingLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)는 희소 인코더를 사용하는 정보 검색/시맨틱 검색에 특히 적합합니다. 포지티브 쌍만 필요하다는 것이 큰 장점입니다. 즉, 중복 질문의 예만 있으면 됩니다.
 
 
 이 손실은 사용하기 쉽고 하이퍼파라미터를 조정할 필요가 없습니다.
@@ -48,4 +48,4 @@ loss = SpladeLoss(
 
 !!! note
 
-    [`SparseMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)는 j != i인 *(a_i, b_j)*가 실제로 네거티브, 즉 중복이 아닌 질문 쌍일 때만 제대로 동작합니다. 드물게 이 가정이 틀리는 경우가 있습니다. 하지만 대부분의 경우 임의의 두 질문을 샘플링하면 중복이 아닙니다. 데이터세트가 이 속성을 만족하지 못하면 [`SparseMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)가 잘 동작하지 않을 수 있습니다.
+    [`SparseMultipleNegativesRankingLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)는 j != i인 *(a_i, b_j)*가 실제로 네거티브, 즉 중복이 아닌 질문 쌍일 때만 제대로 동작합니다. 드물게 이 가정이 틀리는 경우가 있습니다. 하지만 대부분의 경우 임의의 두 질문을 샘플링하면 중복이 아닙니다. 데이터세트가 이 속성을 만족하지 못하면 [`SparseMultipleNegativesRankingLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)가 잘 동작하지 않을 수 있습니다.

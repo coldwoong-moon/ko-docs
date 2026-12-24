@@ -41,7 +41,7 @@ target "default" {
 
 GitHub Actions로 빌드한 이미지에 애너테이션을 추가하는 예는 [GitHub Actions로 이미지 애너테이션 추가하기](../ci/github-actions/annotations.md)를 참고하세요.
 
-`docker buildx imagetools create`를 사용해 만든 이미지에 애너테이션을 추가할 수도 있습니다. 이 명령은 인덱스나 매니페스트 디스크립터에 애너테이션을 추가하는 것만 지원합니다. [CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/buildx/imagetools/create/#annotation)를 참고하세요.
+`docker buildx imagetools create`를 사용해 만든 이미지에 애너테이션을 추가할 수도 있습니다. 이 명령은 인덱스나 매니페스트 디스크립터에 애너테이션을 추가하는 것만 지원합니다. [CLI 레퍼런스](../../reference/cli/docker/buildx/imagetools/create.md#annotation)를 참고하세요.
 
 ## 애너테이션 검사하기
 
@@ -157,9 +157,9 @@ $ docker build --tag <IMAGE> --push --annotation "manifest[linux/amd64]:foo=bar"
 
 참고 정보는 다음과 같습니다.
 
-- [`docker buildx build --annotation`](https://docs.docker.com/reference/cli/docker/buildx/build/#annotation)
+- [`docker buildx build --annotation`](../../reference/cli/docker/buildx/build.md#annotation)
 - [Bake 파일 레퍼런스: `annotations`](../bake/reference.md#targetannotations)
-- [`docker buildx imagetools create --annotation`](https://docs.docker.com/reference/cli/docker/buildx/imagetools/create/#annotation)
+- [`docker buildx imagetools create --annotation`](../../reference/cli/docker/buildx/imagetools/create.md#annotation)
 
 [specification]: <https://github.com/opencontainers/image-spec/blob/main/annotations.md>
 [attestations]: attestations/index.md

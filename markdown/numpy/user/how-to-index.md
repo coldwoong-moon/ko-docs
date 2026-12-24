@@ -28,7 +28,7 @@ array([10, 11, 12, 13, 14])
 array([ 3,  8, 13])
 ```
 
-인덱싱 연산의 출력은 원래 객체와 형상이 다를 수 있다는 점에 유의하세요. 인덱싱 후에도 원래 차원을 유지하려면 `newaxis`를 사용할 수 있습니다. 이와 비슷한 다른 도구를 사용하려면 [차원 인덱싱 도구](basics.indexing.md#dimensional-indexing-tools)를 참고하세요.
+인덱싱 연산의 출력은 원래 객체와 형상이 다를 수 있다는 점에 유의하세요. 인덱싱 후에도 원래 차원을 유지하려면 [`newaxis`](../reference/constants.md#numpy.newaxis "numpy.newaxis")를 사용할 수 있습니다. 이와 비슷한 다른 도구를 사용하려면 [차원 인덱싱 도구](basics.indexing.md#dimensional-indexing-tools)를 참고하세요.
 
 ```python
 >>> a[0, :, 3].shape

@@ -4,7 +4,7 @@
 
 !!! warning "Warning"
 
-    이 설치 시나리오는 권장되지 않으며 하위 호환성을 위해서만 지원됩니다. 대신 [Docker Desktop](https://docs.docker.com/desktop/)이나 [Docker Compose 플러그인](linux.md)을 사용하세요. 이 옵션 가운데 어느 것도 사용할 수 없을 때만 독립 실행형 바이너리를 사용하세요.
+    이 설치 시나리오는 권장되지 않으며 하위 호환성을 위해서만 지원됩니다. 대신 [Docker Desktop](../../desktop/index.md)이나 [Docker Compose 플러그인](linux.md)을 사용하세요. 이 옵션 가운데 어느 것도 사용할 수 없을 때만 독립 실행형 바이너리를 사용하세요.
 
 이 페이지에서는 Linux나 Windows Server에서 명령줄로 독립 실행형 Docker Compose를 설치하는 방법을 안내합니다.
 

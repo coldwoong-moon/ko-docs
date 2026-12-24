@@ -32,7 +32,7 @@ sequenceDiagram
 
 모든 요청은 [`_meta`](index.md#_meta) 필드에 사용하는 프로토콜 버전을 선언합니다. HTTP에서는 [`MCP-Protocol-Version` 헤더](transports/streamable-http.md#protocol-version-header)에도 담깁니다.
 
-서버가 요청된 버전을 구현하지 않으면(서버가 모르는 버전이든, 서버가 지원하지 않기로 한 알려진 버전이든), 반드시 자신이 지원하는 버전을 나열한 [`UnsupportedProtocolVersionError`](https://modelcontextprotocol.io/specification/2026-07-28/schema#unsupportedprotocolversionerror)로 응답해야 합니다(**MUST**).
+서버가 요청된 버전을 구현하지 않으면(서버가 모르는 버전이든, 서버가 지원하지 않기로 한 알려진 버전이든), 반드시 자신이 지원하는 버전을 나열한 [`UnsupportedProtocolVersionError`](../schema.md#unsupportedprotocolversionerror)로 응답해야 합니다(**MUST**).
 
 ```json
 {
@@ -99,7 +99,7 @@ sequenceDiagram
 - [stdio](transports/stdio.md#backward-compatibility): `server/discover`로 프로브하고, 인식된 모던 오류가 아닌 모든 오류에서 대체합니다.
 - [Streamable HTTP](transports/streamable-http.md#backward-compatibility): 모던 요청을 시도하고, 대체하기 전에 `400 Bad Request`의 본문을 검사합니다.
 
-두 경우 모두 인식된 모던 JSON-RPC 오류([`UnsupportedProtocolVersionError`](https://modelcontextprotocol.io/specification/2026-07-28/schema#unsupportedprotocolversionerror) 등)는 모던 서버를 나타내므로, 클라이언트는 대체하지 않고 지원되는 버전으로 재시도합니다. 그 밖의 모든 것은 레거시 서버를 나타냅니다.
+두 경우 모두 인식된 모던 JSON-RPC 오류([`UnsupportedProtocolVersionError`](../schema.md#unsupportedprotocolversionerror) 등)는 모던 서버를 나타내므로, 클라이언트는 대체하지 않고 지원되는 버전으로 재시도합니다. 그 밖의 모든 것은 레거시 서버를 나타냅니다.
 
 세대 판정은 개별 요청이 아니라 서버의 속성입니다. 클라이언트는 서버 프로세스(stdio)나 origin(HTTP)의 수명 동안 결과를 캐시하는 것이 좋습니다(**SHOULD**). 같은 서버 설정을 다시 시작할 때에도 결과를 유지할 수 있으며(**MAY**), 나중에 캐시된 가정이 틀리면 다시 프로브합니다.
 

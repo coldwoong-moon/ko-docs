@@ -132,7 +132,7 @@
 관련 정보:
 
 - [Dockerfile 레퍼런스](../../reference/dockerfile.md)
-- [docker CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/)
+- [docker CLI 레퍼런스](../../reference/cli/docker/index.md)
 
 ## 다음 단계
 

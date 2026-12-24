@@ -614,7 +614,7 @@ RUN --device=name,[required]
 
 !!! warning "Warning"
 
-    `--device`의 사용은 `device` 권한(entitlement)으로 보호됩니다. buildkitd 데몬을 시작할 때 `--allow-insecure-entitlement device` 플래그나 [buildkitd 구성](https://github.com/moby/buildkit/blob/master/docs/buildkitd.toml.md)으로 활성화해야 하고, 빌드 요청에서도 [`--allow device` 플래그](https://docs.docker.com/engine/reference/commandline/buildx_build/#allow)로 활성화해야 합니다.
+    `--device`의 사용은 `device` 권한(entitlement)으로 보호됩니다. buildkitd 데몬을 시작할 때 `--allow-insecure-entitlement device` 플래그나 [buildkitd 구성](https://github.com/moby/buildkit/blob/master/docs/buildkitd.toml.md)으로 활성화해야 하고, 빌드 요청에서도 [`--allow device` 플래그](cli/docker/buildx/build.md#allow)로 활성화해야 합니다.
 
 장치 `name`은 BuildKit에 등록된 CDI 명세에서 제공됩니다.
 
@@ -904,7 +904,7 @@ RUN --network=none pip install --find-links wheels mypackage
 
 !!! warning "Warning"
 
-    `--network=host`의 사용은 `network.host` 권한(entitlement)으로 보호됩니다. buildkitd 데몬을 시작할 때 `--allow-insecure-entitlement network.host` 플래그나 [buildkitd 구성](https://github.com/moby/buildkit/blob/master/docs/buildkitd.toml.md)으로 활성화해야 하고, 빌드 요청에서도 [`--allow network.host` 플래그](https://docs.docker.com/engine/reference/commandline/buildx_build/#allow)로 활성화해야 합니다.
+    `--network=host`의 사용은 `network.host` 권한(entitlement)으로 보호됩니다. buildkitd 데몬을 시작할 때 `--allow-insecure-entitlement network.host` 플래그나 [buildkitd 구성](https://github.com/moby/buildkit/blob/master/docs/buildkitd.toml.md)으로 활성화해야 하고, 빌드 요청에서도 [`--allow network.host` 플래그](cli/docker/buildx/build.md#allow)로 활성화해야 합니다.
 
 ### RUN --security {#run---security}
 
@@ -916,7 +916,7 @@ RUN --security=<sandbox|insecure>
 
 !!! warning "Warning"
 
-    이 기능을 사용하려면 `security.insecure` 권한(entitlement)을 활성화해야 합니다. buildkitd 데몬을 시작할 때 `--allow-insecure-entitlement security.insecure` 플래그나 [buildkitd 구성](https://github.com/moby/buildkit/blob/master/docs/buildkitd.toml.md)으로, 빌드 요청에서는 [`--allow security.insecure` 플래그](https://docs.docker.com/engine/reference/commandline/buildx_build/#allow)로 활성화합니다.
+    이 기능을 사용하려면 `security.insecure` 권한(entitlement)을 활성화해야 합니다. buildkitd 데몬을 시작할 때 `--allow-insecure-entitlement security.insecure` 플래그나 [buildkitd 구성](https://github.com/moby/buildkit/blob/master/docs/buildkitd.toml.md)으로, 빌드 요청에서는 [`--allow security.insecure` 플래그](cli/docker/buildx/build.md#allow)로 활성화합니다.
 
 기본 샌드박스 모드는 `--security=sandbox`로 활성화할 수 있지만 아무 효과가 없습니다.
 
@@ -1071,7 +1071,7 @@ EXPOSE 80/udp
 $ docker run -p 80:80/tcp -p 80:80/udp ...
 ```
 
-호스트 시스템에서 포트 리디렉션을 설정하려면 [-P 플래그 사용하기](https://docs.docker.com/reference/cli/docker/container/run/#publish)를 참고하세요. `docker network` 명령은 특정 포트를 노출하거나 게시하지 않고도 컨테이너끼리 통신할 수 있는 네트워크를 만드는 기능을 지원합니다. 네트워크에 연결된 컨테이너는 어떤 포트로든 서로 통신할 수 있기 때문입니다. 자세한 정보는 [이 기능의 개요](../engine/network/index.md)를 참고하세요.
+호스트 시스템에서 포트 리디렉션을 설정하려면 [-P 플래그 사용하기](cli/docker/container/run.md#publish)를 참고하세요. `docker network` 명령은 특정 포트를 노출하거나 게시하지 않고도 컨테이너끼리 통신할 수 있는 네트워크를 만드는 기능을 지원합니다. 네트워크에 연결된 컨테이너는 어떤 포트로든 서로 통신할 수 있기 때문입니다. 자세한 정보는 [이 기능의 개요](../engine/network/index.md)를 참고하세요.
 
 ## ENV
 
@@ -2256,7 +2256,7 @@ RUN echo "I'm building for $TARGETPLATFORM"
 
 | 인수 | 유형 | 설명 |
 |---|---|---|
-| `BUILDKIT_BUILD_NAME` | String | [`buildx history` 명령](https://docs.docker.com/reference/cli/docker/buildx/history/)과 [Docker Desktop Builds 뷰](https://docs.docker.com/desktop/use-desktop/builds/)에 표시되는 빌드 이름을 재정의합니다. |
+| `BUILDKIT_BUILD_NAME` | String | [`buildx history` 명령](cli/docker/buildx/history/index.md)과 [Docker Desktop Builds 뷰](../desktop/use-desktop/builds.md)에 표시되는 빌드 이름을 재정의합니다. |
 | `BUILDKIT_CACHE_MOUNT_NS` | String | 선택적 캐시 ID 네임스페이스를 설정합니다. |
 | `BUILDKIT_CONTEXT_KEEP_GIT_DIR` | Bool | Git 컨텍스트가 `.git` 디렉터리를 유지하게 합니다. |
 | `BUILDKIT_DISABLE_ONBUILD` | Bool | 모든 베이스 이미지와 단계의 [`ONBUILD`](#onbuild) 트리거를 건너뜁니다. 보안 경계가 아닙니다. `# syntax=`로 선택한 사용자 지정 프런트엔드는 이를 무시할 수 있습니다. |

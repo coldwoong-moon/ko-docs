@@ -106,5 +106,5 @@ Compose 애플리케이션에서 제공자 서비스를 사용하면 여러 이�
 
 ## 레퍼런스
 
-- [Docker Model Runner 문서](https://docs.docker.com/ai/model-runner/)
+- [Docker Model Runner 문서](../../ai/model-runner/index.md)
 - [Compose 확장 문서](https://github.com/docker/compose/blob/main/docs/extension.md)

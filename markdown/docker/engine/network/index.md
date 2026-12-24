@@ -60,7 +60,7 @@ Docker Engine에는 기본 "bridge"뿐 아니라 여러 네트워크 드라이�
 
 컨테이너를 네트워크에 연결하는 것은 물리 호스트에 이더넷 케이블을 연결하는 것에 비유할 수 있습니다. 호스트가 여러 이더넷 네트워크에 연결될 수 있는 것처럼 컨테이너도 여러 Docker 네트워크에 연결될 수 있습니다.
 
-예를 들어 프런트엔드 컨테이너는 외부 접근이 가능한 브리지 네트워크와, 외부 네트워크 접근이 필요 없는 백엔드 서비스를 실행하는 컨테이너와 통신하기 위한 [`--internal`](https://docs.docker.com/reference/cli/docker/network/create/#internal) 네트워크에 연결될 수 있습니다.
+예를 들어 프런트엔드 컨테이너는 외부 접근이 가능한 브리지 네트워크와, 외부 네트워크 접근이 필요 없는 백엔드 서비스를 실행하는 컨테이너와 통신하기 위한 [`--internal`](../../reference/cli/docker/network/create.md#internal) 네트워크에 연결될 수 있습니다.
 
 컨테이너는 서로 다른 유형의 네트워크에 연결될 수도 있습니다. 예를 들어 인터넷 접근을 제공하는 `ipvlan` 네트워크와 로컬 서비스에 접근하기 위한 `bridge` 네트워크에 연결할 수 있습니다.
 
@@ -68,7 +68,7 @@ Docker Engine에는 기본 "bridge"뿐 아니라 여러 네트워크 드라이�
 
 패킷을 보낼 때 대상이 직접 연결된 네트워크의 주소이면 패킷은 그 네트워크로 전송됩니다. 그렇지 않으면 대상으로 라우팅하기 위해 기본 게이트웨이로 전송됩니다. 위의 예에서는 `ipvlan` 네트워크의 게이트웨이가 기본 게이트웨이여야 합니다.
 
-기본 게이트웨이는 Docker가 선택하며 컨테이너의 네트워크 연결이 바뀔 때마다 변경될 수 있습니다. 컨테이너를 만들거나 새 네트워크를 연결할 때 Docker가 특정 기본 게이트웨이를 선택하게 하려면 게이트웨이 우선순위를 설정하세요. [`docker run`](https://docs.docker.com/reference/cli/docker/container/run/)과 [`docker network connect`](https://docs.docker.com/reference/cli/docker/network/connect/) 명령의 `gw-priority` 옵션을 참고하세요.
+기본 게이트웨이는 Docker가 선택하며 컨테이너의 네트워크 연결이 바뀔 때마다 변경될 수 있습니다. 컨테이너를 만들거나 새 네트워크를 연결할 때 Docker가 특정 기본 게이트웨이를 선택하게 하려면 게이트웨이 우선순위를 설정하세요. [`docker run`](../../reference/cli/docker/container/run.md)과 [`docker network connect`](../../reference/cli/docker/network/connect.md) 명령의 `gw-priority` 옵션을 참고하세요.
 
 기본 `gw-priority`는 `0`이며, 우선순위가 가장 높은 네트워크의 게이트웨이가 기본 게이트웨이입니다. 따라서 어떤 네트워크가 항상 기본 게이트웨이여야 한다면 그 `gw-priority`를 `1`로 설정하는 것으로 충분합니다.
 
@@ -189,7 +189,7 @@ $ docker network inspect mynet -f '{{json .IPAM.Config}}' | jq .
 
 ### 사용자 지정 호스트
 
-컨테이너의 `/etc/hosts`에는 컨테이너 자체의 호스트 이름과 `localhost`, 그 밖의 몇 가지 일반적인 항목을 정의하는 줄이 있습니다. 호스트 머신의 `/etc/hosts`에 정의된 사용자 지정 호스트는 컨테이너에 상속되지 않습니다. 컨테이너에 추가 호스트를 전달하려면 `docker run` 레퍼런스 문서의 [컨테이너 hosts 파일에 항목 추가하기](https://docs.docker.com/reference/cli/docker/container/run/#add-host)를 참고하세요.
+컨테이너의 `/etc/hosts`에는 컨테이너 자체의 호스트 이름과 `localhost`, 그 밖의 몇 가지 일반적인 항목을 정의하는 줄이 있습니다. 호스트 머신의 `/etc/hosts`에 정의된 사용자 지정 호스트는 컨테이너에 상속되지 않습니다. 컨테이너에 추가 호스트를 전달하려면 `docker run` 레퍼런스 문서의 [컨테이너 hosts 파일에 항목 추가하기](../../reference/cli/docker/container/run.md#add-host)를 참고하세요.
 
 ## 컨테이너 네트워크
 

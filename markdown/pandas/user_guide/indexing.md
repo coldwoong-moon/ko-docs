@@ -2533,7 +2533,7 @@ Out[279]:
 In [280]: expr = '0.0 <= a <= c <= 0.5'
 
 In [281]: map(lambda frame: frame.query(expr), [df, df2])
-Out[281]: <map at 0x7fd89b75b790>
+Out[281]: <map at 0x7fee63d34cd0>
 ```
 
 ### [`query()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.query.html#pandas.DataFrame.query "(pandasref에서)") Python과 pandas의 구문 비교

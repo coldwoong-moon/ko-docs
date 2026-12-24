@@ -80,7 +80,7 @@ docker run sha256:9924dfd9350407b3df01d1a0e1033b1e543523ce7d5d5e2c83a724480ebe8f
 docker build -t my-username/my-image .
 ```
 
-이미 이미지를 빌드했다면 [`docker image tag`](https://docs.docker.com/engine/reference/commandline/image_tag/) 명령으로 이미지에 다른 태그를 추가할 수 있습니다.
+이미 이미지를 빌드했다면 [`docker image tag`](../../../reference/cli/docker/image/tag.md) 명령으로 이미지에 다른 태그를 추가할 수 있습니다.
 
 ```console
 docker image tag my-username/my-image another-username/another-image:v1
@@ -88,7 +88,7 @@ docker image tag my-username/my-image another-username/another-image:v1
 
 ### 이미지 게시하기
 
-이미지를 빌드하고 태그를 붙였으면 레지스트리로 푸시할 준비가 된 것입니다. 이를 위해 [`docker push`](https://docs.docker.com/engine/reference/commandline/image_push/) 명령을 사용합니다.
+이미지를 빌드하고 태그를 붙였으면 레지스트리로 푸시할 준비가 된 것입니다. 이를 위해 [`docker push`](../../../reference/cli/docker/image/push.md) 명령을 사용합니다.
 
 ```console
 docker push my-username/my-image
@@ -98,7 +98,7 @@ docker push my-username/my-image
 
 > **인증 필요**
 >
-> 저장소로 이미지를 푸시하려면 먼저 인증해야 합니다. [docker login](https://docs.docker.com/engine/reference/commandline/login/) 명령을 사용하면 됩니다.
+> 저장소로 이미지를 푸시하려면 먼저 인증해야 합니다. [docker login](../../../reference/cli/docker/login.md) 명령을 사용하면 됩니다.
 
 ## 실습해 보기
 
@@ -157,7 +157,7 @@ Docker Hub에 저장소가 있으니 이제 이미지를 빌드해 저장소로 
     mobywhale/concepts-build-image-demo    latest    746c7e06537f   24 seconds ago   354MB
     ```
 
-3. [docker image history](https://docs.docker.com/reference/cli/docker/image/history/) 명령을 사용하면 이력(이미지가 만들어진 과정)을 확인할 수 있습니다.
+3. [docker image history](../../../reference/cli/docker/image/history.md) 명령을 사용하면 이력(이미지가 만들어진 과정)을 확인할 수 있습니다.
 
     ```console
     $ docker image history mobywhale/concepts-build-image-demo
@@ -187,7 +187,7 @@ Docker Hub에 저장소가 있으니 이제 이미지를 빌드해 저장소로 
 
 이미지를 빌드했으니 이제 레지스트리로 푸시할 차례입니다.
 
-1. [docker push](https://docs.docker.com/reference/cli/docker/image/push/) 명령으로 이미지를 푸시합니다.
+1. [docker push](../../../reference/cli/docker/image/push.md) 명령으로 이미지를 푸시합니다.
 
     ```console
     $ docker push <YOUR_DOCKER_USERNAME>/concepts-build-image-demo
@@ -202,9 +202,9 @@ Docker Hub에 저장소가 있으니 이제 이미지를 빌드해 저장소로 
 이미지 빌드, 태그 지정, 게시에 대해 더 알아보려면 다음 자료를 참고하세요.
 
 * [빌드 컨텍스트란 무엇인가요?](../../../build/concepts/context.md#what-is-a-build-context)
-* [docker build 레퍼런스](https://docs.docker.com/reference/cli/docker/buildx/build/)
-* [docker image tag 레퍼런스](https://docs.docker.com/reference/cli/docker/image/tag/)
-* [docker push 레퍼런스](https://docs.docker.com/reference/cli/docker/image/push/)
+* [docker build 레퍼런스](../../../reference/cli/docker/buildx/build.md)
+* [docker image tag 레퍼런스](../../../reference/cli/docker/image/tag.md)
+* [docker push 레퍼런스](../../../reference/cli/docker/image/push.md)
 * [레지스트리란 무엇인가요?](../the-basics/what-is-a-registry.md)
 
 ## 다음 단계

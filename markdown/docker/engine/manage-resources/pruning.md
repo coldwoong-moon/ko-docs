@@ -32,7 +32,7 @@ Are you sure you want to continue? [y/N] y
 $ docker image prune -a --filter "until=24h"
 ```
 
-다른 필터링 표현식도 사용할 수 있습니다. 더 많은 예는 [`docker image prune` 레퍼런스](https://docs.docker.com/reference/cli/docker/image/prune/)를 참고하세요.
+다른 필터링 표현식도 사용할 수 있습니다. 더 많은 예는 [`docker image prune` 레퍼런스](../../reference/cli/docker/image/prune.md)를 참고하세요.
 
 ## 컨테이너 정리하기
 
@@ -53,7 +53,7 @@ Are you sure you want to continue? [y/N] y
 $ docker container prune --filter "until=24h"
 ```
 
-다른 필터링 표현식도 사용할 수 있습니다. 더 많은 예는 [`docker container prune` 레퍼런스](https://docs.docker.com/reference/cli/docker/container/prune/)를 참고하세요.
+다른 필터링 표현식도 사용할 수 있습니다. 더 많은 예는 [`docker container prune` 레퍼런스](../../reference/cli/docker/container/prune.md)를 참고하세요.
 
 ## 볼륨 정리하기
 
@@ -74,7 +74,7 @@ Are you sure you want to continue? [y/N] y
 $ docker volume prune --filter "label!=keep"
 ```
 
-다른 필터링 표현식도 사용할 수 있습니다. 더 많은 예는 [`docker volume prune` 레퍼런스](https://docs.docker.com/reference/cli/docker/volume/prune/)를 참고하세요.
+다른 필터링 표현식도 사용할 수 있습니다. 더 많은 예는 [`docker volume prune` 레퍼런스](../../reference/cli/docker/volume/prune.md)를 참고하세요.
 
 ## 네트워크 정리하기
 
@@ -95,7 +95,7 @@ Are you sure you want to continue? [y/N] y
 $ docker network prune --filter "until=24h"
 ```
 
-다른 필터링 표현식도 사용할 수 있습니다. 더 많은 예는 [`docker network prune` 레퍼런스](https://docs.docker.com/reference/cli/docker/network/prune/)를 참고하세요.
+다른 필터링 표현식도 사용할 수 있습니다. 더 많은 예는 [`docker network prune` 레퍼런스](../../reference/cli/docker/network/prune.md)를 참고하세요.
 
 ## 빌드 캐시 정리하기
 
@@ -110,7 +110,7 @@ Are you sure you want to continue? [y/N] y
 
 기본적으로 계속할지 묻는 프롬프트가 표시됩니다. 프롬프트를 건너뛰려면 `-f`나 `--force` 플래그를 사용합니다.
 
-내부 이미지와 프런트엔드 이미지까지 제거하는 `--all`을 포함한 모든 옵션은 [`docker buildx prune` 레퍼런스](https://docs.docker.com/reference/cli/docker/buildx/prune/)를 참고하세요.
+내부 이미지와 프런트엔드 이미지까지 제거하는 `--all`을 포함한 모든 옵션은 [`docker buildx prune` 레퍼런스](../../reference/cli/docker/buildx/prune.md)를 참고하세요.
 
 ## 모두 정리하기
 
@@ -151,4 +151,4 @@ Are you sure you want to continue? [y/N] y
 $ docker system prune --filter "until=24h"
 ```
 
-다른 필터링 표현식도 사용할 수 있습니다. 더 많은 예는 [`docker system prune` 레퍼런스](https://docs.docker.com/reference/cli/docker/system/prune/)를 참고하세요.
+다른 필터링 표현식도 사용할 수 있습니다. 더 많은 예는 [`docker system prune` 레퍼런스](../../reference/cli/docker/system/prune.md)를 참고하세요.

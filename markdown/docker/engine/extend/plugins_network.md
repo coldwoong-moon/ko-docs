@@ -8,7 +8,7 @@ Docker Engine 네트워크 플러그인을 사용하면 VXLAN, IPVLAN, MACVLAN�
 
 ## 네트워크 플러그인과 Swarm 모드
 
-[레거시 플러그인](https://docs.docker.com/engine/extend/legacy_plugins/)은 Swarm 모드에서 동작하지 않습니다. 그러나 [v2 플러그인 시스템](index.md)을 사용해 작성한 플러그인은 각 Swarm 워커 노드에 설치되어 있으면 Swarm 모드에서 동작합니다.
+[레거시 플러그인](legacy_plugins.md)은 Swarm 모드에서 동작하지 않습니다. 그러나 [v2 플러그인 시스템](index.md)을 사용해 작성한 플러그인은 각 Swarm 워커 노드에 설치되어 있으면 Swarm 모드에서 동작합니다.
 
 ## 네트워크 드라이버 플러그인 사용하기
 
@@ -20,7 +20,7 @@ Docker Engine 네트워크 플러그인을 사용하면 VXLAN, IPVLAN, MACVLAN�
 $ docker network create --driver weave mynet
 ```
 
-일부 네트워크 드라이버 플러그인은 [플러그인](https://docs.docker.com/engine/extend/legacy_plugins/)에 나열되어 있습니다.
+일부 네트워크 드라이버 플러그인은 [플러그인](legacy_plugins.md)에 나열되어 있습니다.
 
 이제 `mynet` 네트워크는 `weave`가 소유하므로, 해당 네트워크를 참조하는 이후 명령은 플러그인으로 전송됩니다.
 

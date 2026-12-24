@@ -2,7 +2,7 @@
 
 # BuildKit 구성하기
 
-Buildx로 `docker-container`나 `kubernetes` 빌더를 만든다면 `docker buildx create` 명령에 [`--buildkitd-config` 플래그](https://docs.docker.com/reference/cli/docker/buildx/create/#buildkitd-config)를 전달해 사용자 지정 [BuildKit 구성](toml-configuration.md)을 적용할 수 있습니다.
+Buildx로 `docker-container`나 `kubernetes` 빌더를 만든다면 `docker buildx create` 명령에 [`--buildkitd-config` 플래그](../../reference/cli/docker/buildx/create.md#buildkitd-config)를 전달해 사용자 지정 [BuildKit 구성](toml-configuration.md)을 적용할 수 있습니다.
 
 ## 레지스트리 미러
 
@@ -161,7 +161,7 @@ COPY --from=cni-plugins /opt/cni/bin /opt/cni/bin
 ADD https://raw.githubusercontent.com/moby/buildkit/${BUILDKIT_VERSION}/hack/fixtures/cni.json /etc/buildkit/cni.json
 ```
 
-이제 이 이미지를 빌드하고 [`--driver-opt image` 옵션](https://docs.docker.com/reference/cli/docker/buildx/create/#driver-opt)을 사용해 빌더 인스턴스를 만들 수 있습니다.
+이제 이 이미지를 빌드하고 [`--driver-opt image` 옵션](../../reference/cli/docker/buildx/create.md#driver-opt)을 사용해 빌더 인스턴스를 만들 수 있습니다.
 
 ```console
 $ docker buildx build --tag buildkit-cni:local --load .
@@ -182,7 +182,7 @@ Linux 빌드 단계를 BuildKit이 관리하는 HTTP(S) 프록시를 통해 라�
 
 ### 최대 병렬 처리
 
-[`--buildkitd-config` 플래그](https://docs.docker.com/reference/cli/docker/buildx/create/#buildkitd-config)로 빌더를 만들 때 [BuildKit 구성](toml-configuration.md)을 사용해 BuildKit 솔버의 병렬 처리를 제한할 수 있으며, 이는 저전력 머신에 특히 유용합니다.
+[`--buildkitd-config` 플래그](../../reference/cli/docker/buildx/create.md#buildkitd-config)로 빌더를 만들 때 [BuildKit 구성](toml-configuration.md)을 사용해 BuildKit 솔버의 병렬 처리를 제한할 수 있으며, 이는 저전력 머신에 특히 유용합니다.
 
 ```toml
 # /etc/buildkitd.toml

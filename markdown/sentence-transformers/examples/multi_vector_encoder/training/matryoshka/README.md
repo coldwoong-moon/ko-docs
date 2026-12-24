@@ -10,7 +10,7 @@
 
 ## 학습
 
-일반 검색 학습은 전체 임베딩을 최적화하므로 유용한 정보가 모든 차원에 퍼질 수 있습니다. 따라서 마지막 차원들을 단순히 버리면 관련 문서를 네거티브와 구별하는 데 필요한 정보가 사라질 수 있습니다. [`MultiVectorMatryoshkaLoss`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectormatryoshkaloss)는 학습 중에 여러 임베딩 너비에서 검색 손실을 평가해 이 문제를 해결합니다. MaxSim 점수를 계산하기 전에 각 쿼리 토큰 벡터와 문서 토큰 벡터를 자르고 정규화합니다.
+일반 검색 학습은 전체 임베딩을 최적화하므로 유용한 정보가 모든 차원에 퍼질 수 있습니다. 따라서 마지막 차원들을 단순히 버리면 관련 문서를 네거티브와 구별하는 데 필요한 정보가 사라질 수 있습니다. [`MultiVectorMatryoshkaLoss`](../../../../docs/package_reference/multi_vector_encoder/losses.md#multivectormatryoshkaloss)는 학습 중에 여러 임베딩 너비에서 검색 손실을 평가해 이 문제를 해결합니다. MaxSim 점수를 계산하기 전에 각 쿼리 토큰 벡터와 문서 토큰 벡터를 자르고 정규화합니다.
 
 [training_cached_contrastive.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/multi_vector_encoder/training/matryoshka/training_cached_contrastive.py)에서는 같은 배치가 128, 64, 32차원의 손실에 모두 기여하므로 인코더가 세 너비를 함께 지원하도록 학습됩니다.
 
@@ -109,7 +109,7 @@ python -m examples.multi_vector_encoder.training.matryoshka.evaluate_matryoshka 
 ## 참고 자료
 
 - [마트료시카 표현 학습](https://huggingface.co/papers/2205.13147)
-- [MultiVectorMatryoshkaLoss API](https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectormatryoshkaloss)
+- [MultiVectorMatryoshkaLoss API](../../../../docs/package_reference/multi_vector_encoder/losses.md#multivectormatryoshkaloss)
 
 ## 함께 보기
 

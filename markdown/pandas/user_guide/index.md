@@ -8,7 +8,7 @@ pandas를 처음 사용한다면 [10분 만에 배우는 pandas](10min.md#min)�
 
 pandas 기본의 개괄적인 요약은 [자료 구조 소개](dsintro.md#dsintro)와 [핵심 기본 기능](basics.md#basics)를 참고하세요.
 
-특정 메서드에 관한 추가 정보는 [API reference](https://pandas.pydata.org/docs/reference/index.html#api "(pandasref에서)")에서 볼 수 있습니다.
+특정 메서드에 관한 추가 정보는 [API 레퍼런스](../reference/index.md#api)에서 볼 수 있습니다.
 
 ## 이 안내서를 읽는 방법
 

@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내부 텔레메트리 | OpenTelemetry 1.46.2 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="opentelemetry/collector/internal-telemetry.html" data-col="opentelemetry">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>OpenTelemetry 1.46.2</span><span class="st ok">완료</span><a href="https://opentelemetry.io/docs/collector/internal-telemetry/" rel="noopener">영어 원문</a><a href="../../markdown/opentelemetry/collector/internal-telemetry.md">Markdown</a></div>
+<article><div><h1 id="internal-telemetry">내부 텔레메트리</h1>
+<p>오픈텔레메트리 컬렉터 인스턴스의 상태는 컬렉터 자체의 내부 텔레메트리를 확인하여 점검할 수 있다. 이 문서에서는 이 텔레메트리가 무엇인지, 그리고 컬렉터를 <a href="#use-internal-telemetry-to-monitor-the-collector">모니터링</a>하고 <a href="troubleshooting.html">문제를 해결</a>하는 데 도움이 되도록 구성하는 방법을 설명한다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>컬렉터는 내부 텔레메트리를 내보내는 방법을 구성하는 데 오픈텔레메트리 SDK의 <a href="https://github.com/open-telemetry/opentelemetry-configuration">선언적 구성 스키마</a>를 사용한다. 이 스키마는 아직 <a href="https://opentelemetry.io/docs/specs/otel/document-status/">개발</a> 중이며 향후 릴리스에서 <strong>호환성이 깨지는 변경</strong>이 있을 수 있다. 1.0 스키마 릴리스가 나올 때까지 이전 스키마를 계속 지원하고, 1.0 이전 스키마의 지원을 중단하기 전에 사용자가 구성을 업데이트할 수 있는 전환 기간을 제공할 예정이다. 자세한 내용과 진행 상황은 <a href="https://github.com/open-telemetry/opentelemetry-collector/issues/10808">이슈 #10808</a>을 참고한다.</p>
+</div>
+<h2 id="activate-internal-telemetry-in-the-collector">컬렉터에서 내부 텔레메트리 활성화하기<a class="anchor" href="#activate-internal-telemetry-in-the-collector" aria-label="이 절의 링크">#</a></h2>
+<p>기본적으로 컬렉터는 두 가지 방법으로 자체 텔레메트리를 노출한다.</p>
+<ul>
+<li>내부 <a href="#configure-internal-metrics">메트릭</a>은 Prometheus 인터페이스를 사용하여 노출되며, 기본 포트는 <code>8888</code>이다.</li>
+<li><a href="#configure-internal-logs">로그</a>는 기본적으로 <code>stderr</code>로 내보낸다.</li>
+</ul>
+<h3 id="configure-resource-attributes">리소스 속성 구성하기<a class="anchor" href="#configure-resource-attributes" aria-label="이 절의 링크">#</a></h3>
+<p>컬렉터는 내부 텔레메트리 시그널에 <code>service.name</code>, <code>service.version</code>, <code>service.instance.id</code>(무작위로 생성됨) 리소스 속성을 자동으로 붙인다. 속성 값을 <code>null</code>로 설정하면(예: <code>service.name: null</code>) 비활성화할 수 있다.</p>
+<p>컬렉터의 내부 텔레메트리 시그널(트레이스, 메트릭, 로그)에 리소스 속성을 추가하려면 <code>service::telemetry::resource</code> 아래에 설정한다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">service</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">telemetry</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">resource</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">attribute_key</span><span class="p">:</span><span class="w"> </span><span class="s">'attribute_value'</span>
+</code></pre></div>
+<h3 id="configure-internal-metrics">내부 메트릭 구성하기<a class="anchor" href="#configure-internal-metrics" aria-label="이 절의 링크">#</a></h3>
+<h4 id="otlp-exporter-for-internal-metrics">내부 메트릭을 위한 OTLP 익스포터<a class="anchor" href="#otlp-exporter-for-internal-metrics" aria-label="이 절의 링크">#</a></h4>
+<p>컬렉터가 내부 메트릭을 생성하고 노출하는 방법을 구성할 수 있다. 기본적으로 컬렉터는 자신에 대한 기본 메트릭을 생성하고, OpenTelemetry Go <a href="https://github.com/open-telemetry/opentelemetry-go/tree/main/exporters/prometheus">Prometheus 익스포터</a>를 사용하여 <code>http://127.0.0.1:8888/metrics</code>에서 스크레이핑할 수 있도록 노출한다.</p>
+<p>다음 구성을 통해 컬렉터가 내부 메트릭을 OTLP 백엔드로 푸시하게 할 수 있다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">service</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">telemetry</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metrics</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">readers</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">periodic</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">exporter</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">otlp</span><span class="p">:</span>
+<span class="w">                </span><span class="nt">protocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http/protobuf</span>
+<span class="w">                </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://backend:4318</span>
+</code></pre></div>
+<p>사용할 수 있는 모든 옵션은 <a href="#otlp-exporter-options">OTLP 익스포터 옵션</a>을 참고한다.</p>
+<h4 id="prometheus-endpoint-for-internal-metrics">내부 메트릭을 위한 Prometheus 엔드포인트<a class="anchor" href="#prometheus-endpoint-for-internal-metrics" aria-label="이 절의 링크">#</a></h4>
+<p>또는 필요에 따라 Prometheus 엔드포인트를 특정 네트워크 인터페이스 하나나 모든 네트워크 인터페이스에 노출할 수 있다. 컨테이너화된 환경에서는 이 포트를 공개 인터페이스에 노출하고 싶을 수 있다.</p>
+<p><code>service::telemetry::metrics</code> 아래에 Prometheus 구성을 설정한다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">service</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">telemetry</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metrics</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">readers</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">pull</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">exporter</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">prometheus</span><span class="p">:</span>
+<span class="w">                </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="s">'0.0.0.0'</span>
+<span class="w">                </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8888</span>
+</code></pre></div>
+<p>Prometheus 메트릭에 레이블을 추가하려면 <code>prometheus::with_resource_constant_labels</code>로 추가할 수 있다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">prometheus</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="s">'0.0.0.0'</span>
+<span class="w">  </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8888</span>
+<span class="w">  </span><span class="nt">with_resource_constant_labels</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">included</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">label_key</span>
+</code></pre></div>
+<p>그런 다음 <code>service::telemetry::resource</code>에서 레이블을 참조한다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">resource</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">label_key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">label_value</span>
+</code></pre></div>
+<h4 id="service-address">서비스 주소<a class="anchor" href="#service-address" aria-label="이 절의 링크">#</a></h4>
+<div class="admonition note">
+<p class="admonition-title">내부 텔레메트리 구성 변경 사항</p>
+<p>컬렉터 <a href="https://github.com/open-telemetry/opentelemetry-collector/releases/tag/v0.123.0">v0.123.0</a>부터 <code>service::telemetry::metrics::address</code> 설정은 무시된다. 이전 버전에서는 다음과 같이 구성할 수 있었다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">service</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">telemetry</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metrics</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">address</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.0.0.0:8888</span>
+</code></pre></div>
+</div>
+<h4 id="metric-verbosity">메트릭 상세 수준<a class="anchor" href="#metric-verbosity" aria-label="이 절의 링크">#</a></h4>
+<p><code>level</code> 필드를 다음 값 중 하나로 설정하여 컬렉터 메트릭 출력의 상세 수준을 조정할 수 있다.</p>
+<ul>
+<li><code>none</code>: 텔레메트리를 수집하지 않는다.</li>
+<li><code>basic</code>: 필수적인 서비스 텔레메트리이다.</li>
+<li><code>normal</code>: 기본 수준이며, basic에 표준 지표를 추가한다.</li>
+<li><code>detailed</code>: 가장 상세한 수준이며, 차원과 뷰를 포함한다.</li>
+</ul>
+<p>각 상세 수준은 특정 메트릭을 내보내는 임계값을 나타낸다. 수준별로 분류한 전체 메트릭 목록은 <a href="#lists-of-internal-metrics">내부 메트릭 목록</a>을 참고한다.</p>
+<p>메트릭 출력의 기본 수준은 <code>normal</code>이다. 다른 수준을 사용하려면 <code>service::telemetry::metrics::level</code>을 설정한다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">service</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">telemetry</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metrics</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">level</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">detailed</span>
+</code></pre></div>
+<h4 id="metric-views">메트릭 뷰<a class="anchor" href="#metric-views" aria-label="이 절의 링크">#</a></h4>
+<p><a href="https://opentelemetry.io/docs/specs/otel/metrics/sdk/#view"><code>views</code></a>를 사용하면 컬렉터의 메트릭을 내보내는 방법을 더 세밀하게 구성할 수 있다. 예를 들어 다음 구성은 <code>otelcol_process_uptime</code>이라는 메트릭이 새 이름 <code>process_uptime</code>과 새 설명으로 내보내지도록 업데이트한다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>without_type_suffix</code>와 <code>without_units</code>의 기본값이 <code>true</code>이므로, 컬렉터는 기본적으로 <code>otelcol_process_uptime</code>을 Prometheus 접미사 없이 내보낸다(예를 들어 <code>otelcol_process_uptime_seconds_total</code>로 내보내지 않는다). 이는 (<code>readers</code>를 사용하여) 내부 메트릭용 Prometheus 익스포터를 수동으로 구성했는지와 관계없이 적용된다. 어느 경우든 뷰에서는 <code>instrument_name</code> 값으로 <code>otelcol_process_uptime</code>(OTLP 이름)을 사용한다. Prometheus 고유의 접미사를 제어하려면 <a href="#unit-suffixes">단위 접미사</a>를 참고한다.</p>
+</div>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">service</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">telemetry</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metrics</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">views</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">selector</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">instrument_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">otelcol_process_uptime</span>
+<span class="w">            </span><span class="nt">instrument_type</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">stream</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">process_uptime</span>
+<span class="w">            </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">The amount of time the Collector has been up</span>
+</code></pre></div>
+<p><code>views</code>를 사용하여 결과로 나오는 집계, 속성, 카디널리티 제한도 업데이트할 수 있다. 전체 옵션 목록은 오픈텔레메트리 구성 스키마 <a href="https://github.com/open-telemetry/opentelemetry-configuration/blob/main/snippets/View_kitchen_sink.yaml">저장소</a>의 예를 참고한다.</p>
+<h3 id="configure-internal-logs">내부 로그 구성하기<a class="anchor" href="#configure-internal-logs" aria-label="이 절의 링크">#</a></h3>
+<p>로그 출력은 <code>stderr</code>에서 확인할 수 있다. 로그는 구성의 <code>service::telemetry::logs</code>에서 구성할 수 있다. <a href="https://github.com/open-telemetry/opentelemetry-collector/blob/main/service/telemetry/otelconftelemetry/config.go">구성 옵션</a>은 다음과 같다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드 이름</th>
+<th>기본값</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>level</code></td>
+<td><code>INFO</code></td>
+<td>활성화할 최소 로깅 수준을 설정한다. 사용할 수 있는 다른 값은 <code>DEBUG</code>, <code>WARN</code>, <code>ERROR</code>이다.</td>
+</tr>
+<tr>
+<td><code>development</code></td>
+<td><code>false</code></td>
+<td>로거를 개발 모드로 전환한다.</td>
+</tr>
+<tr>
+<td><code>encoding</code></td>
+<td><code>console</code></td>
+<td>로거의 인코딩을 설정한다. 사용할 수 있는 다른 값은 <code>json</code>이다.</td>
+</tr>
+<tr>
+<td><code>disable_caller</code></td>
+<td><code>false</code></td>
+<td>호출한 함수의 파일 이름과 줄 번호를 로그에 표시하지 않게 한다. 기본적으로는 모든 로그에 표시된다.</td>
+</tr>
+<tr>
+<td><code>disable_stacktrace</code></td>
+<td><code>false</code></td>
+<td>스택 트레이스 자동 캡처를 비활성화한다. 스택 트레이스는 개발 모드에서는 <code>WARN</code> 이상 수준의 로그에 대해, 프로덕션에서는 <code>ERROR</code> 이상 수준의 로그에 대해 캡처된다.</td>
+</tr>
+<tr>
+<td><code>sampling::enabled</code></td>
+<td><code>true</code></td>
+<td>샘플링 정책을 설정한다.</td>
+</tr>
+<tr>
+<td><code>sampling::tick</code></td>
+<td><code>10s</code></td>
+<td>로거가 각 샘플링에 적용하는 초 단위 간격이다.</td>
+</tr>
+<tr>
+<td><code>sampling::initial</code></td>
+<td><code>10</code></td>
+<td>각 <code>sampling::tick</code>이 시작될 때 로깅되는 메시지 수이다.</td>
+</tr>
+<tr>
+<td><code>sampling::thereafter</code></td>
+<td><code>100</code></td>
+<td><code>sampling::initial</code>개의 메시지가 로깅된 이후의 메시지에 대한 샘플링 정책을 설정한다. <code>sampling::thereafter</code>를 <code>N</code>으로 설정하면 <code>Nth</code> 메시지(N번째 메시지)마다 로깅되고 나머지는 모두 삭제된다. <code>N</code>이 0이면 로거는 <code>sampling::initial</code>개의 메시지가 로깅된 이후의 모든 메시지를 삭제한다.</td>
+</tr>
+<tr>
+<td><code>output_paths</code></td>
+<td><code>["stderr"]</code></td>
+<td>로깅 출력을 쓸 URL 또는 파일 경로의 목록이다.</td>
+</tr>
+<tr>
+<td><code>error_output_paths</code></td>
+<td><code>["stderr"]</code></td>
+<td>로거 오류를 쓸 URL 또는 파일 경로의 목록이다.</td>
+</tr>
+<tr>
+<td><code>initial_fields</code></td>
+<td></td>
+<td>로깅 컨텍스트를 보강하기 위해 모든 로그 항목에 추가하는 정적 키-값 쌍의 모음이다. 기본적으로는 초기 필드가 없다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Linux systemd 시스템에서는 <code>journalctl</code>을 사용하여 컬렉터의 로그를 볼 수도 있다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">All logs</label><label for="__tabbed_1_2">Errors only</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-sh highlight"><pre><span></span><code>journalctl<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>otelcol
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-sh highlight"><pre><span></span><code>journalctl<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>otelcol<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>Error
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>다음 구성을 사용하면 컬렉터의 내부 로그를 OTLP/HTTP 백엔드로 내보낼 수 있다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">service</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">telemetry</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">logs</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">processors</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">batch</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">exporter</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">otlp</span><span class="p">:</span>
+<span class="w">                </span><span class="nt">protocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http/protobuf</span>
+<span class="w">                </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://backend:4318</span>
+</code></pre></div>
+<p>사용할 수 있는 모든 옵션은 <a href="#otlp-exporter-options">OTLP 익스포터 옵션</a>을 참고한다.</p>
+<h3 id="configure-internal-traces">내부 트레이스 구성하기<a class="anchor" href="#configure-internal-traces" aria-label="이 절의 링크">#</a></h3>
+<p>컬렉터는 기본적으로 트레이스를 노출하지 않지만, 노출하도록 구성할 수 있다.</p>
+<div class="admonition caution">
+<p class="admonition-title">주의</p>
+<p>내부 트레이싱은 실험적 기능이며, 내보내는 스팬 이름과 속성의 안정성은 보장되지 않는다.</p>
+</div>
+<p>다음 구성을 사용하면 컬렉터의 내부 트레이스를 OTLP 백엔드로 내보낼 수 있다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">service</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">telemetry</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">traces</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">processors</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">batch</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">exporter</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">otlp</span><span class="p">:</span>
+<span class="w">                </span><span class="nt">protocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http/protobuf</span>
+<span class="w">                </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://backend:4318</span>
+</code></pre></div>
+<p>추가 옵션은 <a href="https://github.com/open-telemetry/opentelemetry-configuration/blob/v0.3.0/examples/kitchen-sink.yaml">구성 예시</a>를 참고한다. 해당 예시의 <code>tracer_provider</code> 섹션이 여기의 <code>traces</code>에 해당한다는 점에 유의한다. OTLP 익스포터 옵션에 대한 구체적인 내용은 <a href="#otlp-exporter-options">아래</a>를 참고한다.</p>
+<h3 id="otlp-exporter-options">OTLP 익스포터 옵션<a class="anchor" href="#otlp-exporter-options" aria-label="이 절의 링크">#</a></h3>
+<p>세 가지 시그널 모두의 OTLP 익스포터에 다음 <a href="https://github.com/open-telemetry/opentelemetry-go-contrib/blob/otelconf/v0.23.0/otelconf/v0.3.0/generated_config.go#L256">옵션</a>을 사용할 수 있다. <a href="#otlp-exporter-options-metrics">메트릭용</a>으로는 몇 가지 추가 옵션을 사용할 수 있다.</p>
+<ul>
+<li><code>metrics::readers[*]::periodic::exporter::otlp</code></li>
+<li><code>logs::processors[*]::batch::exporter::otlp</code></li>
+<li><code>traces::processors[*]::batch::exporter::otlp</code></li>
+</ul>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드 이름</th>
+<th>기본값</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>endpoint</code></td>
+<td><code>localhost:4317</code>(gRPC), <code>localhost:4318</code>(http/protobuf)</td>
+<td>텔레메트리를 보낼 대상 URL. 예: <code>https://backend:4318</code>. <code>http/protobuf</code>의 경우 URL에 있는 경로는 모두 익스포터로 전달된다. 경로를 지정하지 않으면 시그널별 기본 경로(<code>/v1/traces</code>, <code>/v1/metrics</code>, <code>/v1/logs</code>)를 사용한다.</td>
+</tr>
+<tr>
+<td><code>protocol</code></td>
+<td>(필수)</td>
+<td>전송 프로토콜. 지원하는 값: <code>grpc</code>, <code>http/protobuf</code>.</td>
+</tr>
+<tr>
+<td><code>compression</code></td>
+<td></td>
+<td>전송 전에 적용하는 압축 알고리즘. 지원하는 값: <code>gzip</code>, <code>none</code>.</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td><code>10000</code></td>
+<td>각 내보내기 시도의 타임아웃(밀리초).</td>
+</tr>
+<tr>
+<td><code>headers</code></td>
+<td></td>
+<td>요청 헤더로 보내는 키-값 쌍의 목록. 각 항목에는 <code>name</code> 필드와 <code>value</code> 필드가 필요하다.</td>
+</tr>
+<tr>
+<td><code>headers_list</code></td>
+<td></td>
+<td><a href="https://www.w3.org/TR/baggage/">W3C Baggage</a> 형식의 헤더(예: <code>key1=value1,key2=value2</code>). <code>headers</code>와 <code>headers_list</code>를 모두 설정하면 개별 헤더 단위로 <code>headers</code>가 우선한다.</td>
+</tr>
+<tr>
+<td><code>certificate</code></td>
+<td></td>
+<td>서버의 인증서를 검증하는 데 사용하는 PEM 인코딩 CA 인증서 파일의 경로.</td>
+</tr>
+<tr>
+<td><code>client_certificate</code></td>
+<td></td>
+<td>mTLS를 위한 PEM 인코딩 클라이언트 인증서 파일의 경로. <code>client_key</code>를 설정하면 필수이다.</td>
+</tr>
+<tr>
+<td><code>client_key</code></td>
+<td></td>
+<td>클라이언트 인증서의 PEM 인코딩 개인 키 파일의 경로. <code>client_certificate</code>를 설정하면 필수이다.</td>
+</tr>
+<tr>
+<td><code>insecure</code></td>
+<td><code>false</code></td>
+<td><code>grpc</code> 프로토콜에만 적용된다. <code>true</code>이면 엔드포인트 스킴이 <code>http</code>나 <code>https</code>가 아닌 gRPC 연결에서 TLS를 비활성화한다. <code>http/protobuf</code>에서는 이 옵션과 관계없이 엔드포인트가 <code>http</code> 스킴을 사용하지 않는 한 TLS가 활성화된다.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>내부 OTLP 익스포터는 컬렉터가 사용하는 Go SDK에 구현되어 있다. Go SDK는 <a href="../languages/sdk-configuration/otlp-exporter.html">환경 변수 기반 구성</a>을 지원하지만 컬렉터에 의한 프로그래밍 방식 구성이 우선하므로, 예기치 않은 동작을 피하려면 컬렉터의 YAML 구성을 사용하는 것이 좋다.</p>
+</div>
+<h4 id="otlp-exporter-options-metrics">메트릭용 추가 옵션<a class="anchor" href="#otlp-exporter-options-metrics" aria-label="이 절의 링크">#</a></h4>
+<p>다음 <a href="https://github.com/open-telemetry/opentelemetry-go-contrib/blob/otelconf/v0.23.0/otelconf/v0.3.0/generated_config.go#L288">옵션</a>은 OTLP 메트릭 익스포터(<code>metrics::readers[*].periodic.exporter.otlp</code>)에만 적용된다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드 이름</th>
+<th>기본값</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>temporality_preference</code></td>
+<td><code>cumulative</code></td>
+<td>메트릭 계측기의 집계 시간성. 지원하는 값: <code>cumulative</code>(모든 계측기), <code>delta</code>(카운터, 히스토그램, 관측 가능 카운터는 델타, 그 밖에는 모두 누적), <code>lowmemory</code>(카운터와 히스토그램은 델타, 그 밖에는 모두 누적).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="types-of-internal-telemetry">내부 텔레메트리의 종류<a class="anchor" href="#types-of-internal-telemetry" aria-label="이 절의 링크">#</a></h2>
+<p>오픈텔레메트리 컬렉터는 자체 운영 메트릭을 명확하게 노출하여 관측 가능한 서비스의 모범이 되는 것을 목표로 한다. 또한 같은 호스트의 다른 프로세스 때문에 문제가 발생했는지 파악하는 데 도움이 되는 호스트 리소스 메트릭도 수집한다. 컬렉터의 특정 컴포넌트는 자체적인 사용자 정의 텔레메트리도 내보낼 수 있다. 이 섹션에서는 컬렉터 자체가 내보내는 여러 종류의 관측 가능성 정보를 설명한다.</p>
+<h3 id="summary-of-values-observable-with-internal-metrics">내부 메트릭으로 관측할 수 있는 값 요약<a class="anchor" href="#summary-of-values-observable-with-internal-metrics" aria-label="이 절의 링크">#</a></h3>
+<p>컬렉터는 최소한 다음 값에 대한 내부 메트릭을 내보낸다.</p>
+<ul>
+<li>시작 이후의 프로세스 가동 시간과 CPU 시간.</li>
+<li>프로세스 메모리와 힙 사용량.</li>
+<li>리시버: 데이터 타입별로 수락한 항목과 거부한 항목.</li>
+<li>프로세서: 들어오는 항목과 나가는 항목.</li>
+<li>익스포터: 데이터 타입별로 익스포터가 전송한 항목, 큐에 넣지 못한 항목, 전송하지 못한 항목.</li>
+<li>익스포터: 큐 크기와 용량.</li>
+<li>HTTP/gRPC 요청과 응답의 개수, 지속 시간, 크기.</li>
+</ul>
+<p>더 자세한 목록은 다음 섹션에서 확인할 수 있다.</p>
+<h3 id="metric-names">메트릭 이름<a class="anchor" href="#metric-names" aria-label="이 절의 링크">#</a></h3>
+<p>이 섹션에서는 일부 내부 메트릭에 적용되는 특별한 명명 규칙을 설명한다.</p>
+<h4 id="otelcol-prefix"><code>otelcol_</code> 접두사<a class="anchor" href="#otelcol-prefix" aria-label="이 절의 링크">#</a></h4>
+<p>컬렉터 v0.106.1부터 내부 메트릭 이름은 출처에 따라 다르게 처리된다.</p>
+<ul>
+<li>컬렉터 컴포넌트에서 생성된 메트릭에는 <code>otelcol_</code> 접두사가 붙는다.</li>
+<li>계측 라이브러리에서 생성된 메트릭은 메트릭 이름에 명시적으로 접두사를 붙이지 않는 한 기본적으로 <code>otelcol_</code> 접두사를 사용하지 않는다.</li>
+</ul>
+<p>v0.106.1 이전의 컬렉터 버전에서는 Prometheus 익스포터를 사용하여 내보내는 모든 내부 메트릭에 출처와 관계없이 <code>otelcol_</code> 접두사가 붙는다. 여기에는 컬렉터 컴포넌트와 계측 라이브러리의 메트릭이 모두 포함된다.</p>
+<h4 id="total-suffix"><code>_total</code> 접미사<a class="anchor" href="#total-suffix" aria-label="이 절의 링크">#</a></h4>
+<p>Prometheus에만 해당하는 내용으로, Prometheus 익스포터는 Prometheus 명명 규칙을 따르기 위해 <code>otelcol_exporter_send_failed_spans_total</code>처럼 카운터(합계) 메트릭에 <code>_total</code> 접미사를 추가할 수 있다. 이 동작은 <code>without_type_suffix</code> 옵션으로 제어한다.</p>
+<p>기본적으로 컬렉터는 <code>without_type_suffix: true</code>를 설정하여 이 접미사를 비활성화하므로, 카운터는 <code>otelcol_exporter_send_failed_spans</code>처럼 "원시" 이름을 유지한다. 이 기본값은 <code>service::telemetry::metrics::readers</code>를 구성했는지와 관계없이 적용된다. 이 섹션을 생략하면 컬렉터가 설정하는 기본 Prometheus 익스포터가 <code>without_type_suffix: true</code>를 사용하고, 옵션을 설정하지 않은 채 Prometheus 리더를 수동으로 구성해도 <a href="https://github.com/open-telemetry/opentelemetry-collector/releases/tag/v0.152.0">컬렉터 v1.58.0/v0.152.0</a>부터는 컬렉터가 여전히 <code>true</code>를 적용한다. 접미사를 다시 활성화하려면 <code>without_type_suffix: false</code>를 명시적으로 설정한다.</p>
+<p>OTLP를 통해 내보내는 내부 메트릭에는 이 동작이 없다. 이 페이지의 <a href="#lists-of-internal-metrics">내부 메트릭</a>은 <code>otelcol_exporter_send_failed_spans</code>처럼 OTLP 형식으로 나열되어 있다.</p>
+<h4 id="unit-suffixes"><code>_seconds</code>와 기타 단위 접미사<a class="anchor" href="#unit-suffixes" aria-label="이 절의 링크">#</a></h4>
+<p>Prometheus 익스포터는 단위가 있는 메트릭에 단위 접미사를 덧붙일 수 있다. 예를 들어 <code>otelcol_process_uptime</code>(단위: 초)은 <code>otelcol_process_uptime_seconds_total</code>로 내보낼 수 있다. 이때 <code>_seconds</code> 단위 접미사가 먼저 추가되고 그다음 <code>_total</code> 카운터 접미사가 추가된다. 이 동작은 <code>without_units</code> 옵션으로 제어한다.</p>
+<p>기본적으로 컬렉터는 하위 호환성을 위해 <code>without_units: true</code>를 설정하여 단위 접미사를 비활성화하므로, <code>otelcol_process_uptime</code>이 그대로 사용된다. <a href="#total-suffix"><code>_total</code> 접미사</a>와 마찬가지로 이 기본값은 <code>service::telemetry::metrics::readers</code>를 지정했는지와 관계없이 적용된다. <a href="https://github.com/open-telemetry/opentelemetry-collector/releases/tag/v0.152.0">컬렉터 v1.58.0/v0.152.0</a>부터는 이 옵션을 설정하지 않은 채 수동으로 구성한 Prometheus 리더에서도 기본값이 여전히 <code>true</code>이다.</p>
+<p><code>without_units</code>(단위 접미사)와 <code>without_type_suffix</code>(카운터 접미사) 옵션은 짝을 이루므로 보통 함께 구성한다. 전체 Prometheus 스타일 이름을 다시 사용하려면 둘 다 <code>false</code>로 설정한다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">service</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">telemetry</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metrics</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">readers</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">pull</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">exporter</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">prometheus</span><span class="p">:</span>
+<span class="w">                </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="s">'0.0.0.0'</span>
+<span class="w">                </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8888</span>
+<span class="w">                </span><span class="nt">without_type_suffix</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">                </span><span class="nt">without_units</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</code></pre></div>
+<p>이 구성에서는 <code>otelcol_process_uptime</code>이 <code>otelcol_process_uptime_seconds_total</code>로 내보내진다.</p>
+<h4 id="dots-v-underscores">점(<code>.</code>)과 밑줄(<code>_</code>)<a class="anchor" href="#dots-v-underscores" aria-label="이 절의 링크">#</a></h4>
+<p><code>http*</code>와 <code>rpc*</code> 메트릭은 계측 라이브러리에서 온다. 이들의 원래 이름은 점(<code>.</code>)을 사용했다. 컬렉터 v0.120.0 이전에는 Prometheus로 노출되는 내부 메트릭이 Prometheus 명명 규칙에 맞게 점(<code>.</code>)을 밑줄(<code>_</code>)로 바꾸었기 때문에 메트릭 이름이 <code>rpc_server_duration</code>과 같은 형태가 되었다.</p>
+<p>컬렉터 0.120.0 이상 버전은 Prometheus 3.0 스크레이퍼를 사용하므로, 점이 있는 원래의 <code>http*</code> 및 <code>rpc*</code> 메트릭 이름이 유지된다. 이 페이지의 <a href="#lists-of-internal-metrics">내부 메트릭</a>은 <code>rpc.server.call.duration</code>처럼 원래 형태로 나열되어 있다. 자세한 내용은 <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/CHANGELOG.md#v01200">컬렉터 v0.120.0 릴리스 노트</a>를 참고한다.</p>
+<h3 id="lists-of-internal-metrics">내부 메트릭 목록<a class="anchor" href="#lists-of-internal-metrics" aria-label="이 절의 링크">#</a></h3>
+<p>다음 표는 각 내부 메트릭을 상세 수준인 <code>basic</code>, <code>normal</code>, <code>detailed</code>별로 묶은 것이다. 각 메트릭은 이름과 설명으로 식별되며 계측 타입별로 분류된다.</p>
+<h4 id="basic-level-metrics"><code>basic</code> 수준 메트릭<a class="anchor" href="#basic-level-metrics" aria-label="이 절의 링크">#</a></h4>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>메트릭 이름</th>
+<th>설명</th>
+<th>타입</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>otelcol_exporter_enqueue_failed_</code><br><code>log_records</code></td>
+<td>익스포터가 큐에 넣지 못한 로그 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_exporter_enqueue_failed_</code><br><code>metric_points</code></td>
+<td>익스포터가 큐에 넣지 못한 메트릭 포인트 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_exporter_enqueue_failed_</code><br><code>spans</code></td>
+<td>익스포터가 큐에 넣지 못한 스팬 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_exporter_in_flight_requests</code></td>
+<td>재시도 백오프를 포함하여 현재 진행 중인 내보내기 요청 수.</td>
+<td>UpDownCounter</td>
+</tr>
+<tr>
+<td><code>otelcol_exporter_queue_capacity</code></td>
+<td>전송 큐의 고정 용량(배치 단위).</td>
+<td>Gauge</td>
+</tr>
+<tr>
+<td><code>otelcol_exporter_queue_size</code></td>
+<td>전송 큐의 현재 크기(배치 단위).</td>
+<td>Gauge</td>
+</tr>
+<tr>
+<td><code>otelcol_exporter_send_failed_</code><br><code>log_records</code></td>
+<td>익스포터가 대상으로 전송하지 못한 로그 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_exporter_send_failed_</code><br><code>metric_points</code></td>
+<td>익스포터가 대상으로 전송하지 못한 메트릭 포인트 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_exporter_send_failed_</code><br><code>spans</code></td>
+<td>익스포터가 대상으로 전송하지 못한 스팬 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_exporter_sent_log_records</code></td>
+<td>대상으로 전송하는 데 성공한 로그 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_exporter_sent_metric_points</code></td>
+<td>대상으로 전송하는 데 성공한 메트릭 포인트 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_exporter_sent_spans</code></td>
+<td>대상으로 전송하는 데 성공한 스팬 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_process_cpu_seconds</code></td>
+<td>총 CPU 사용자 및 시스템 시간(초).</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_process_memory_rss</code></td>
+<td>총 물리 메모리(상주 집합 크기, resident set size)(바이트).</td>
+<td>Gauge</td>
+</tr>
+<tr>
+<td><code>otelcol_process_runtime_heap_</code><br><code>alloc_bytes</code></td>
+<td>할당된 힙 객체의 바이트 수('go doc runtime.MemStats.HeapAlloc' 참고).</td>
+<td>Gauge</td>
+</tr>
+<tr>
+<td><code>otelcol_process_runtime_total_</code><br><code>alloc_bytes</code></td>
+<td>힙 객체에 할당된 누적 바이트 수('go doc runtime.MemStats.TotalAlloc' 참고).</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_process_runtime_total_</code><br><code>sys_memory_bytes</code></td>
+<td>OS에서 얻은 메모리의 총 바이트 수('go doc runtime.MemStats.Sys' 참고).</td>
+<td>Gauge</td>
+</tr>
+<tr>
+<td><code>otelcol_process_uptime</code></td>
+<td>프로세스의 가동 시간(초).</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_processor_incoming_items</code></td>
+<td>프로세서로 전달된 항목 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_processor_outgoing_items</code></td>
+<td>프로세서에서 내보낸 항목 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_receiver_accepted_</code><br><code>log_records</code></td>
+<td>성공적으로 수집되어 파이프라인으로 푸시된 로그 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_receiver_accepted_</code><br><code>metric_points</code></td>
+<td>성공적으로 수집되어 파이프라인으로 푸시된 메트릭 포인트 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_receiver_accepted_spans</code></td>
+<td>성공적으로 수집되어 파이프라인으로 푸시된 스팬 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_receiver_refused_</code><br><code>log_records</code></td>
+<td>파이프라인으로 푸시하지 못한 로그 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_receiver_refused_</code><br><code>metric_points</code></td>
+<td>파이프라인으로 푸시하지 못한 메트릭 포인트 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_receiver_refused_spans</code></td>
+<td>파이프라인으로 푸시하지 못한 스팬 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_scraper_errored_</code><br><code>metric_points</code></td>
+<td>컬렉터가 스크레이핑하지 못한 메트릭 포인트 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_scraper_scraped_</code><br><code>metric_points</code></td>
+<td>컬렉터가 스크레이핑한 메트릭 포인트 수.</td>
+<td>Counter</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="additional-normal-level-metrics">추가 <code>normal</code> 수준 메트릭<a class="anchor" href="#additional-normal-level-metrics" aria-label="이 절의 링크">#</a></h4>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>메트릭 이름</th>
+<th>설명</th>
+<th>타입</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>otelcol_processor_batch_batch_</code><br><code>send_size</code></td>
+<td>전송된 배치에 있는 단위의 수.</td>
+<td>Histogram</td>
+</tr>
+<tr>
+<td><code>otelcol_processor_batch_batch_size_</code><br><code>trigger_send</code></td>
+<td>크기 트리거로 인해 배치가 전송된 횟수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_processor_batch_metadata_</code><br><code>cardinality</code></td>
+<td>처리 중인 고유한 메타데이터 값 조합의 수.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_processor_batch_timeout_</code><br><code>trigger_send</code></td>
+<td>타임아웃 트리거로 인해 배치가 전송된 횟수.</td>
+<td>Counter</td>
+</tr>
+</tbody>
+</table></div>
+<div class="admonition note">
+<p class="admonition-title">배치 프로세서 메트릭 수준 변경 사항</p>
+<p>컬렉터 <a href="https://github.com/open-telemetry/opentelemetry-collector/releases/tag/v0.99.0">v0.99.0</a>에서 모든 배치 프로세서 메트릭이 <code>basic</code>에서 <code>normal</code>(현재 수준)로 상향되었다. 단, <code>otelcol_processor_batch_batch_send_size_bytes</code>는 예외로, 도입된 이래 계속 <code>detailed</code>였다. 그러나 이 메트릭들은 v0.109.0부터 v0.121.0까지 의도치 않게 <code>basic</code>으로 되돌아갔다는 점에 유의한다.</p>
+</div>
+<h4 id="additional-detailed-level-metrics">추가 <code>detailed</code> 수준 메트릭<a class="anchor" href="#additional-detailed-level-metrics" aria-label="이 절의 링크">#</a></h4>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>메트릭 이름</th>
+<th>설명</th>
+<th>타입</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>http.client.request.body.size</code></td>
+<td>HTTP 클라이언트 요청 본문의 크기를 측정한다.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>http.client.request.duration</code></td>
+<td>HTTP 클라이언트 요청의 지속 시간을 측정한다.</td>
+<td>Histogram</td>
+</tr>
+<tr>
+<td><code>http.server.request.body.size</code></td>
+<td>HTTP 서버 요청 본문의 크기를 측정한다.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>http.server.request.duration</code></td>
+<td>HTTP 서버 요청의 지속 시간을 측정한다.</td>
+<td>Histogram</td>
+</tr>
+<tr>
+<td><code>http.server.response.body.size</code></td>
+<td>HTTP 서버 응답 본문의 크기를 측정한다.</td>
+<td>Counter</td>
+</tr>
+<tr>
+<td><code>otelcol_exporter_enqueue_size</code></td>
+<td>전송 큐에 추가된 요청에 있는 단위의 수.</td>
+<td>Histogram</td>
+</tr>
+<tr>
+<td><code>otelcol_exporter_enqueue_size_bytes</code></td>
+<td>전송 큐에 추가된 요청의 바이트 수.</td>
+<td>Histogram</td>
+</tr>
+<tr>
+<td><code>otelcol_processor_batch_batch_</code><br><code>send_size_bytes</code></td>
+<td>전송된 배치의 바이트 수.</td>
+<td>Histogram</td>
+</tr>
+<tr>
+<td><code>otelcol_processor_internal_duration</code></td>
+<td>텔레메트리 데이터 배치 하나를 프로세서를 통해 처리하는 데 걸린 시간.</td>
+<td>Histogram</td>
+</tr>
+<tr>
+<td><code>rpc.client.call.duration</code></td>
+<td>아웃바운드 원격 프로시저 호출(RPC)의 지속 시간을 측정한다.</td>
+<td>Histogram</td>
+</tr>
+<tr>
+<td><code>rpc.server.call.duration</code></td>
+<td>인바운드 원격 프로시저 호출(RPC)의 지속 시간을 측정한다.</td>
+<td>Histogram</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="ownership-of-emitted-metrics">내보내는 메트릭의 소유권<a class="anchor" href="#ownership-of-emitted-metrics" aria-label="이 절의 링크">#</a></h4>
+<p>일부 메트릭은 컬렉터 SIG가 소유하지 않으며, 일부는 특정 컴포넌트에 한정된다.</p>
+<p><strong><code>http*</code> 및 <code>rpc</code> 메트릭</strong></p>
+<p>이 메트릭은 컬렉터 SIG의 관리 대상이 아니므로 아래의 성숙도 수준이 적용되지 않는다.</p>
+<p><strong><code>rpc</code> 메트릭</strong></p>
+<p>컬렉터의 내부 RPC 메트릭은 업스트림 <a href="https://github.com/open-telemetry/opentelemetry-go-contrib/tree/main/instrumentation/google.golang.org/grpc/otelgrpc"><code>otelgrpc</code></a> 계측에서 오며, 이 계측은 <a href="https://opentelemetry.io/docs/specs/semconv/rpc/rpc-metrics/">오픈텔레메트리 RPC 시맨틱 컨벤션</a>을 따른다. 컬렉터가 내보내는 RPC 메트릭의 집합은 릴리스에 따라 다음과 같이 바뀌었다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>컬렉터 버전</th>
+<th>내보내는 RPC 메트릭</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v0.146.x 이하</td>
+<td><code>rpc.client.duration</code>, <code>rpc.server.duration</code>, <code>rpc.*.request.size</code>, <code>rpc.*.response.size</code>, <code>rpc.*.requests_per_rpc</code>, <code>rpc.*.responses_per_rpc</code></td>
+</tr>
+<tr>
+<td>v0.147.0</td>
+<td><code>rpc.client.call.duration</code>, <code>rpc.server.call.duration</code>, <code>rpc.*.request.size</code>, <code>rpc.*.response.size</code>(<code>*_per_rpc</code> 메트릭은 사용 중단되어 더 이상 내보내지 않음)</td>
+</tr>
+<tr>
+<td>v0.148.0 이상</td>
+<td><code>rpc.client.call.duration</code>, <code>rpc.server.call.duration</code>만</td>
+</tr>
+</tbody>
+</table></div>
+<p>컬렉터 v0.148.0 이상에서는 RPC 크기 메트릭을 내보내지 않는다. <a href="https://github.com/open-telemetry/semantic-conventions/releases/tag/v1.40.0">RPC 시맨틱 컨벤션 v1.40.0</a>에서 모호한 정의와 일관되지 않은 구현을 이유로 이 메트릭들이 사용 중단되었다.</p>
+<p><strong><code>otelcol_processor_batch_*</code> 메트릭</strong></p>
+<p>이 메트릭은 <code>batchprocessor</code>에만 있다.</p>
+<p><strong><code>helper</code> 패키지 메트릭</strong></p>
+<p><code>otelcol_receiver_</code>, <code>otelcol_scraper_</code>, <code>otelcol_processor_</code>, <code>otelcol_exporter_</code> 메트릭은 각각에 해당하는 <code>helper</code> 패키지에서 온다. 따라서 이 패키지를 사용하지 않는 일부 컴포넌트는 이 메트릭을 내보내지 않을 수 있다.</p>
+<h3 id="events-observable-with-internal-logs">내부 로그로 관측할 수 있는 이벤트<a class="anchor" href="#events-observable-with-internal-logs" aria-label="이 절의 링크">#</a></h3>
+<p>컬렉터는 다음 내부 이벤트를 로그로 남긴다.</p>
+<ul>
+<li>컬렉터 인스턴스가 시작되거나 중지된다.</li>
+<li>로컬 포화, 다운스트림 포화, 다운스트림 사용 불가 등 명시된 이유로 인한 스로틀링 때문에 데이터 삭제가 시작된다.</li>
+<li>스로틀링으로 인한 데이터 삭제가 중지된다.</li>
+<li>유효하지 않은 데이터 때문에 데이터 삭제가 시작된다. 유효하지 않은 데이터의 샘플이 포함된다.</li>
+<li>유효하지 않은 데이터로 인한 데이터 삭제가 중지된다.</li>
+<li>정상 중지와 구별되는 비정상 종료가 감지된다. 가능한 경우 비정상 종료 데이터가 포함된다.</li>
+</ul>
+<h2 id="telemetry-maturity-levels">텔레메트리 성숙도 수준<a class="anchor" href="#telemetry-maturity-levels" aria-label="이 절의 링크">#</a></h2>
+<p>컬렉터 텔레메트리 수준은 컬렉터가 생성하는 모든 자사(first-party) 텔레메트리에 적용된다. OpenTelemetry Go의 라이브러리를 포함한 서드파티 라이브러리에는 이 성숙도 수준이 적용되지 않는다.</p>
+<h3 id="traces">트레이스<a class="anchor" href="#traces" aria-label="이 절의 링크">#</a></h3>
+<p>트레이싱 계측은 아직 활발히 개발 중이며, 스팬 이름, 첨부된 속성, 계측된 엔드포인트 또는 텔레메트리의 다른 측면이 변경될 수 있다. 이 기능이 안정 단계로 올라갈 때까지 트레이싱 계측의 하위 호환성은 보장되지 않는다.</p>
+<h3 id="metrics">메트릭<a class="anchor" href="#metrics" aria-label="이 절의 링크">#</a></h3>
+<p>컬렉터의 자사 메트릭은 다음 수명 주기를 따른다.</p>
+<p class="mmd"><img src="../../assets/mermaid/241e788f3c6e.svg" alt="다이어그램" loading="lazy"></p>
+<p>안정성 수준은 <a href="https://github.com/open-telemetry/opentelemetry-specification/blob/v1.50.0/oteps/0232-maturity-of-otel.md">OTEP-0232</a>에서 파생된 시맨틱 컨벤션 <a href="https://opentelemetry.io/docs/specs/semconv/general/semantic-convention-groups#group-stability">지침</a>을 따른다. 컬렉터 메트릭은 <code>release_candidate</code> 수준을 건너뛴다.</p>
+<p>사용 중단 단계와 삭제 단계는 안정성 수준이 아니라 수명 주기 상태라는 점에 유의한다.</p>
+<p>OpenTelemetry Go 계측 라이브러리가 생성하는 메트릭을 포함한 서드파티 메트릭에는 이 성숙도 수준이 적용되지 않는다.</p>
+<h4 id="development">개발(Development)<a class="anchor" href="#development" aria-label="이 절의 링크">#</a></h4>
+<p>개발 단계 메트릭은 아직 활발히 개발 중이며 어느 릴리스에서든 변경될 수 있다.</p>
+<h4 id="alpha">알파(Alpha)<a class="anchor" href="#alpha" aria-label="이 절의 링크">#</a></h4>
+<p>알파 메트릭에는 안정성 보장이 없다. 이 메트릭은 언제든지 수정되거나 삭제될 수 있다.</p>
+<h4 id="beta">베타(Beta)<a class="anchor" href="#beta" aria-label="이 절의 링크">#</a></h4>
+<p>베타 메트릭은 릴리스 사이에 여전히 변경될 수 있지만, 컴포넌트 소유자는 호환성이 깨지는 변경을 최소화하도록 노력해야 한다. 이 단계는 더 폭넓은 사용을 장려하며 <code>stable</code> 직전의 마지막 단계이다.</p>
+<h4 id="stable">안정(Stable)<a class="anchor" href="#stable" aria-label="이 절의 링크">#</a></h4>
+<p>안정 메트릭은 변경되지 않는 것이 보장된다. 이는 다음을 의미한다.</p>
+<ul>
+<li>사용 중단 표시가 없는 안정 메트릭은 삭제되거나 이름이 바뀌지 않는다.</li>
+<li>안정 메트릭의 타입과 속성은 수정되지 않는다.</li>
+</ul>
+<h4 id="deprecated">사용 중단(Deprecated)<a class="anchor" href="#deprecated" aria-label="이 절의 링크">#</a></h4>
+<p>사용 중단된 메트릭은 삭제될 예정이지만 아직 사용할 수 있다. 이 메트릭의 설명에는 어느 버전에서 사용 중단되었는지에 대한 주석이 포함된다. 예:</p>
+<p>사용 중단 전:</p>
+<div class="language-sh highlight"><pre><span></span><code><span class="c1"># HELP otelcol_exporter_queue_size this counts things</span>
+<span class="c1"># TYPE otelcol_exporter_queue_size counter</span>
+otelcol_exporter_queue_size<span class="w"> </span><span class="m">0</span>
+</code></pre></div>
+<p>사용 중단 후:</p>
+<div class="language-sh highlight"><pre><span></span><code><span class="c1"># HELP otelcol_exporter_queue_size (Deprecated since 1.15.0) this counts things</span>
+<span class="c1"># TYPE otelcol_exporter_queue_size counter</span>
+otelcol_exporter_queue_size<span class="w"> </span><span class="m">0</span>
+</code></pre></div>
+<h4 id="deleted">삭제(Deleted)<a class="anchor" href="#deleted" aria-label="이 절의 링크">#</a></h4>
+<p>삭제된 메트릭은 더 이상 게시되지 않으며 사용할 수 없다.</p>
+<h3 id="logs">로그<a class="anchor" href="#logs" aria-label="이 절의 링크">#</a></h3>
+<p>개별 로그 항목과 그 형식은 릴리스마다 바뀔 수 있다. 현재로서는 안정성 보장이 없다.</p>
+<h2 id="use-internal-telemetry-to-monitor-the-collector">내부 텔레메트리를 사용하여 컬렉터 모니터링하기<a class="anchor" href="#use-internal-telemetry-to-monitor-the-collector" aria-label="이 절의 링크">#</a></h2>
+<p>이 섹션에서는 컬렉터 자체의 텔레메트리를 사용하여 컬렉터를 모니터링하는 모범 사례를 권장한다.</p>
+<h3 id="monitoring">모니터링<a class="anchor" href="#monitoring" aria-label="이 절의 링크">#</a></h3>
+<h4 id="queue-length">큐 길이<a class="anchor" href="#queue-length" aria-label="이 절의 링크">#</a></h4>
+<p>대부분의 익스포터는 컬렉터의 모든 프로덕션 배포에서 사용이 권장되는 <a href="https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md">큐 및/또는 재시도 메커니즘</a>을 제공한다.</p>
+<p><code>otelcol_exporter_queue_capacity</code> 메트릭은 전송 큐의 용량을 배치 단위로 나타낸다. <code>otelcol_exporter_queue_size</code> 메트릭은 전송 큐의 현재 크기를 나타낸다. 이 두 메트릭을 사용하여 큐 용량이 워크로드를 감당할 수 있는지 확인한다.</p>
+<p>다음 세 가지 메트릭을 사용하면 전송 큐에 도달하지 못한 스팬, 메트릭 포인트, 로그 레코드의 수를 파악할 수 있다.</p>
+<ul>
+<li><code>otelcol_exporter_enqueue_failed_spans</code></li>
+<li><code>otelcol_exporter_enqueue_failed_metric_points</code></li>
+<li><code>otelcol_exporter_enqueue_failed_log_records</code></li>
+</ul>
+<p>이러한 실패는 큐가 아직 처리되지 않은 요소로 가득 차서 발생할 수 있다. 전송 속도를 줄이거나 컬렉터를 수평 확장해야 할 수 있다.</p>
+<p>큐 또는 재시도 메커니즘은 모니터링을 위한 로깅도 지원한다. 로그에 <code>Dropping data because sending_queue is full</code>과 같은 메시지가 있는지 확인한다.</p>
+<h4 id="receive-failures">수신 실패<a class="anchor" href="#receive-failures" aria-label="이 절의 링크">#</a></h4>
+<p><code>otelcol_receiver_refused_log_records</code>, <code>otelcol_receiver_refused_spans</code>, <code>otelcol_receiver_refused_metric_points</code>의 비율이 지속적으로 나타나면 클라이언트에 너무 많은 오류가 반환되었음을 나타낸다. 배포 환경과 클라이언트의 복원력에 따라 이는 클라이언트의 데이터 손실을 나타낼 수 있다.</p>
+<p><code>otelcol_exporter_send_failed_log_records</code>, <code>otelcol_exporter_send_failed_spans</code>, <code>otelcol_exporter_send_failed_metric_points</code>의 비율이 지속적으로 나타나면 컬렉터가 예상대로 데이터를 내보내지 못하고 있음을 나타낸다. 재시도가 있을 수 있으므로 이 메트릭이 그 자체로 데이터 손실을 의미하지는 않는다. 그러나 실패율이 높으면 네트워크나 데이터를 받는 백엔드에 문제가 있음을 나타낼 수 있다.</p>
+<h4 id="data-flow">데이터 흐름<a class="anchor" href="#data-flow" aria-label="이 절의 링크">#</a></h4>
+<p>데이터 유입은 <code>otelcol_receiver_accepted_log_records</code>, <code>otelcol_receiver_accepted_spans</code>, <code>otelcol_receiver_accepted_metric_points</code> 메트릭으로, 데이터 유출은 <code>otelcol_exporter_sent_log_records</code>, <code>otelcol_exporter_sent_spans</code>, <code>otelcol_exporter_sent_metric_points</code> 메트릭으로 모니터링할 수 있다.</p>
+<p>누락된 텔레메트리를 데이터 손실로 해석하기 전에, 데이터가 언제 있어야 하는지부터 정한다. 유휴 서비스, 예약된 작업, 배포 변경, 데이터 생성과 관측 사이의 정상적인 지연을 고려한다.</p>
+<p>구성된 리시버, 프로세서, 커넥터, 익스포터를 거치는 알려진 경로를 따라, 정해진 시간 범위에서 같은 시그널 타입의 개수를 비교한다. 필터링, 샘플링, 라우팅, 복제, 생성된 텔레메트리는 유입 개수와 유출 개수 사이의 예상 관계를 바꿀 수 있다. 배치 처리와 큐에 있는 작업은 유출을 관측 시간 범위 이후로 지연시킬 수 있다. 개수의 차이만으로는 데이터 손실을 입증할 수 없으며, 수락한 데이터 대비 전송한 데이터의 단일 비율이 모든 파이프라인에 적용되는 것도 아니다.</p>
+<p>지속적인 변화가 있으면 <a href="#queue-length">큐 길이</a>와 컬렉터 로그를 사용하여 데이터가 전송 대기 중인지 아니면 삭제되고 있는지 조사한다. 재시도에 관한 주의 사항을 포함하여 <a href="#receive-failures">수신 및 내보내기 실패</a>를 확인한다.</p>
+<p>가능하다면 모니터링 대상 파이프라인이 실패해도 여전히 보고할 수 있는 경로를 통해 컬렉터의 내부 텔레메트리를 수집하고 관측한다. 이러한 측정값 자체가 계속 도착하는지 확인한다. 예상되는 활동과 관측 지연을 반영한 평가 시간 범위와 임계값을 사용하여 모니터링 시스템에 데이터 누락 알림을 정의한다. 오픈텔레메트리는 텔레메트리를 제공하지만, 조용한 기간을 자동으로 추론하거나 이러한 알림을 구성하지는 않는다.</p>
+<p>컬렉터가 실행 중이라고 해서 텔레메트리가 전달되고 있음이 입증되는 것은 아니다. 내보내기에 성공했다는 것만으로는 레코드가 영속적으로 저장되었거나 백엔드 쿼리로 조회할 수 있음이 입증되지 않는다. 이러한 조건이 필요하다면 대상에서 도착 여부와 쿼리 가능 여부를 확인한다.</p>
+<p>애플리케이션 워크플로의 누락된 텔레메트리에 대한 더 폭넓은 논의는 <a href="https://opentelemetry.io/blog/2026/when-missing-telemetry-is-the-signal/">When Missing Telemetry Is the Signal</a>을 참고한다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://opentelemetry.io/docs/collector/internal-telemetry/" rel="noopener">https://opentelemetry.io/docs/collector/internal-telemetry/</a><br>라이선스: CC BY 4.0 (<a href="../../opentelemetry/LICENSE.txt">전문</a>, <a href="../../opentelemetry/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#activate-internal-telemetry-in-the-collector">컬렉터에서 내부 텔레메트리 활성화하기</a><a class="h3" href="#configure-resource-attributes">리소스 속성 구성하기</a><a class="h3" href="#configure-internal-metrics">내부 메트릭 구성하기</a><a class="h3" href="#configure-internal-logs">내부 로그 구성하기</a><a class="h3" href="#configure-internal-traces">내부 트레이스 구성하기</a><a class="h3" href="#otlp-exporter-options">OTLP 익스포터 옵션</a><a class="h2" href="#types-of-internal-telemetry">내부 텔레메트리의 종류</a><a class="h3" href="#summary-of-values-observable-with-internal-metrics">내부 메트릭으로 관측할 수 있는 값 요약</a><a class="h3" href="#metric-names">메트릭 이름</a><a class="h3" href="#lists-of-internal-metrics">내부 메트릭 목록</a><a class="h3" href="#events-observable-with-internal-logs">내부 로그로 관측할 수 있는 이벤트</a><a class="h2" href="#telemetry-maturity-levels">텔레메트리 성숙도 수준</a><a class="h3" href="#traces">트레이스</a><a class="h3" href="#metrics">메트릭</a><a class="h3" href="#logs">로그</a><a class="h2" href="#use-internal-telemetry-to-monitor-the-collector">내부 텔레메트리를 사용하여 컬렉터 모니터링하기</a><a class="h3" href="#monitoring">모니터링</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

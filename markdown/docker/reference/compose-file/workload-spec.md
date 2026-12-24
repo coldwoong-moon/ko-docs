@@ -446,12 +446,12 @@ services:
 
 ### `stdin_open`
 
-`stdin_open`은 stdin이 할당된 상태로 실행되도록 서비스의 컨테이너를 구성합니다. `-i` 플래그로 컨테이너를 실행하는 것과 같습니다. 자세한 내용은 [stdin을 열린 상태로 유지하기](https://docs.docker.com/reference/cli/docker/container/run/#interactive)를 참고하세요.
+`stdin_open`은 stdin이 할당된 상태로 실행되도록 서비스의 컨테이너를 구성합니다. `-i` 플래그로 컨테이너를 실행하는 것과 같습니다. 자세한 내용은 [stdin을 열린 상태로 유지하기](../cli/docker/container/run.md#interactive)를 참고하세요.
 
 지원되는 값은 `true`나 `false`입니다.
 
 ### `tty`
 
-`tty`는 TTY와 함께 실행되도록 서비스의 컨테이너를 구성합니다. `-t`나 `--tty` 플래그로 컨테이너를 실행하는 것과 같습니다. 자세한 내용은 [의사 TTY 할당하기](https://docs.docker.com/reference/cli/docker/container/run/#tty)를 참고하세요.
+`tty`는 TTY와 함께 실행되도록 서비스의 컨테이너를 구성합니다. `-t`나 `--tty` 플래그로 컨테이너를 실행하는 것과 같습니다. 자세한 내용은 [의사 TTY 할당하기](../cli/docker/container/run.md#tty)를 참고하세요.
 
 지원되는 값은 `true`나 `false`입니다.

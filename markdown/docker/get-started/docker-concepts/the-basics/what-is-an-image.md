@@ -75,7 +75,7 @@ Docker Hub는 Docker Trusted Content로 알려진, Docker가 지원하고 보증
 
     ### 이미지 검색하고 내려받기
 
-    1. 터미널을 열고 [`docker search`](https://docs.docker.com/reference/cli/docker/search/) 명령으로 이미지를 검색합니다.
+    1. 터미널을 열고 [`docker search`](../../../reference/cli/docker/search.md) 명령으로 이미지를 검색합니다.
 
         ```console
         docker search docker/welcome-to-docker
@@ -90,7 +90,7 @@ Docker Hub는 Docker Trusted Content로 알려진, Docker가 지원하고 보증
 
         이 출력은 Docker Hub에서 사용할 수 있는 관련 이미지 정보를 보여 줍니다.
 
-    2. [`docker pull`](https://docs.docker.com/reference/cli/docker/image/pull/) 명령으로 이미지를 가져옵니다.
+    2. [`docker pull`](../../../reference/cli/docker/image/pull.md) 명령으로 이미지를 가져옵니다.
 
         ```console
         docker pull docker/welcome-to-docker
@@ -118,7 +118,7 @@ Docker Hub는 Docker Trusted Content로 알려진, Docker가 지원하고 보증
 
     ### 이미지 살펴보기
 
-    1. [`docker image ls`](https://docs.docker.com/reference/cli/docker/image/ls/) 명령으로 내려받은 이미지를 나열합니다.
+    1. [`docker image ls`](../../../reference/cli/docker/image/ls.md) 명령으로 내려받은 이미지를 나열합니다.
 
         ```console
         docker image ls
@@ -137,7 +137,7 @@ Docker Hub는 Docker Trusted Content로 알려진, Docker가 지원하고 보증
         >
         > 여기에 표시된 이미지 크기는 레이어의 다운로드 크기가 아니라 압축되지 않은 이미지 크기입니다.
 
-    2. [`docker image history`](https://docs.docker.com/reference/cli/docker/image/history/) 명령으로 이미지의 레이어를 나열합니다.
+    2. [`docker image history`](../../../reference/cli/docker/image/history.md) 명령으로 이미지의 레이어를 나열합니다.
 
         ```console
         docker image history docker/welcome-to-docker
@@ -178,7 +178,7 @@ Docker Hub는 Docker Trusted Content로 알려진, Docker가 지원하고 보증
 다음 자료는 이미지를 탐색하고, 찾고, 빌드하는 방법을 더 배우는 데 도움이 됩니다.
 
 - [Docker 신뢰할 수 있는 콘텐츠](../../../docker-hub/image-library/trusted-content.md)
-- [Docker Desktop의 이미지 보기 살펴보기](https://docs.docker.com/desktop/use-desktop/images/)
+- [Docker Desktop의 이미지 보기 살펴보기](../../../desktop/use-desktop/images.md)
 - [Docker Build 개요](../../../build/concepts/overview.md)
 - [Docker Hub](https://hub.docker.com)
 

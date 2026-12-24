@@ -40,7 +40,7 @@
 
 ## 실습해 보기
 
-이 실습 가이드에서는 [`docker container commit`](https://docs.docker.com/reference/cli/docker/container/commit/) 명령을 사용해 새 이미지 레이어를 직접 만듭니다. 보통은 [Dockerfile을 사용](writing-a-dockerfile.md)하므로 이런 방식으로 이미지를 만드는 일은 거의 없습니다. 하지만 전체가 어떻게 동작하는지 이해하기는 더 쉽습니다.
+이 실습 가이드에서는 [`docker container commit`](../../../reference/cli/docker/container/commit.md) 명령을 사용해 새 이미지 레이어를 직접 만듭니다. 보통은 [Dockerfile을 사용](writing-a-dockerfile.md)하므로 이런 방식으로 이미지를 만드는 일은 거의 없습니다. 하지만 전체가 어떻게 동작하는지 이해하기는 더 쉽습니다.
 
 ### 베이스 이미지 만들기
 
@@ -76,7 +76,7 @@
 
     그러면 콘솔에 “Hello world!”가 나타납니다.
 
-5. Node를 설치했으니 이제 변경 사항을 새 이미지 레이어로 저장할 준비가 되었습니다. 이 레이어로 새 컨테이너를 시작하거나 새 이미지를 빌드할 수 있습니다. 이를 위해 [`docker container commit`](https://docs.docker.com/reference/cli/docker/container/commit/) 명령을 사용합니다. 새 터미널에서 다음 명령을 실행합니다.
+5. Node를 설치했으니 이제 변경 사항을 새 이미지 레이어로 저장할 준비가 되었습니다. 이 레이어로 새 컨테이너를 시작하거나 새 이미지를 빌드할 수 있습니다. 이를 위해 [`docker container commit`](../../../reference/cli/docker/container/commit.md) 명령을 사용합니다. 새 터미널에서 다음 명령을 실행합니다.
 
     ```console
     $ docker container commit -m "Add node" base-container node-base
@@ -191,8 +191,8 @@
 
 배운 내용을 더 깊이 살펴보려면 다음 자료를 확인하세요.
 
-* [`docker image history`](https://docs.docker.com/reference/cli/docker/image/history/)
-* [`docker container commit`](https://docs.docker.com/reference/cli/docker/container/commit/)
+* [`docker image history`](../../../reference/cli/docker/image/history.md)
+* [`docker container commit`](../../../reference/cli/docker/container/commit.md)
 
 ## 다음 단계
 

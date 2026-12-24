@@ -163,7 +163,7 @@ with Session(engine) as session:
     rows = session.execute(statement).all()
 ```
 
-버전 2.0에서 변경: 이제 “2.0” 스타일 쿼리가 표준입니다. 1.x 계열에서의 마이그레이션 참고 사항은 [2.0 Migration - ORM Usage](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-query-usage)를 참고하세요.
+버전 2.0에서 변경: 이제 “2.0” 스타일 쿼리가 표준입니다. 1.x 계열에서의 마이그레이션 참고 사항은 [2.0 마이그레이션 - ORM 사용법](../changelog/migration_20.md#migration-20-query-usage)를 참고하세요.
 
 더 보기
 

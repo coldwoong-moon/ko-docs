@@ -42,13 +42,13 @@ Docker Hub는 핵심 기능을 향상하는 Docker Desktop용 확장을 제공�
 
 확장은 컨텍스트 전환을 줄이고 필수 도구를 Docker Desktop 인터페이스로 가져와 개발자와 팀이 더 효율적이고 통합된 워크플로를 만들도록 돕습니다.
 
-확장에 대해 자세히 알아보려면 [Docker 확장](https://docs.docker.com/extensions/)을 참고하세요.
+확장에 대해 자세히 알아보려면 [Docker 확장](../../extensions/index.md)을 참고하세요.
 
 #### 샌드박스 키트
 
-Docker Hub는 격리된 microVM 샌드박스에서 AI 코딩 에이전트를 실행하는 [Docker Sandboxes](https://docs.docker.com/sandboxes/)용 키트를 호스팅합니다. 키트는 이미지, 도구, 자격 증명, 네트워크 규칙, 시작 명령처럼 에이전트가 샌드박스에서 실행되는 데 필요한 것을 패키징합니다.
+Docker Hub는 격리된 microVM 샌드박스에서 AI 코딩 에이전트를 실행하는 [Docker Sandboxes](../../sandboxes/index.md)용 키트를 호스팅합니다. 키트는 이미지, 도구, 자격 증명, 네트워크 규칙, 시작 명령처럼 에이전트가 샌드박스에서 실행되는 데 필요한 것을 패키징합니다.
 
-v3에서는 워크로드가 에이전트나 셸을 제공합니다. 믹스인은 도구나 구성을 추가합니다. 워크로드와 그 믹스인을 함께 [키트 세트](https://docs.docker.com/sandboxes/kits/#kit-sets)로 게시할 수 있습니다.
+v3에서는 워크로드가 에이전트나 셸을 제공합니다. 믹스인은 도구나 구성을 추가합니다. 워크로드와 그 믹스인을 함께 [키트 세트](../../sandboxes/kits/index.md#kit-sets)로 게시할 수 있습니다.
 
 #### Helm 차트
 

@@ -741,7 +741,7 @@ autoreconf -ivf -Werror
 
   버전 3.15에서 변경: 설치된 `mpdecimal` 라이브러리를 찾을 수 없는 경우 라이브러리의 번들 사본이 더는 묵시적으로 선택되지 않습니다. 파이썬 3.15에서만, `--with-system-libmpdec=no`나 `--without-system-libmpdec`을 사용하여 여전히 명시적으로 선택할 수 있습니다.
 
-  Deprecated since version 3.13, will be removed in version 3.16: `mpdecimal` 라이브러리 소스의 사본은 파이썬 3.16부터 더는 함께 배포되지 않습니다.
+  버전 3.13부터 폐지됨, 버전 3.16에서 제거 예정: `mpdecimal` 라이브러리 소스의 사본은 파이썬 3.16부터 더는 함께 배포되지 않습니다.
 
   더 보기
 

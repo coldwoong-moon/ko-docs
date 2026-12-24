@@ -4,7 +4,7 @@
 
 더 보기
 
-[인덱싱 루틴](https://numpy.org/doc/2.5/reference/routines.indexing.html#routines-indexing "(numpyref에서)")
+[인덱싱 루틴](../reference/routines.indexing.md#routines-indexing)
 
 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")는 표준 Python `x[obj]` 구문을 사용해 인덱싱할 수 있으며, 여기서 *x*는 배열이고 *obj*는 선택 객체입니다. *obj*에 따라 기본 인덱싱, 고급 인덱싱, 필드 접근이라는 여러 종류의 인덱싱을 사용할 수 있습니다.
 
@@ -58,9 +58,9 @@ NumPy는 C 순서 인덱싱을 사용합니다. 이는 첫 번째 인덱스가 �
 
 ### 슬라이싱과 스트라이딩
 
-기본 슬라이싱은 Python의 기본적인 슬라이싱 개념을 N차원으로 확장합니다. 기본 슬라이싱은 *obj*가 (대괄호 안의 `start:stop:step` 표기로 생성된) [`slice`](../../python/builtins/functions.md#slice "(in Python v3.15)") 객체, 정수, 또는 슬라이스 객체와 정수의 튜플일 때 일어납니다. [`Ellipsis`](../../python/builtins/constants.md#Ellipsis "(in Python v3.15)")와 `newaxis` 객체도 이들 사이에 섞어 넣을 수 있습니다.
+기본 슬라이싱은 Python의 기본적인 슬라이싱 개념을 N차원으로 확장합니다. 기본 슬라이싱은 *obj*가 (대괄호 안의 `start:stop:step` 표기로 생성된) [`slice`](../../python/builtins/functions.md#slice "(in Python v3.15)") 객체, 정수, 또는 슬라이스 객체와 정수의 튜플일 때 일어납니다. [`Ellipsis`](../../python/builtins/constants.md#Ellipsis "(in Python v3.15)")와 [`newaxis`](../reference/constants.md#numpy.newaxis "numpy.newaxis") 객체도 이들 사이에 섞어 넣을 수 있습니다.
 
-*N*개의 정수로 인덱싱하는 가장 단순한 경우에는 해당 항목을 나타내는 [배열 스칼라](https://numpy.org/doc/2.5/reference/arrays.scalars.html#arrays-scalars "(numpyref에서)")를 반환합니다. Python에서와 같이 모든 인덱스는 0부터 시작합니다. *i*번째 인덱스 \(n_i\)의 유효한 범위는 \(0 \le n_i < d_i\)이며, 여기서 \(d_i\)는 배열 형상의 *i*번째 요소입니다. 음수 인덱스는 배열의 끝에서부터 세는 것으로 해석됩니다(*즉*, \(n_i < 0\)이면 \(n_i + d_i\)를 의미합니다).
+*N*개의 정수로 인덱싱하는 가장 단순한 경우에는 해당 항목을 나타내는 [배열 스칼라](../reference/arrays.scalars.md#arrays-scalars)를 반환합니다. Python에서와 같이 모든 인덱스는 0부터 시작합니다. *i*번째 인덱스 \(n_i\)의 유효한 범위는 \(0 \le n_i < d_i\)이며, 여기서 \(d_i\)는 배열 형상의 *i*번째 요소입니다. 음수 인덱스는 배열의 끝에서부터 세는 것으로 해석됩니다(*즉*, \(n_i < 0\)이면 \(n_i + d_i\)를 의미합니다).
 
 기본 슬라이싱으로 생성된 모든 배열은 항상 원래 배열의 [뷰](../glossary.md#term-view)입니다.
 
@@ -102,7 +102,7 @@ NumPy 슬라이싱은 문자열, 튜플, 리스트 같은 Python 내장 시퀀�
           [5],
           [6]]])
   ```
-- 정수 *i*는 `i:i+1`과 같은 값을 반환하지만, 반환되는 객체의 차원 수가 1만큼 줄어든다는 점이 **다릅니다**. 구체적으로 *p*번째 요소가 정수인(그리고 나머지 항목은 모두 `:`인) 선택 튜플은 차원이 *N - 1*인 해당 부분 배열을 반환합니다. *N = 1*이면 반환되는 객체는 배열 스칼라입니다. 이러한 객체는 [Scalars](https://numpy.org/doc/2.5/reference/arrays.scalars.html#arrays-scalars "(numpyref에서)")에서 설명합니다.
+- 정수 *i*는 `i:i+1`과 같은 값을 반환하지만, 반환되는 객체의 차원 수가 1만큼 줄어든다는 점이 **다릅니다**. 구체적으로 *p*번째 요소가 정수인(그리고 나머지 항목은 모두 `:`인) 선택 튜플은 차원이 *N - 1*인 해당 부분 배열을 반환합니다. *N = 1*이면 반환되는 객체는 배열 스칼라입니다. 이러한 객체는 [스칼라](../reference/arrays.scalars.md#arrays-scalars)에서 설명합니다.
 - 선택 튜플에서 슬라이스 객체 `i:j:k`인 *p*번째 항목을 제외한 모든 항목이 `:`이면, 반환되는 배열은 요소 *i*, *i+k*, …, *i + (m - 1) k < j*의 정수 인덱싱으로 반환되는 부분 배열들을 *p*번째 축을 따라 쌓아 만든 *N*차원 배열입니다.
 - 슬라이싱 튜플에 `:`이 아닌 항목이 둘 이상 있는 기본 슬라이싱은, `:`이 아닌 항목 하나를 사용하는 슬라이싱을 반복 적용한 것처럼 동작합니다. 이때 `:`이 아닌 항목을 차례로 취합니다(나머지 `:`이 아닌 항목은 모두 `:`으로 대체합니다). 따라서 기본 슬라이싱에서 `x[ind1, ..., ind2,:]`은 `x[ind1][..., ind2, :]`처럼 동작합니다.
 
@@ -132,7 +132,7 @@ array([[1, 2, 3],
       [4, 5, 6]])
 ```
 
-선택 튜플에 있는 각 `newaxis` 객체는 결과 선택의 차원을 길이가 1인 차원 하나만큼 확장합니다. 추가되는 차원의 위치는 선택 튜플에서 `newaxis` 객체의 위치입니다. `newaxis`는 `None`의 별칭이며, 대신 `None`을 사용해도 같은 결과를 얻습니다. 위의 예제에서 이어집니다:
+선택 튜플에 있는 각 [`newaxis`](../reference/constants.md#numpy.newaxis "numpy.newaxis") 객체는 결과 선택의 차원을 길이가 1인 차원 하나만큼 확장합니다. 추가되는 차원의 위치는 선택 튜플에서 [`newaxis`](../reference/constants.md#numpy.newaxis "numpy.newaxis") 객체의 위치입니다. [`newaxis`](../reference/constants.md#numpy.newaxis "numpy.newaxis")는 `None`의 별칭이며, 대신 `None`을 사용해도 같은 결과를 얻습니다. 위의 예제에서 이어집니다:
 
 ```python
 >>> x[:, np.newaxis, :, :].shape
@@ -319,7 +319,7 @@ array([ 0, 11])
 
 `obj.ndim == x.ndim`이면 `x[obj]`는 *obj*의 [`True`](../../python/builtins/constants.md#True "(in Python v3.15)") 값에 대응하는 *x*의 요소로 채워진 1차원 배열을 반환합니다. 검색 순서는 C 스타일인 [행 우선](../glossary.md#term-row-major)입니다. *obj*의 형상이 *x*의 해당 차원과 일치하지 않으면, 그 값이 [`True`](../../python/builtins/constants.md#True "(in Python v3.15)")인지 [`False`](../../python/builtins/constants.md#False "(in Python v3.15)")인지와 관계없이 인덱스 오류가 발생합니다.
 
-흔한 사용 사례는 원하는 요소 값을 걸러 내는 것입니다. 예를 들어 배열에서 `numpy.nan`이 아닌 모든 항목을 선택하고 싶을 수 있습니다:
+흔한 사용 사례는 원하는 요소 값을 걸러 내는 것입니다. 예를 들어 배열에서 [`numpy.nan`](../reference/constants.md#numpy.nan "numpy.nan")이 아닌 모든 항목을 선택하고 싶을 수 있습니다:
 
 ```python
 >>> x = np.array([[1., 2.], [np.nan, 3.], [np.nan, np.nan]])
@@ -420,7 +420,7 @@ array([[ 0,  1,  2,  3,  4],
 
 ### 고급 인덱싱과 기본 인덱싱 결합하기
 
-인덱스에 적어도 하나의 슬라이스(`:`), 생략 부호(`...`) 또는 `newaxis`가 있을 때(또는 배열의 차원이 고급 인덱스의 수보다 많을 때)는 동작이 더 복잡할 수 있습니다. 이는 각 고급 인덱스 요소에 대한 인덱싱 결과를 이어 붙이는 것과 같습니다.
+인덱스에 적어도 하나의 슬라이스(`:`), 생략 부호(`...`) 또는 [`newaxis`](../reference/constants.md#numpy.newaxis "numpy.newaxis")가 있을 때(또는 배열의 차원이 고급 인덱스의 수보다 많을 때)는 동작이 더 복잡할 수 있습니다. 이는 각 고급 인덱스 요소에 대한 인덱싱 결과를 이어 붙이는 것과 같습니다.
 
 가장 단순한 경우는 슬라이스와 결합된 고급 인덱스가 *하나*뿐인 경우입니다. 예를 들면 다음과 같습니다:
 
@@ -456,14 +456,14 @@ array([[4, 5]])
 
 *여러* 고급 인덱스의 결합을 이해하는 가장 쉬운 방법은 결과 형상의 관점에서 생각하는 것일 수 있습니다. 인덱싱 연산에는 기본 인덱싱(정수 제외)으로 정의되는 부분 공간과 고급 인덱싱 부분에서 나오는 부분 공간의 두 부분이 있습니다. 인덱스 결합은 두 가지 경우로 구별해야 합니다.
 
-- 고급 인덱스들이 슬라이스, [`Ellipsis`](../../python/builtins/constants.md#Ellipsis "(in Python v3.15)") 또는 `newaxis`로 분리되어 있는 경우. 예: `x[arr1, :, arr2]`.
+- 고급 인덱스들이 슬라이스, [`Ellipsis`](../../python/builtins/constants.md#Ellipsis "(in Python v3.15)") 또는 [`newaxis`](../reference/constants.md#numpy.newaxis "numpy.newaxis")로 분리되어 있는 경우. 예: `x[arr1, :, arr2]`.
 - 고급 인덱스들이 모두 서로 인접해 있는 경우. 예를 들어 `x[..., arr1, arr2, :]`는 해당하지만 `x[arr1, :, 1]`은 해당하지 *않습니다*. 이와 관련해서는 `1`도 고급 인덱스이기 때문입니다.
 
 첫 번째 경우에는 고급 인덱싱 연산에서 나온 차원이 결과 배열에서 먼저 오고, 그 뒤에 부분 공간 차원이 옵니다. 두 번째 경우에는 고급 인덱싱 연산에서 나온 차원이 처음 배열에 있던 것과 같은 자리에 삽입됩니다(단순한 고급 인덱싱이 슬라이싱과 똑같이 동작하는 것은 후자의 논리 덕분입니다).
 
 예
 
-`x.shape`가 (10, 20, 30)이고 `ind`가 형상이 (2, 5, 2)인 인덱싱 [`intp`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.intp "(numpyref에서)") 배열이라고 가정합시다. 그러면 `result = x[..., ind, :]`의 형상은 (10, 2, 5, 2, 30)입니다. 형상이 (20,)인 부분 공간이 형상이 (2, 5, 2)인 브로드캐스트된 인덱싱 부분 공간으로 대체되었기 때문입니다. *i, j, k*가 형상이 (2, 5, 2)인 부분 공간을 순회하게 하면 `result[..., i, j, k, :] = x[..., ind[i, j, k], :]`입니다. 이 예제는 [`x.take(ind, axis=-2)`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.take.html#numpy.ndarray.take "(numpyref에서)")와 같은 결과를 만들어 냅니다.
+`x.shape`가 (10, 20, 30)이고 `ind`가 형상이 (2, 5, 2)인 인덱싱 [`intp`](../reference/arrays.scalars.md#numpy.intp "numpy.intp") 배열이라고 가정합시다. 그러면 `result = x[..., ind, :]`의 형상은 (10, 2, 5, 2, 30)입니다. 형상이 (20,)인 부분 공간이 형상이 (2, 5, 2)인 브로드캐스트된 인덱싱 부분 공간으로 대체되었기 때문입니다. *i, j, k*가 형상이 (2, 5, 2)인 부분 공간을 순회하게 하면 `result[..., i, j, k, :] = x[..., ind[i, j, k], :]`입니다. 이 예제는 [`x.take(ind, axis=-2)`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.take.html#numpy.ndarray.take "(numpyref에서)")와 같은 결과를 만들어 냅니다.
 
 예
 
@@ -495,7 +495,7 @@ array([[22, 23],
 
 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 객체가 구조화된 배열이면 딕셔너리처럼 문자열로 배열을 인덱싱하여 배열의 [필드](../glossary.md#term-field)에 접근할 수 있습니다.
 
-`x['field-name']` 인덱싱은 배열에 대한 새 [뷰](../glossary.md#term-view)를 반환합니다. 이 뷰는 *x*와 형상이 같지만(필드가 부분 배열인 경우 제외) 데이터 타입이 `x.dtype['field-name']`이고 지정한 필드의 데이터만 들어 있습니다. [레코드 배열](https://numpy.org/doc/2.5/reference/arrays.classes.html#arrays-classes-rec "(numpyref에서)") 스칼라도 이런 방식으로 “인덱싱”할 수 있습니다.
+`x['field-name']` 인덱싱은 배열에 대한 새 [뷰](../glossary.md#term-view)를 반환합니다. 이 뷰는 *x*와 형상이 같지만(필드가 부분 배열인 경우 제외) 데이터 타입이 `x.dtype['field-name']`이고 지정한 필드의 데이터만 들어 있습니다. [레코드 배열](../reference/arrays.classes.md#arrays-classes-rec) 스칼라도 이런 방식으로 “인덱싱”할 수 있습니다.
 
 구조화된 배열은 `x[['field-name1', 'field-name2']]`처럼 필드 이름의 리스트로도 인덱싱할 수 있습니다. NumPy 1.16부터 이는 해당 필드만 들어 있는 뷰를 반환합니다. 이전 버전의 NumPy에서는 사본을 반환했습니다. 여러 필드 인덱싱에 대한 자세한 정보는 사용자 안내서의 [구조화된 배열](basics.rec.md#structured-arrays) 절을 참고하세요.
 

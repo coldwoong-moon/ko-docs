@@ -686,4 +686,4 @@ dtype: category
 Categories (3, int64): [1, 2, 3]
 ```
 
-자세한 내용과 예제는 [범주형 소개](../../user_guide/categorical.md#categorical)와 [API 문서](https://pandas.pydata.org/docs/reference/arrays.html#api-arrays-categorical "(pandasref에서)")를 참고하세요. [R의 factor와의 차이점](../../user_guide/categorical.md#categorical-rfactor)에 관한 문서도 있습니다.
+자세한 내용과 예제는 [범주형 소개](../../user_guide/categorical.md#categorical)와 [API 문서](../../reference/arrays.md#api-arrays-categorical)를 참고하세요. [R의 factor와의 차이점](../../user_guide/categorical.md#categorical-rfactor)에 관한 문서도 있습니다.

@@ -134,7 +134,7 @@ $ docker buildx bake -f docker-bake.hcl -f overrides.hcl --print
 
 ## 명령줄
 
-명령줄에서 [`--set` 플래그](https://docs.docker.com/reference/cli/docker/buildx/bake/#set)를 사용해 타깃 구성을 재정의할 수도 있습니다.
+명령줄에서 [`--set` 플래그](../../reference/cli/docker/buildx/bake.md#set)를 사용해 타깃 구성을 재정의할 수도 있습니다.
 
 ```hcl
 # docker-bake.hcl
@@ -186,11 +186,11 @@ $ docker buildx bake --set '*.platform=linux/arm64'
 $ docker buildx bake --set 'foo*.no-cache'
 ```
 
-첫 번째와 세 번째 명령은 이름이 `foo`로 시작하는 타깃에 영향을 줍니다. 두 번째 명령은 모든 타깃의 플랫폼을 설정합니다. 재정의 키, 별칭, 패턴 문법, `+=`를 지원하는 필드의 전체 목록은 [`--set` 레퍼런스](https://docs.docker.com/reference/cli/docker/buildx/bake/#set)를 참고하세요.
+첫 번째와 세 번째 명령은 이름이 `foo`로 시작하는 타깃에 영향을 줍니다. 두 번째 명령은 모든 타깃의 플랫폼을 설정합니다. 재정의 키, 별칭, 패턴 문법, `+=`를 지원하는 필드의 전체 목록은 [`--set` 레퍼런스](../../reference/cli/docker/buildx/bake.md#set)를 참고하세요.
 
 ### 목록 속성 재정의하기
 
-`secret`, `ssh`, `output` 같은 속성은 Bake 파일에서 객체의 목록을 사용할 수 있습니다. `--set` 값에서는 HCL 객체나 배열이 아니라 해당 빌드 플래그의 인라인 문법을 사용합니다. 예를 들어 `secret`은 [`build --secret`](https://docs.docker.com/reference/cli/docker/buildx/build/#secret)과 같은 `id=...,src=...` 문법을 사용합니다.
+`secret`, `ssh`, `output` 같은 속성은 Bake 파일에서 객체의 목록을 사용할 수 있습니다. `--set` 값에서는 HCL 객체나 배열이 아니라 해당 빌드 플래그의 인라인 문법을 사용합니다. 예를 들어 `secret`은 [`build --secret`](../../reference/cli/docker/buildx/build.md#secret)과 같은 `id=...,src=...` 문법을 사용합니다.
 
 `=`를 사용하면 시크릿 목록을 대체하고, `+=`를 사용하면 시크릿을 추가하며, 빈 값을 사용하면 목록을 비웁니다.
 
@@ -239,7 +239,7 @@ $ docker buildx bake --set app.resource.memory=2g \
 
 지원되는 이름은 `memory`, `memory-swap`, `cpu-shares`, `cpu-period`, `cpu-quota`, `cpuset-cpus`, `cpuset-mems`입니다. 각 재정의는 이름을 지정한 제한만 바꾸고 Bake 정의의 다른 제한은 유지합니다. 자원 재정의는 `+=`를 지원하지 않습니다.
 
-이 제한을 사용하려면 단계별 자원 제한을 지원하는 BuildKit 데몬이 필요하며 Linux에서 적용됩니다. 동시에 실행되는 Bake 타깃의 수가 아니라 빌드 단계 안의 자원을 제어합니다. 단위와 지원되는 값은 [`--resource` 레퍼런스](https://docs.docker.com/reference/cli/docker/buildx/build/#resource)를, 파일 구성은 [`resources` 속성](reference.md#targetresources)을 참고하세요.
+이 제한을 사용하려면 단계별 자원 제한을 지원하는 BuildKit 데몬이 필요하며 Linux에서 적용됩니다. 동시에 실행되는 Bake 타깃의 수가 아니라 빌드 단계 안의 자원을 제어합니다. 단위와 지원되는 값은 [`--resource` 레퍼런스](../../reference/cli/docker/buildx/build.md#resource)를, 파일 구성은 [`resources` 속성](reference.md#targetresources)을 참고하세요.
 
 ## 변수
 

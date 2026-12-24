@@ -19,7 +19,7 @@ Docker Engine을 처음 설치해 사용하기 시작하면 Swarm 모드는 기�
 
 Swarm을 만드는 명령을 실행하면 Docker Engine이 Swarm 모드로 실행되기 시작합니다.
 
-[`docker swarm init`](https://docs.docker.com/reference/cli/docker/swarm/init/)을 실행해 현재 노드에 단일 노드 Swarm을 만듭니다. 엔진은 다음과 같이 Swarm을 설정합니다.
+[`docker swarm init`](../../reference/cli/docker/swarm/init.md)을 실행해 현재 노드에 단일 노드 Swarm을 만듭니다. 엔진은 다음과 같이 Swarm을 설정합니다.
 
 * 현재 노드를 Swarm 모드로 전환합니다.
 * `default`라는 Swarm을 만듭니다.
@@ -83,7 +83,7 @@ $ docker swarm init --default-addr-pool 10.20.0.0/16 --default-addr-pool 10.30.0
 자세한 내용은 다음 페이지를 참고하세요.
 
 - 기본 주소 풀 사용에 대한 자세한 내용은 [Swarm 네트워킹](networking.md)
-- `--default-addr-pool` 플래그에 대한 자세한 내용은 `docker swarm init` [CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/swarm/init/)
+- `--default-addr-pool` 플래그에 대한 자세한 내용은 `docker swarm init` [CLI 레퍼런스](../../reference/cli/docker/swarm/init.md)
 
 ### 알림 주소 구성하기
 
@@ -97,7 +97,7 @@ $ docker swarm init --advertise-addr <MANAGER-IP>
 
 다른 노드가 첫 번째 매니저 노드에 도달하는 주소가 매니저가 자신의 주소로 인식하는 주소와 다른 경우에도 `--advertise-addr`을 지정해야 합니다. 예를 들어 여러 리전에 걸친 클라우드 설정에서 호스트에는 리전 안에서 접근하기 위한 내부 주소와 리전 외부에서 접근하는 데 사용하는 외부 주소가 모두 있습니다. 이 경우 노드가 나중에 연결하는 다른 노드에 이 정보를 전파할 수 있도록 `--advertise-addr`로 외부 주소를 지정합니다.
 
-알림 주소에 대한 자세한 내용은 `docker swarm init` [CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/swarm/init/)를 참고하세요.
+알림 주소에 대한 자세한 내용은 `docker swarm init` [CLI 레퍼런스](../../reference/cli/docker/swarm/init.md)를 참고하세요.
 
 ### 참가 명령 보기 또는 Swarm 참가 토큰 업데이트하기
 
@@ -162,5 +162,5 @@ To add a worker to this swarm, run the following command:
 ## 더 알아보기
 
 * [Swarm에 노드 참가시키기](join-nodes.md)
-* `swarm init` [명령줄 레퍼런스](https://docs.docker.com/reference/cli/docker/swarm/init/)
+* `swarm init` [명령줄 레퍼런스](../../reference/cli/docker/swarm/init.md)
 * [Swarm 모드 튜토리얼](swarm-tutorial/index.md)

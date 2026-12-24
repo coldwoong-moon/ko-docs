@@ -223,7 +223,7 @@ webapp:
 
 - 명령줄에서 `-f` 플래그를 사용하거나 셸 또는 환경 파일에 [COMPOSE_FILE 환경 변수](../environment-variables/envvars.md#compose_file)를 설정해 현재 디렉터리에 없는 Compose 파일의 경로를 지정할 수 있습니다.
 
-    예를 들어 [Compose Rails 샘플](https://github.com/docker/awesome-compose/tree/master/official-documentation-samples/rails/README.md)을 실행하고 있고 `sandbox/rails`라는 디렉터리에 `compose.yaml` 파일이 있다고 가정하겠습니다. [docker compose pull](https://docs.docker.com/reference/cli/docker/compose/pull/) 같은 명령에 `-f` 플래그를 다음과 같이 사용하면 어디에서나 `db` 서비스의 postgres 이미지를 가져올 수 있습니다. `docker compose -f ~/sandbox/rails/compose.yaml pull db`
+    예를 들어 [Compose Rails 샘플](https://github.com/docker/awesome-compose/tree/master/official-documentation-samples/rails/README.md)을 실행하고 있고 `sandbox/rails`라는 디렉터리에 `compose.yaml` 파일이 있다고 가정하겠습니다. [docker compose pull](../../../reference/cli/docker/compose/pull.md) 같은 명령에 `-f` 플래그를 다음과 같이 사용하면 어디에서나 `db` 서비스의 postgres 이미지를 가져올 수 있습니다. `docker compose -f ~/sandbox/rails/compose.yaml pull db`
 
     전체 예는 다음과 같습니다.
 

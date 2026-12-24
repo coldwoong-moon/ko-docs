@@ -2,7 +2,7 @@
 
 # 빌드 정책 테스트하기
 
-[`docker buildx policy test`](https://docs.docker.com/reference/cli/docker/buildx/policy/test/) 명령은 OPA의 [표준 테스트 프레임워크](https://www.openpolicyagent.org/docs/policy-testing)를 사용해 빌드 정책의 단위 테스트를 실행합니다.
+[`docker buildx policy test`](../../reference/cli/docker/buildx/policy/test.md) 명령은 OPA의 [표준 테스트 프레임워크](https://www.openpolicyagent.org/docs/policy-testing)를 사용해 빌드 정책의 단위 테스트를 실행합니다.
 
 ```console
 $ docker buildx policy test <path>
@@ -10,7 +10,7 @@ $ docker buildx policy test <path>
 
 이 명령은 모의 입력으로 정책 로직을 검증합니다.
 
-실제 소스(실제 이미지 메타데이터, Git 저장소)를 대상으로 테스트하려면 대신 [`docker buildx policy eval`](https://docs.docker.com/reference/cli/docker/buildx/policy/eval/)을 사용하세요. 테스트 케이스를 작성하기 위해 특정 소스의 입력을 해석하려면 `eval --print` 옵션을 사용할 수 있습니다.
+실제 소스(실제 이미지 메타데이터, Git 저장소)를 대상으로 테스트하려면 대신 [`docker buildx policy eval`](../../reference/cli/docker/buildx/policy/eval.md)을 사용하세요. 테스트 케이스를 작성하기 위해 특정 소스의 입력을 해석하려면 `eval --print` 옵션을 사용할 수 있습니다.
 
 ## 기본 예
 

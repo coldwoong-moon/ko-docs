@@ -21,7 +21,7 @@
 
 ## 빌드 레코드를 Docker Desktop으로 가져오기
 
-작업 요약에는 해당 실행의 빌드 레코드 아카이브를 내려받는 링크가 있습니다. 빌드 레코드 아카이브는 빌드(또는 `docker/bake-action`으로 여러 타깃을 빌드한다면 빌드들)에 대한 세부 정보가 들어 있는 ZIP 파일입니다. 이 빌드 레코드 아카이브를 Docker Desktop으로 가져오면 [Docker Desktop **Builds** 뷰](https://docs.docker.com/desktop/use-desktop/builds/)의 강력한 그래픽 인터페이스로 빌드 성능을 더 자세히 분석할 수 있습니다.
+작업 요약에는 해당 실행의 빌드 레코드 아카이브를 내려받는 링크가 있습니다. 빌드 레코드 아카이브는 빌드(또는 `docker/bake-action`으로 여러 타깃을 빌드한다면 빌드들)에 대한 세부 정보가 들어 있는 ZIP 파일입니다. 이 빌드 레코드 아카이브를 Docker Desktop으로 가져오면 [Docker Desktop **Builds** 뷰](../../../desktop/use-desktop/builds.md)의 강력한 그래픽 인터페이스로 빌드 성능을 더 자세히 분석할 수 있습니다.
 
 빌드 레코드 아카이브를 Docker Desktop으로 가져오려면 다음과 같이 합니다.
 

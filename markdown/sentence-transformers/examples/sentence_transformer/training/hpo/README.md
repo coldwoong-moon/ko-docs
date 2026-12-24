@@ -2,7 +2,7 @@
 
 # 하이퍼파라미터 최적화
 
-[`SentenceTransformerTrainer`](https://www.sbert.net/docs/package_reference/sentence_transformer/trainer.html#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)는 `transformers`를 사용해 하이퍼파라미터 최적화를 지원하며, 이를 통해 네 가지 하이퍼파라미터 탐색 백엔드인 [optuna](https://optuna.org/), [sigopt](https://sigopt.org/), [raytune](https://docs.ray.io/en/latest/tune/index.html), [wandb](https://wandb.ai/site/sweeps)를 사용할 수 있습니다. 사용하기 전에 원하는 백엔드를 설치해야 합니다.
+[`SentenceTransformerTrainer`](../../../../docs/package_reference/sentence_transformer/trainer.md#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)는 `transformers`를 사용해 하이퍼파라미터 최적화를 지원하며, 이를 통해 네 가지 하이퍼파라미터 탐색 백엔드인 [optuna](https://optuna.org/), [sigopt](https://sigopt.org/), [raytune](https://docs.ray.io/en/latest/tune/index.html), [wandb](https://wandb.ai/site/sweeps)를 사용할 수 있습니다. 사용하기 전에 원하는 백엔드를 설치해야 합니다.
 
 ```text
 pip install optuna/sigopt/wandb/ray[tune] 
@@ -60,25 +60,25 @@ def hpo_compute_objective(metrics):
     return metrics["eval_sts-dev_spearman_cosine"]
 ```
 
-> `metrics`의 딕셔너리 키 앞에는 모두 `eval_`이 붙습니다. 또한 평가기의 성능을 최대화하고 싶다면 평가기의 `name`도 `-`와 함께 앞에 붙는다는 점에 유의하세요. 따라서 `name="stsb_dev"`로 초기화한 [`EmbeddingSimilarityEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.EmbeddingSimilarityEvaluator)의 `spearman_cosine`을 최적화하려면 `hpo_compute_objective`에서 `eval_sts-dev_spearman_cosine` 키를 사용합니다.
+> `metrics`의 딕셔너리 키 앞에는 모두 `eval_`이 붙습니다. 또한 평가기의 성능을 최대화하고 싶다면 평가기의 `name`도 `-`와 함께 앞에 붙는다는 점에 유의하세요. 따라서 `name="stsb_dev"`로 초기화한 [`EmbeddingSimilarityEvaluator`](../../../../docs/package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.EmbeddingSimilarityEvaluator)의 `spearman_cosine`을 최적화하려면 `hpo_compute_objective`에서 `eval_sts-dev_spearman_cosine` 키를 사용합니다.
 >
 > 또 다른 흔한 선택은 `eval_loss`를 사용하는 것입니다.
 
 ## 모두 합치기
 
-일반적인 학습 루프라면 무엇이든 HPO를 수행할 수 있으며, [`SentenceTransformerTrainer.train`](https://www.sbert.net/docs/package_reference/sentence_transformer/trainer.html#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer.train) 대신 [`SentenceTransformerTrainer.hyperparameter_search`](https://www.sbert.net/docs/package_reference/sentence_transformer/trainer.html#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer.hyperparameter_search)를 호출한다는 점만 다릅니다. 다음은 모두 합친 예입니다.
+일반적인 학습 루프라면 무엇이든 HPO를 수행할 수 있으며, [`SentenceTransformerTrainer.train`](../../../../docs/package_reference/sentence_transformer/trainer.md#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer.train) 대신 [`SentenceTransformerTrainer.hyperparameter_search`](../../../../docs/package_reference/sentence_transformer/trainer.md#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer.hyperparameter_search)를 호출한다는 점만 다릅니다. 다음은 모두 합친 예입니다.
 
 !!! info "문서"
 
     1. [sentence-transformers/all-nli](https://huggingface.co/datasets/sentence-transformers/all-nli)
-    2. [`EmbeddingSimilarityEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.EmbeddingSimilarityEvaluator)
+    2. [`EmbeddingSimilarityEvaluator`](../../../../docs/package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.EmbeddingSimilarityEvaluator)
     3. [하이퍼파라미터 탐색 공간](#hyperparameter-search-space)
     4. [모델 초기화](#model-initialization)
     5. [손실 초기화](#loss-initialization)
     6. [목표 계산](#compute-objective)
-    7. [`SentenceTransformerTrainingArguments`](https://www.sbert.net/docs/package_reference/sentence_transformer/training_args.html#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments)
-    8. [`SentenceTransformerTrainer`](https://www.sbert.net/docs/package_reference/sentence_transformer/trainer.html#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)
-    9. [`hyperparameter_search()`](https://www.sbert.net/docs/package_reference/sentence_transformer/trainer.html#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer.hyperparameter_search)
+    7. [`SentenceTransformerTrainingArguments`](../../../../docs/package_reference/sentence_transformer/training_args.md#sentence_transformers.sentence_transformer.training_args.SentenceTransformerTrainingArguments)
+    8. [`SentenceTransformerTrainer`](../../../../docs/package_reference/sentence_transformer/trainer.md#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer)
+    9. [`hyperparameter_search()`](../../../../docs/package_reference/sentence_transformer/trainer.md#sentence_transformers.sentence_transformer.trainer.SentenceTransformerTrainer.hyperparameter_search)
 
 ```python
 from sentence_transformers import SentenceTransformer, SentenceTransformerTrainer, SentenceTransformerTrainingArguments

@@ -1,0 +1,48 @@
+<!-- 원문: https://docs.astral.sh/ruff/rules/whitespace-around-docstring-text/ | Ruff 0.17.8 | 라이선스: MIT | 번역 상태: 완료 -->
+
+# whitespace-around-docstring-text (D210)
+
+<small>
+<a href="https://github.com/astral-sh/ruff/releases/tag/v0.0.68">v0.0.68</a>에서 추가 ·
+분류: [formatting](../rules.md) ·
+<a href="https://github.com/astral-sh/ruff/issues?q=sort%3Aupdated-desc%20is%3Aissue%20is%3Aopen%20(%27whitespace-around-docstring-text%27%20OR%20D210)" target="_blank">관련 이슈</a> ·
+<a href="https://github.com/astral-sh/ruff/blob/main/crates%2Fruff_linter%2Fsrc%2Frules%2Fpydocstyle%2Frules%2Fwhitespace_around_docstring_text.rs#L39" target="_blank">소스 보기</a>
+</small>
+
+**[pydocstyle](../rules.md#pydocstyle-d)** 린터에서 가져온 규칙입니다.
+
+경우에 따라 자동으로 수정할 수 있습니다.
+
+## 하는 일
+
+독스트링 텍스트를 둘러싼 공백을 검사합니다.
+
+## 왜 나쁜가요?
+
+일관성을 위해 독스트링에서 텍스트를 둘러싼 공백을 제거하세요.
+
+## 예제
+
+```python
+def factorial(n: int) -> int:
+    """ Return the factorial of n. """
+```
+
+다음과 같이 고칩니다.
+
+```python
+def factorial(n: int) -> int:
+    """Return the factorial of n."""
+```
+
+## 옵션
+
+- [`lint.pydocstyle.ignore-decorators`][lint.pydocstyle.ignore-decorators]
+
+## 참고 자료
+
+- [PEP 257 – 독스트링 규약](https://peps.python.org/pep-0257/)
+- [NumPy 스타일 가이드](https://numpydoc.readthedocs.io/en/latest/format.html)
+- [Google Python 스타일 가이드 - 독스트링](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings)
+
+[lint.pydocstyle.ignore-decorators]: ../settings.md#lint_pydocstyle_ignore-decorators

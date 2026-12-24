@@ -4,7 +4,7 @@
 
 이 페이지에서는 컨테이너의 환경 변수를 통해 프록시를 사용하도록 Docker CLI를 구성하는 방법을 설명합니다.
 
-이 페이지에서는 Docker Desktop의 프록시를 구성하는 방법을 설명하지 않습니다. 안내는 [HTTP/HTTPS 프록시를 사용하도록 Docker Desktop 구성하기](https://docs.docker.com/desktop/settings-and-maintenance/settings/#proxies)를 참고하세요.
+이 페이지에서는 Docker Desktop의 프록시를 구성하는 방법을 설명하지 않습니다. 안내는 [HTTP/HTTPS 프록시를 사용하도록 Docker Desktop 구성하기](../../desktop/settings-and-maintenance/settings.md#proxies)를 참고하세요.
 
 Docker Desktop 없이 Docker Engine을 실행한다면 [프록시를 사용하도록 Docker 데몬 구성하기](../daemon/proxy.md)를 참고해 Docker 데몬(`dockerd`) 자체의 프록시 서버를 구성하는 방법을 알아보세요.
 
@@ -53,7 +53,7 @@ Docker Desktop 없이 Docker Engine을 실행한다면 [프록시를 사용하�
 | `noProxy`    | `NO_PROXY`와 `no_proxy` 환경 변수와 빌드 인수를 설정합니다.                         |
 | `allProxy`   | `ALL_PROXY`와 `all_proxy` 환경 변수와 빌드 인수를 설정합니다.                       |
 
-이 설정은 컨테이너의 프록시 환경 변수를 구성하는 데만 사용되며, Docker CLI나 Docker Engine 자체의 프록시 설정으로는 사용되지 않습니다. CLI와 데몬의 프록시 설정을 구성하는 방법은 [환경 변수](https://docs.docker.com/reference/cli/docker/#environment-variables)와 [프록시 서버를 사용하도록 Docker 데몬 구성하기](../daemon/proxy.md) 절을 참고하세요.
+이 설정은 컨테이너의 프록시 환경 변수를 구성하는 데만 사용되며, Docker CLI나 Docker Engine 자체의 프록시 설정으로는 사용되지 않습니다. CLI와 데몬의 프록시 설정을 구성하는 방법은 [환경 변수](../../reference/cli/docker/index.md#environment-variables)와 [프록시 서버를 사용하도록 Docker 데몬 구성하기](../daemon/proxy.md) 절을 참고하세요.
 
 ### 프록시 구성으로 컨테이너 실행하기
 

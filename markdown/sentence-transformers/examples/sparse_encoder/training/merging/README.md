@@ -46,7 +46,7 @@ print(merged.similarity(queries, documents))
 
 기준선으로 `linear`부터 시작하세요. 모델이 두 개이면 `slerp`를, 호환되는 공통 베이스 체크포인트가 있으면 `ties`, `dare_linear`, `dare_ties`를 비교해 볼 수도 있습니다. 이런 [작업 벡터 방법](https://github.com/arcee-ai/mergekit/blob/main/docs/merge_methods.md#task-vector-methods)에서 위의 co-condenser 모델들은 `Luyu/co-condenser-marco`를 공통 사전 학습 베이스로 사용할 수 있습니다. 매개변수와 베이스 모델을 전달하는 방법은 [공통 모델 병합 가이드](../../../sentence_transformer/training/merging/README.md#choosing-a-merge-method)에 나와 있습니다.
 
-지원되는 방법 이름, 인수, 반환 값은 [`SparseEncoder.merge`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.merge)를 참고하세요.
+지원되는 방법 이름, 인수, 반환 값은 [`SparseEncoder.merge`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.merge)를 참고하세요.
 
 
 ## 호환되는 입력

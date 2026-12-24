@@ -72,7 +72,7 @@ Prometheus performance almost always comes down to one thing: label cardinality.
 
 ## 네이티브 히스토그램은 거의 항상 클래식 히스토그램보다 낫다
 
-[네이티브 히스토그램](https://prometheus.io/docs/specs/native_histograms/)은 클래식 히스토그램의 버킷 레이아웃 문제를 해결합니다. 미리 정의된 경계가 필요 없고, 해상도를 동적으로 조정하며, 빈 버킷에 비용이 들지 않는 희소 표현을 사용합니다. 계측 라이브러리나 OTel이 이를 지원한다면 새로운 계측에는 네이티브 히스토그램을 선호하세요.
+[네이티브 히스토그램](../specs/native_histograms.md)은 클래식 히스토그램의 버킷 레이아웃 문제를 해결합니다. 미리 정의된 경계가 필요 없고, 해상도를 동적으로 조정하며, 빈 버킷에 비용이 들지 않는 희소 표현을 사용합니다. 계측 라이브러리나 OTel이 이를 지원한다면 새로운 계측에는 네이티브 히스토그램을 선호하세요.
 
 클래식 히스토그램에서 올바른 버킷 레이아웃을 만드는 것은 하나의 기술입니다. 관측값의 유용성과 경보의 정확성을 보장하려면 의미 있는 버킷 레이아웃을 고안해야 합니다. 측정하기도 전에 지연 시간에 대해 어느 정도 알고 있어야 하므로 이는 [먼저 계측하고 질문은 나중에](#instrument-first-ask-questions-later)와 충돌합니다. [SLO](https://www.youtube.com/watch?v=X99X-VDzxnw)가 버킷 레이아웃을 이끌게 하고, SLO와 일치하는 경계를 만드세요.
 

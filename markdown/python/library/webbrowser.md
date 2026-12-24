@@ -114,7 +114,7 @@ python -m webbrowser -t "https://www.python.org"
 
 버전 3.15에 추가: `MacOSXOSAScript`를 대체하는 `MacOS`가 추가되었으며, **osascript** 대신 **/usr/bin/open**을 통해 브라우저를 엽니다.
 
-Deprecated since version 3.15, will be removed in version 3.17: `MacOSXOSAScript`는 `MacOS`를 위해 폐지되었습니다. **osascript** 대신 **/usr/bin/open**을 사용하는 것은 보안과 사용성을 개선합니다: **osascript**는 범용 스크립팅 인터프리터로서 남용될 가능성이 있어 관리형 시스템에서 차단될 수 있습니다.
+버전 3.15부터 폐지됨, 버전 3.17에서 제거 예정: `MacOSXOSAScript`는 `MacOS`를 위해 폐지되었습니다. **osascript** 대신 **/usr/bin/open**을 사용하는 것은 보안과 사용성을 개선합니다: **osascript**는 범용 스크립팅 인터프리터로서 남용될 가능성이 있어 관리형 시스템에서 차단될 수 있습니다.
 
 여기 몇 가지 간단한 예제가 있습니다:
 

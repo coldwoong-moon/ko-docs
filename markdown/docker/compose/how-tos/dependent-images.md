@@ -150,5 +150,5 @@ $ COMPOSE_BAKE=true docker compose build
 
 ## 추가 자료
 
-- [Docker Compose build 레퍼런스](https://docs.docker.com/reference/cli/docker/compose/build/)
+- [Docker Compose build 레퍼런스](../../reference/cli/docker/compose/build.md)
 - [다단계 Dockerfile 알아보기](../../build/building/multi-stage.md)

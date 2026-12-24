@@ -1,0 +1,27 @@
+<!-- 원문: https://numpy.org/doc/stable/f2py/f2py-reference.html | NumPy 2.5.5 | 라이선스: BSD-3-Clause | 번역 상태: 완료 -->
+
+# F2PY 레퍼런스 매뉴얼
+
+- [시그니처 파일](signature-file.md)
+  - [시그니처 파일 구문](signature-file.md#signature-files-syntax)
+- [Python에서 F2PY 바인딩 사용하기](python-usage.md)
+  - [Fortran 타입 객체](python-usage.md#fortran-type-objects)
+  - [스칼라 인수](python-usage.md#scalar-arguments)
+  - [문자열 인수](python-usage.md#string-arguments)
+  - [배열 인수](python-usage.md#array-arguments)
+  - [콜백 인수](python-usage.md#call-back-arguments)
+  - [common 블록](python-usage.md#common-blocks)
+  - [Fortran 90 모듈 데이터](python-usage.md#fortran-90-module-data)
+  - [할당 가능 배열](python-usage.md#allocatable-arrays)
+- [F2PY와 빌드 시스템](buildtools/index.md)
+  - [기본 개념](buildtools/index.md#basic-concepts)
+  - [빌드 시스템](buildtools/index.md#build-systems)
+- [고급 F2PY 사용 사례](advanced/use_cases.md)
+  - [F2PY가 생성한 모듈에 사용자 정의 함수 추가하기](advanced/use_cases.md#adding-user-defined-functions-to-f2py-generated-modules)
+  - [사용자 정의 변수 추가하기](advanced/use_cases.md#adding-user-defined-variables)
+  - [KIND 지정자 다루기](advanced/use_cases.md#dealing-with-kind-specifiers)
+  - [문자열](advanced/use_cases.md#character-strings)
+- [상용구 축소와 템플릿화](advanced/boilerplating.md)
+  - [FYPP를 사용한 제네릭 인터페이스 바인딩](advanced/boilerplating.md#using-fypp-for-binding-generic-interfaces)
+- [F2PY 테스트 스위트](f2py-testing.md)
+  - [테스트 추가하기](f2py-testing.md#adding-a-test)

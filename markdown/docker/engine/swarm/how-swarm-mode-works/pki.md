@@ -4,7 +4,7 @@
 
 Docker에 내장된 Swarm 모드 공개 키 인프라(PKI) 시스템을 사용하면 컨테이너 오케스트레이션 시스템을 간단하고 안전하게 배포할 수 있습니다. Swarm의 노드는 상호 TLS(Transport Layer Security)를 사용해 Swarm의 다른 노드와의 통신을 인증, 인가, 암호화합니다.
 
-`docker swarm init`을 실행해 Swarm을 만들면 Docker는 자신을 매니저 노드로 지정합니다. 기본적으로 매니저 노드는 새 루트 인증 기관(CA)과 키 쌍을 생성하며, 이는 Swarm에 참가하는 다른 노드와의 통신을 보호하는 데 사용됩니다. 원한다면 [docker swarm init](https://docs.docker.com/reference/cli/docker/swarm/init/) 명령의 `--external-ca` 플래그를 사용해 외부에서 생성한 루트 CA를 직접 지정할 수 있습니다.
+`docker swarm init`을 실행해 Swarm을 만들면 Docker는 자신을 매니저 노드로 지정합니다. 기본적으로 매니저 노드는 새 루트 인증 기관(CA)과 키 쌍을 생성하며, 이는 Swarm에 참가하는 다른 노드와의 통신을 보호하는 데 사용됩니다. 원한다면 [docker swarm init](../../../reference/cli/docker/swarm/init.md) 명령의 `--external-ca` 플래그를 사용해 외부에서 생성한 루트 CA를 직접 지정할 수 있습니다.
 
 매니저 노드는 Swarm에 노드를 추가로 참가시킬 때 사용할 토큰 두 개도 생성합니다. 하나는 워커 토큰이고 다른 하나는 매니저 토큰입니다. 각 토큰에는 루트 CA 인증서의 다이제스트와 무작위로 생성된 시크릿이 포함됩니다. 노드가 Swarm에 참가할 때, 참가하는 노드는 다이제스트를 사용해 원격 매니저의 루트 CA 인증서를 검증합니다. 원격 매니저는 시크릿을 사용해 참가하는 노드가 승인된 노드인지 확인합니다.
 
@@ -31,7 +31,7 @@ Certificate:
 ...snip...
 ```
 
-기본적으로 Swarm의 각 노드는 3개월마다 인증서를 갱신합니다. `docker swarm update --cert-expiry <TIME PERIOD>` 명령을 실행해 이 간격을 구성할 수 있습니다. 최소 교체 값은 1시간입니다. 자세한 내용은 [docker swarm update](https://docs.docker.com/reference/cli/docker/swarm/update/) CLI 레퍼런스를 참고하세요.
+기본적으로 Swarm의 각 노드는 3개월마다 인증서를 갱신합니다. `docker swarm update --cert-expiry <TIME PERIOD>` 명령을 실행해 이 간격을 구성할 수 있습니다. 최소 교체 값은 1시간입니다. 자세한 내용은 [docker swarm update](../../../reference/cli/docker/swarm/update.md) CLI 레퍼런스를 참고하세요.
 
 ## CA 인증서 교체하기
 

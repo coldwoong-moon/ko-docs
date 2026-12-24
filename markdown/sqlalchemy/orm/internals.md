@@ -929,7 +929,7 @@
 ***function* sqlalchemy.orm.merge_result(*query: [Query](queryguide/query.md#sqlalchemy.orm.Query "sqlalchemy.orm.Query")[Any]*, *iterator: [FrozenResult](../core/connections.md#sqlalchemy.engine.FrozenResult "sqlalchemy.engine.FrozenResult") | Iterable[[Sequence](../core/defaults.md#sqlalchemy.schema.Sequence "sqlalchemy.schema.Sequence")[Any]] | Iterable[object]*, *load: bool = True*) → [FrozenResult](../core/connections.md#sqlalchemy.engine.FrozenResult "sqlalchemy.engine.FrozenResult") | Iterable[Any]**
   결과를 주어진 [`Query`](queryguide/query.md#sqlalchemy.orm.Query "sqlalchemy.orm.Query") 객체의 Session에 병합합니다.
 
-  버전 2.0부터 폐지됨: [`merge_result()`](#sqlalchemy.orm.merge_result "sqlalchemy.orm.merge_result") 함수는 SQLAlchemy 1.x 계열부터 레거시로 간주되며 2.0에서 레거시 구성 요소가 됩니다. 이 함수와 [`Query`](queryguide/query.md#sqlalchemy.orm.Query "sqlalchemy.orm.Query")의 메서드는 [`merge_frozen_result()`](#sqlalchemy.orm.merge_frozen_result "sqlalchemy.orm.merge_frozen_result") 함수로 대체되었습니다. (SQLAlchemy 2.0에 관한 배경 설명: [SQLAlchemy 2.0 - Major Migration Guide](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel))
+  버전 2.0부터 폐지됨: [`merge_result()`](#sqlalchemy.orm.merge_result "sqlalchemy.orm.merge_result") 함수는 SQLAlchemy 1.x 계열부터 레거시로 간주되며 2.0에서 레거시 구성 요소가 됩니다. 이 함수와 [`Query`](queryguide/query.md#sqlalchemy.orm.Query "sqlalchemy.orm.Query")의 메서드는 [`merge_frozen_result()`](#sqlalchemy.orm.merge_frozen_result "sqlalchemy.orm.merge_frozen_result") 함수로 대체되었습니다. (SQLAlchemy 2.0에 관한 배경 설명: [SQLAlchemy 2.0 - 주요 마이그레이션 가이드](../changelog/migration_20.md#migration-20-toplevel))
 
   이 함수에 관한 최상위 문서는 [`Query.merge_result()`](queryguide/query.md#sqlalchemy.orm.Query.merge_result "sqlalchemy.orm.Query.merge_result")를 참고하세요.
 

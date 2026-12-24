@@ -8,7 +8,7 @@
 
 ## 학습 데이터
 
-STS에는 유사도를 나타내는 점수가 함께 표시된 문장 쌍이 있습니다. 원래 STSbenchmark 데이터세트의 점수 범위는 0~5입니다. [손실 개요](../../../../docs/sparse_encoder/loss_overview.md)에서 볼 수 있듯이 [`SparseCosineSimilarityLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseCosineSimilarityLoss)에는 0~1 범위의 점수가 필요하므로, [stsb](https://huggingface.co/datasets/sentence-transformers/stsb)에서는 점수가 이 범위로 정규화되어 있습니다.
+STS에는 유사도를 나타내는 점수가 함께 표시된 문장 쌍이 있습니다. 원래 STSbenchmark 데이터세트의 점수 범위는 0~5입니다. [손실 개요](../../../../docs/sparse_encoder/loss_overview.md)에서 볼 수 있듯이 [`SparseCosineSimilarityLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseCosineSimilarityLoss)에는 0~1 범위의 점수가 필요하므로, [stsb](https://huggingface.co/datasets/sentence-transformers/stsb)에서는 점수가 이 범위로 정규화되어 있습니다.
 
 
 다음은 학습 데이터를 단순화한 것입니다.
@@ -48,7 +48,7 @@ train_dataset = load_dataset("sentence-transformers/stsb", split="train")
 
 ## 손실 함수
 
-손실 함수로 [`SparseCosineSimilarityLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseCosineSimilarityLoss)를 사용합니다.
+손실 함수로 [`SparseCosineSimilarityLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseCosineSimilarityLoss)를 사용합니다.
 
 
 각 문장 쌍에서 문장 A와 문장 B를 희소 인코더 모델에 통과시켜 희소 임베딩 *u*와 *v*를 얻습니다. 이 임베딩들의 유사도를 코사인 유사도로 계산하고, 그 결과를 정답 유사도 점수와 비교합니다. 두 문장은 별개의 두 모델이 아니라 같은 모델에 입력된다는 점에 유의하세요. 특히 유사한 텍스트의 코사인 유사도는 최대화하고 유사하지 않은 텍스트의 코사인 유사도는 최소화합니다. 이를 통해 모델을 파인튜닝해 문장의 유사성을 인식하게 할 수 있습니다.

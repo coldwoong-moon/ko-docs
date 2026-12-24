@@ -57,8 +57,8 @@ Psycopg 3은 [Psycopg 2](https://www.psycopg.org/docs/)나 다른 [DB-API 2.0](h
 
 ### 릴리스 노트
 
-- [`psycopg` release notes](https://www.psycopg.org/psycopg3/docs/news.html)
-- [`psycopg_pool` release notes](https://www.psycopg.org/psycopg3/docs/news_pool.html)
+- [`psycopg` 릴리스 노트](news.md)
+- [`psycopg_pool` 릴리스 노트](news_pool.md)
 
 ### 색인과 표
 

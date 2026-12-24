@@ -81,12 +81,12 @@ $ docker attach 0246aa4d1448
 
 포그라운드와 백그라운드 모드에 관련된 `docker run` 플래그에 대한 자세한 내용은 다음을 참고하세요.
 
-- [`docker run --detach`](https://docs.docker.com/reference/cli/docker/container/run/#detach): 컨테이너를 백그라운드에서 실행합니다.
-- [`docker run --attach`](https://docs.docker.com/reference/cli/docker/container/run/#attach): `stdin`, `stdout`, `stderr`에 연결합니다.
-- [`docker run --tty`](https://docs.docker.com/reference/cli/docker/container/run/#tty): 의사 TTY를 할당합니다.
-- [`docker run --interactive`](https://docs.docker.com/reference/cli/docker/container/run/#interactive): 연결되지 않아도 `stdin`을 열어 둡니다.
+- [`docker run --detach`](../../reference/cli/docker/container/run.md#detach): 컨테이너를 백그라운드에서 실행합니다.
+- [`docker run --attach`](../../reference/cli/docker/container/run.md#attach): `stdin`, `stdout`, `stderr`에 연결합니다.
+- [`docker run --tty`](../../reference/cli/docker/container/run.md#tty): 의사 TTY를 할당합니다.
+- [`docker run --interactive`](../../reference/cli/docker/container/run.md#interactive): 연결되지 않아도 `stdin`을 열어 둡니다.
 
-백그라운드 컨테이너에 다시 연결하는 방법에 대한 자세한 내용은 [`docker attach`](https://docs.docker.com/reference/cli/docker/container/attach/)를 참고하세요.
+백그라운드 컨테이너에 다시 연결하는 방법에 대한 자세한 내용은 [`docker attach`](../../reference/cli/docker/container/attach.md)를 참고하세요.
 
 ## 컨테이너 식별
 
@@ -100,7 +100,7 @@ $ docker attach 0246aa4d1448
 
 UUID 식별자는 데몬이 컨테이너에 할당하는 임의의 ID입니다.
 
-데몬은 컨테이너의 임의 문자열 이름을 자동으로 생성합니다. [`--name` 플래그](https://docs.docker.com/reference/cli/docker/container/run/#name)를 사용해 사용자 지정 이름을 정의할 수도 있습니다. `name`을 정의하는 것은 컨테이너에 의미를 부여하는 편리한 방법입니다. `name`을 지정하면 사용자 정의 네트워크에서 컨테이너를 참조할 때 사용할 수 있습니다. 백그라운드와 포그라운드 Docker 컨테이너 모두에서 동작합니다.
+데몬은 컨테이너의 임의 문자열 이름을 자동으로 생성합니다. [`--name` 플래그](../../reference/cli/docker/container/run.md#name)를 사용해 사용자 지정 이름을 정의할 수도 있습니다. `name`을 정의하는 것은 컨테이너에 의미를 부여하는 편리한 방법입니다. `name`을 지정하면 사용자 정의 네트워크에서 컨테이너를 참조할 때 사용할 수 있습니다. 백그라운드와 포그라운드 Docker 컨테이너 모두에서 동작합니다.
 
 컨테이너 식별자는 이미지 참조와 같은 것이 아닙니다. 이미지 참조는 컨테이너를 실행할 때 어떤 이미지를 사용할지 지정합니다. `nginx:alpine` 이미지를 기반으로 한 컨테이너에서 셸을 열기 위해 `docker exec nginx:alpine sh`를 실행할 수는 없습니다. `docker exec`는 이미지가 아니라 컨테이너 식별자(이름 또는 ID)를 기대하기 때문입니다.
 
@@ -561,7 +561,7 @@ uid=0(root) gid=0(root) groups=10(wheel),29(audio),99(nogroup),777
 
 기본적으로 Docker 컨테이너는 "비특권" 상태이며, 예를 들어 Docker 컨테이너 안에서 Docker 데몬을 실행할 수 없습니다. 기본적으로 컨테이너는 어떤 장치에도 접근할 수 없지만, "특권" 컨테이너에는 모든 장치에 대한 접근 권한이 주어지기 때문입니다([cgroups devices](https://www.kernel.org/doc/Documentation/cgroup-v1/devices.txt) 문서를 참고하세요).
 
-`--privileged` 플래그는 컨테이너에 모든 권한을 부여합니다. 운영자가 `docker run --privileged`를 실행하면 Docker는 호스트의 모든 장치에 대한 접근을 활성화하고, 호스트에서 컨테이너 외부로 실행되는 프로세스와 거의 같은 수준의 호스트 접근을 컨테이너에 허용하도록 AppArmor나 SELinux를 재구성합니다. 이 플래그는 주의해서 사용하세요. `--privileged` 플래그에 대한 자세한 내용은 [`docker run` 레퍼런스](https://docs.docker.com/reference/cli/docker/container/run/#privileged)를 참고하세요.
+`--privileged` 플래그는 컨테이너에 모든 권한을 부여합니다. 운영자가 `docker run --privileged`를 실행하면 Docker는 호스트의 모든 장치에 대한 접근을 활성화하고, 호스트에서 컨테이너 외부로 실행되는 프로세스와 거의 같은 수준의 호스트 접근을 컨테이너에 허용하도록 AppArmor나 SELinux를 재구성합니다. 이 플래그는 주의해서 사용하세요. `--privileged` 플래그에 대한 자세한 내용은 [`docker run` 레퍼런스](../../reference/cli/docker/container/run.md#privileged)를 참고하세요.
 
 특정 장치에 대한 접근을 제한하려면 `--device` 플래그를 사용할 수 있습니다. 이 플래그로 컨테이너 안에서 접근할 수 있는 하나 이상의 장치를 지정할 수 있습니다.
 

@@ -1,0 +1,95 @@
+<!-- 원문: https://arize.com/docs/phoenix/sdk-api-reference/rest-api/api-reference/spans/annotate-span-documents | Arize Phoenix 23.3.0 | 라이선스: Elastic License 2.0 | 번역 상태: 완료 -->
+
+# 스팬 문서 주석 만들기
+
+`POST /v1/document_annotations`
+
+## 쿼리 매개변수
+
+- **`sync`** (`boolean`)
+
+    true로 설정하면 주석을 동기적으로 삽입합니다.
+
+    기본값: `false`
+
+## 요청 본문
+
+`application/json`: `AnnotateSpanDocumentsRequestBody`
+
+- **`data`** (`SpanDocumentAnnotationData[]`, 필수)
+
+    - **`name`** (`string`, 필수)
+
+        주석의 이름
+
+    - **`annotator_kind`** (`string`, 필수)
+
+        주석에 사용된 주석자의 종류
+
+        허용 값: `"LLM"`, `"CODE"`, `"HUMAN"`, `"DECISION"`, `"AGENT"`
+
+    - **`result`** (`AnnotationResult | null`)
+
+        주석의 결과
+
+        - **`label`** (`string | null`)
+
+            주석이 할당한 레이블
+
+        - **`score`** (`number | null`)
+
+            주석이 할당한 점수
+
+        - **`explanation`** (`string | null`)
+
+            주석 결과에 대한 설명
+
+    - **`metadata`** (`object | null`)
+
+        주석의 메타데이터
+
+    - **`identifier`** (`string`)
+
+        주석의 식별자입니다. 제공하면 주석이 이미 있는 경우 업데이트합니다.
+
+        기본값: `""`
+
+    - **`span_id`** (`string`, 필수)
+
+        OpenTelemetry 스팬 ID(0x 접두사가 없는 16진수 형식)
+
+    - **`document_position`** (`integer`, 필수)
+
+        0부터 시작하는 문서의 인덱스입니다. 예를 들어 검색에서 첫 번째 문서는 0입니다.
+
+## 응답
+
+### `200`
+
+스팬 문서 주석을 성공적으로 삽입함
+
+`application/json`: `AnnotateSpanDocumentsResponseBody`
+
+- **`data`** (`InsertedSpanDocumentAnnotation[]`, 필수)
+
+    - **`id`** (`string`, 필수)
+
+        삽입된 스팬 문서 주석의 ID
+
+### `403`
+
+접근 금지
+
+`text/plain`: `string`
+
+### `404`
+
+스팬을 찾을 수 없음
+
+`text/plain`: `string`
+
+### `422`
+
+잘못된 요청 - 비어 있지 않은 식별자는 지원되지 않음
+
+`text/plain`: `string`

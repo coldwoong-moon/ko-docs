@@ -323,7 +323,7 @@ ORM이 행을 ORM 매핑된 객체로 바꾸는 것이 느린 이유는 이 작�
 
 ## ORM으로 400,000개의 행을 삽입하고 있는데 정말 느립니다!
 
-SQLAlchemy 2.0부터 포함된 대부분의 드라이버가 [insertmanyvalues](../core/connections.md#engine-insertmanyvalues) 지원과 함께 RETURNING을 사용하므로 ORM 삽입의 성격이 바뀌었습니다. 자세한 내용은 [Optimized ORM bulk insert now implemented for all backends other than MySQL](https://docs.sqlalchemy.org/en/21/changelog/whatsnew_20.html#change-6047) 섹션을 참고하세요.
+SQLAlchemy 2.0부터 포함된 대부분의 드라이버가 [insertmanyvalues](../core/connections.md#engine-insertmanyvalues) 지원과 함께 RETURNING을 사용하므로 ORM 삽입의 성격이 바뀌었습니다. 자세한 내용은 [최적화된 ORM 대량 삽입이 이제 MySQL을 제외한 모든 백엔드에 구현됨](../changelog/whatsnew_20.md#change-6047) 섹션을 참고하세요.
 
 전반적으로 MySQL을 제외한 SQLAlchemy 내장 드라이버는 이제 매우 빠른 ORM 대량 삽입 성능을 제공할 것입니다.
 

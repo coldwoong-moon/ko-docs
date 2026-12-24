@@ -112,13 +112,13 @@ $ docker buildx build \
 
 빌더 컨테이너가 사용하는 네트워크를 사용자 지정할 수 있습니다. 빌드에 특정 네트워크를 사용해야 할 때 유용합니다.
 
-예를 들어 `foonet`이라는 [네트워크를 만들어](https://docs.docker.com/reference/cli/docker/network/create/) 보겠습니다.
+예를 들어 `foonet`이라는 [네트워크를 만들어](../../../reference/cli/docker/network/create.md) 보겠습니다.
 
 ```console
 $ docker network create foonet
 ```
 
-이제 이 네트워크를 사용할 [`docker-container` 빌더](https://docs.docker.com/reference/cli/docker/buildx/create/)를 만듭니다.
+이제 이 네트워크를 사용할 [`docker-container` 빌더](../../../reference/cli/docker/buildx/create.md)를 만듭니다.
 
 ```console
 $ docker buildx create --use \
@@ -127,13 +127,13 @@ $ docker buildx create --use \
   --driver-opt "network=foonet"
 ```
 
-[`mybuilder`](https://docs.docker.com/reference/cli/docker/buildx/inspect/)를 부팅하고 검사합니다.
+[`mybuilder`](../../../reference/cli/docker/buildx/inspect.md)를 부팅하고 검사합니다.
 
 ```console
 $ docker buildx inspect --bootstrap
 ```
 
-[빌더 컨테이너를 검사](https://docs.docker.com/reference/cli/docker/inspect/)하고 어떤 네트워크를 사용하는지 확인합니다.
+[빌더 컨테이너를 검사](../../../reference/cli/docker/inspect.md)하고 어떤 네트워크를 사용하는지 확인합니다.
 
 ```console
 $ docker inspect buildx_buildkit_mybuilder0 --format={{.NetworkSettings.Networks}}
@@ -142,4 +142,4 @@ map[foonet:0xc00018c0c0]
 
 ## 더 읽을거리
 
-Docker container 드라이버에 대한 자세한 내용은 [buildx 레퍼런스](https://docs.docker.com/reference/cli/docker/buildx/create/#driver)를 참고하세요.
+Docker container 드라이버에 대한 자세한 내용은 [buildx 레퍼런스](../../../reference/cli/docker/buildx/create.md#driver)를 참고하세요.

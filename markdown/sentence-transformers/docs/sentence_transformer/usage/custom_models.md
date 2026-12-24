@@ -4,12 +4,12 @@
 
 ## 모듈식 아키텍처
 
-Sentence Transformer 모델은 순서대로 실행되는 모듈([문서](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html))의 모음으로 구성됩니다. 가장 일반적인 아키텍처는 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 모듈과 [`Pooling`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Pooling) 모듈의 조합에, 선택적으로 [`Dense`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Dense) 모듈과 [`Normalize`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Normalize) 모듈 중 하나 또는 둘 다를 더한 것입니다.
+Sentence Transformer 모델은 순서대로 실행되는 모듈([문서](../../package_reference/sentence_transformer/modules.md))의 모음으로 구성됩니다. 가장 일반적인 아키텍처는 [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 모듈과 [`Pooling`](../../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Pooling) 모듈의 조합에, 선택적으로 [`Dense`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Dense) 모듈과 [`Normalize`](../../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Normalize) 모듈 중 하나 또는 둘 다를 더한 것입니다.
 
-- [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer): 입력 텍스트를 처리하고 문맥화된 임베딩을 생성하는 모듈입니다.
-- [`Pooling`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Pooling): 임베딩을 집계해 Transformer 모듈 출력의 차원을 줄이는 모듈입니다. 일반적인 풀링 전략으로 평균 풀링과 CLS 풀링이 있습니다.
-- [`Dense`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Dense): Pooling 모듈의 임베딩 출력을 후처리하는 선형 레이어가 있는 모듈입니다.
-- [`Normalize`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Normalize): 이전 레이어의 임베딩을 정규화하는 모듈입니다.
+- [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer): 입력 텍스트를 처리하고 문맥화된 임베딩을 생성하는 모듈입니다.
+- [`Pooling`](../../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Pooling): 임베딩을 집계해 Transformer 모듈 출력의 차원을 줄이는 모듈입니다. 일반적인 풀링 전략으로 평균 풀링과 CLS 풀링이 있습니다.
+- [`Dense`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Dense): Pooling 모듈의 임베딩 출력을 후처리하는 선형 레이어가 있는 모듈입니다.
+- [`Normalize`](../../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Normalize): 이전 레이어의 임베딩을 정규화하는 모듈입니다.
 
 예를 들어 널리 쓰이는 [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) 모델은 그 모델을 구성하는 3개의 특정 모듈을 초기화해 불러올 수도 있습니다.
 
@@ -33,7 +33,7 @@ Sentence Transformer 모델을 저장할 때마다 세 유형의 파일이 생�
 
 - `config_sentence_transformers.json`: 저장된 프롬프트, 모델의 유사도 함수, 모델 작성자가 사용한 Sentence Transformer 패키지 버전 등 Sentence Transformer 모델의 설정 옵션이 들어 있습니다.
 
-- **모듈별 파일**: 각 모듈은 모듈 인덱스와 모델 이름을 딴 별도의 하위 폴더(예: `1_Pooling`, `2_Normalize`)에 저장됩니다. 다만 첫 번째 모듈은 `save_in_root` 어트리뷰트가 `True`로 설정되어 있으면 루트 디렉터리에 저장될 수 있습니다. Sentence Transformers에서는 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer)와 [`StaticEmbedding`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.StaticEmbedding) 모듈 등이 이에 해당합니다. 대부분의 모듈 폴더에는 모듈의 설정 매개변수(즉, `config_keys`에 나열된 값)를 저장하는 `config.json`(또는 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 모듈의 경우 `sentence_bert_config.json`) 파일이 있습니다. 예를 들어 [`Pooling`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Pooling) 모듈의 `1_Pooling/config.json`에는 다음 내용이 들어 있을 수 있습니다.
+- **모듈별 파일**: 각 모듈은 모듈 인덱스와 모델 이름을 딴 별도의 하위 폴더(예: `1_Pooling`, `2_Normalize`)에 저장됩니다. 다만 첫 번째 모듈은 `save_in_root` 어트리뷰트가 `True`로 설정되어 있으면 루트 디렉터리에 저장될 수 있습니다. Sentence Transformers에서는 [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer)와 [`StaticEmbedding`](../../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.StaticEmbedding) 모듈 등이 이에 해당합니다. 대부분의 모듈 폴더에는 모듈의 설정 매개변수(즉, `config_keys`에 나열된 값)를 저장하는 `config.json`(또는 [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 모듈의 경우 `sentence_bert_config.json`) 파일이 있습니다. 예를 들어 [`Pooling`](../../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Pooling) 모듈의 `1_Pooling/config.json`에는 다음 내용이 들어 있을 수 있습니다.
 
     ```text
     {
@@ -45,7 +45,7 @@ Sentence Transformer 모델을 저장할 때마다 세 유형의 파일이 생�
 
     이 값들은 모듈을 초기화할 때 키워드 인수로 전달됩니다.
 
-따라서 앞 코드의 `model`에서 [`SentenceTransformer.save_pretrained("local-all-MiniLM-L6-v2")`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.save_pretrained)를 호출하면 다음 파일이 생성됩니다.
+따라서 앞 코드의 `model`에서 [`SentenceTransformer.save_pretrained("local-all-MiniLM-L6-v2")`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.save_pretrained)를 호출하면 다음 파일이 생성됩니다.
 
 ```bash
 local-all-MiniLM-L6-v2/
@@ -106,7 +106,7 @@ local-all-MiniLM-L6-v2/
 }
 ```
 
-또한 `1_Pooling` 디렉터리에는 [`Pooling`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Pooling) 모듈의 설정 파일이 들어 있고, [`Normalize`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Normalize) 모듈에는 설정이 필요하지 않으므로 `2_Normalize` 디렉터리는 비어 있습니다. `sentence_bert_config.json` 파일에는 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 모듈의 설정이 들어 있습니다.
+또한 `1_Pooling` 디렉터리에는 [`Pooling`](../../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Pooling) 모듈의 설정 파일이 들어 있고, [`Normalize`](../../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Normalize) 모듈에는 설정이 필요하지 않으므로 `2_Normalize` 디렉터리는 비어 있습니다. `sentence_bert_config.json` 파일에는 [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 모듈의 설정이 들어 있습니다.
 
 ```json
 {
@@ -190,15 +190,15 @@ model = SentenceTransformer(modules=[transformer, pooling])
 
 ### 입력 모듈
 
-파이프라인의 첫 번째 모듈을 입력 모듈이라고 합니다. 입력을 전처리하고 이후 모듈에 쓸 입력 특성을 생성합니다. 입력 모듈은 [`Module`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module) 클래스의 서브클래스인 [`InputModule`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule) 클래스를 구현한 모듈이라면 무엇이든 될 수 있습니다.
+파이프라인의 첫 번째 모듈을 입력 모듈이라고 합니다. 입력을 전처리하고 이후 모듈에 쓸 입력 특성을 생성합니다. 입력 모듈은 [`Module`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module) 클래스의 서브클래스인 [`InputModule`](../../package_reference/base/modules.md#sentence_transformers.base.modules.InputModule) 클래스를 구현한 모듈이라면 무엇이든 될 수 있습니다.
 
 구현해야 하는 추상 메서드가 두 개, 재정의해야 하는 메서드가 한 개 있습니다.
 
-- 모듈이 모델 파이프라인의 어디에 있는지에 따라 `input_ids`, `attention_mask`, `token_type_ids`, `modality`, `token_embeddings`, `sentence_embedding` 같은 키가 있는 `features` 딕셔너리를 받는 [`forward()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.forward) 메서드.
+- 모듈이 모델 파이프라인의 어디에 있는지에 따라 `input_ids`, `attention_mask`, `token_type_ids`, `modality`, `token_embeddings`, `sentence_embedding` 같은 키가 있는 `features` 딕셔너리를 받는 [`forward()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.forward) 메서드.
 
-- 모듈의 설정과 선택적으로 가중치를 제공된 디렉터리에 저장하는 [`save()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.save) 메서드.
+- 모듈의 설정과 선택적으로 가중치를 제공된 디렉터리에 저장하는 [`save()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.save) 메서드.
 
-- 입력 리스트와 선택적 `prompt` 문자열을 받고, 모듈 자체의 `forward` 메서드에 전달될 `features` 딕셔너리를 반환하는 [`preprocess()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule.preprocess) 메서드. 키는 `forward`가 기대하는 것과 일치해야 합니다(예: `input_ids`, `attention_mask`, `pixel_values` 등). 기본 [`InputModule`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule) 클래스는 `tokenize()`에 위임하는 기본 구현을 제공하지만 재정의해야 합니다. 전체 시그니처는 다음과 같습니다.
+- 입력 리스트와 선택적 `prompt` 문자열을 받고, 모듈 자체의 `forward` 메서드에 전달될 `features` 딕셔너리를 반환하는 [`preprocess()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.InputModule.preprocess) 메서드. 키는 `forward`가 기대하는 것과 일치해야 합니다(예: `input_ids`, `attention_mask`, `pixel_values` 등). 기본 [`InputModule`](../../package_reference/base/modules.md#sentence_transformers.base.modules.InputModule) 클래스는 `tokenize()`에 위임하는 기본 구현을 제공하지만 재정의해야 합니다. 전체 시그니처는 다음과 같습니다.
 
     ```python
     def preprocess(
@@ -218,14 +218,14 @@ model = SentenceTransformer(modules=[transformer, pooling])
 
 선택적으로 다음을 구현하거나 재정의할 수도 있습니다.
 
-- 모듈이 지원하는 모달리티의 리스트(예: `["text"]`, `["text", "image"]`)를 반환하는 [`modalities`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule.modalities) 프로퍼티. 기본값은 `["text"]`입니다. 모듈이 텍스트가 아닌 입력을 지원하면 재정의하세요.
-- `model_name_or_path` 인수, Hugging Face에서 불러오기 위한 키워드 인수(`subfolder`, `token`, `cache_folder` 등), 모듈 키워드 인수(`model_kwargs`, `trust_remote_code`, `backend` 등)를 받고, 그 디렉터리나 모델 이름에 있는 모듈 설정으로 Module을 초기화하는 [`load()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.load) 클래스 메서드.
+- 모듈이 지원하는 모달리티의 리스트(예: `["text"]`, `["text", "image"]`)를 반환하는 [`modalities`](../../package_reference/base/modules.md#sentence_transformers.base.modules.InputModule.modalities) 프로퍼티. 기본값은 `["text"]`입니다. 모듈이 텍스트가 아닌 입력을 지원하면 재정의하세요.
+- `model_name_or_path` 인수, Hugging Face에서 불러오기 위한 키워드 인수(`subfolder`, `token`, `cache_folder` 등), 모듈 키워드 인수(`model_kwargs`, `trust_remote_code`, `backend` 등)를 받고, 그 디렉터리나 모델 이름에 있는 모듈 설정으로 Module을 초기화하는 [`load()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.load) 클래스 메서드.
 - 모듈이 생성하는 임베딩의 차원 수를 반환하는 `get_embedding_dimension` 메서드. 모듈이 임베딩을 생성하거나 임베딩의 차원 수를 바꾸는 경우에 필요합니다.
 - 모듈이 처리할 수 있는 최대 시퀀스 길이를 반환하는 `max_seq_length` 프로퍼티. 모듈이 입력 텍스트를 처리하는 경우에만 필요합니다.
 
 #### 멀티모달 입력 모듈
 
-내장 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 모듈은 멀티모달 입력을 기본으로 처리합니다. `modality_config`를 통해 내부 모델이 지원하는 모달리티(텍스트, 이미지, 오디오, 비디오)를 자동으로 감지하고 입력을 올바른 처리 메서드로 보냅니다. 대부분의 사용 사례에서는 멀티모달 백본과 함께 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer)를 사용하기만 하면 됩니다.
+내장 [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 모듈은 멀티모달 입력을 기본으로 처리합니다. `modality_config`를 통해 내부 모델이 지원하는 모달리티(텍스트, 이미지, 오디오, 비디오)를 자동으로 감지하고 입력을 올바른 처리 메서드로 보냅니다. 대부분의 사용 사례에서는 멀티모달 백본과 함께 [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer)를 사용하기만 하면 됩니다.
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -242,7 +242,7 @@ embeddings = model.encode([
 ])
 ```
 
-사용자 정의 멀티모달 입력 모듈을 만들어야 한다면 [`modalities`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule.modalities) 프로퍼티를 재정의하고 `preprocess()`를 구현하세요. 각 `modalities` 항목은 단일 모달리티 문자열(예: `"image"`)이거나 복합 모달리티를 나타내는 튜플(예: `("image", "text")`)일 수 있으며, 튜플은 알파벳순으로 정렬해야 합니다. [`BaseModel.preprocess`](https://www.sbert.net/docs/package_reference/base/model.html#sentence_transformers.base.model.BaseModel.preprocess)는 모듈의 `preprocess()`를 호출하기 전에 입력 모달리티를 이 리스트와 대조해 검증하므로, 지원되지 않는 모달리티를 직접 처리할 필요가 없습니다. 반환된 features 딕셔너리의 `"modality"` 키는 이후 모듈에 입력 유형을 알려 줍니다.
+사용자 정의 멀티모달 입력 모듈을 만들어야 한다면 [`modalities`](../../package_reference/base/modules.md#sentence_transformers.base.modules.InputModule.modalities) 프로퍼티를 재정의하고 `preprocess()`를 구현하세요. 각 `modalities` 항목은 단일 모달리티 문자열(예: `"image"`)이거나 복합 모달리티를 나타내는 튜플(예: `("image", "text")`)일 수 있으며, 튜플은 알파벳순으로 정렬해야 합니다. [`BaseModel.preprocess`](../../package_reference/base/model.md#sentence_transformers.base.model.BaseModel.preprocess)는 모듈의 `preprocess()`를 호출하기 전에 입력 모달리티를 이 리스트와 대조해 검증하므로, 지원되지 않는 모달리티를 직접 처리할 필요가 없습니다. 반환된 features 딕셔너리의 `"modality"` 키는 이후 모듈에 입력 유형을 알려 줍니다.
 
 ```python
 @property
@@ -264,16 +264,16 @@ def preprocess(self, inputs, prompt=None, **kwargs):
 
 ### 후속 모듈
 
-파이프라인의 후속 모듈을 비입력 모듈이라고 합니다. 입력 모듈이 생성한 입력 특성을 처리하고 최종 임베딩을 생성합니다. 비입력 모듈은 [`Module`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module) 클래스를 구현한 모듈이라면 무엇이든 될 수 있습니다.
+파이프라인의 후속 모듈을 비입력 모듈이라고 합니다. 입력 모듈이 생성한 입력 특성을 처리하고 최종 임베딩을 생성합니다. 비입력 모듈은 [`Module`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module) 클래스를 구현한 모듈이라면 무엇이든 될 수 있습니다.
 
 구현해야 하는 추상 메서드가 두 개 있습니다.
 
-- 모듈이 모델 파이프라인의 어디에 있는지에 따라 `input_ids`, `attention_mask`, `token_type_ids`, `token_embeddings`, `sentence_embedding` 같은 키가 있는 `features` 딕셔너리를 받는 [`forward()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.forward) 메서드.
-- 모듈의 설정과 선택적으로 가중치를 제공된 디렉터리에 저장하는 [`save()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.save) 메서드.
+- 모듈이 모델 파이프라인의 어디에 있는지에 따라 `input_ids`, `attention_mask`, `token_type_ids`, `token_embeddings`, `sentence_embedding` 같은 키가 있는 `features` 딕셔너리를 받는 [`forward()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.forward) 메서드.
+- 모듈의 설정과 선택적으로 가중치를 제공된 디렉터리에 저장하는 [`save()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.save) 메서드.
 
 선택적으로 다음 메서드를 구현할 수도 있습니다.
 
-- `model_name_or_path` 인수, Hugging Face에서 불러오기 위한 키워드 인수(`subfolder`, `token`, `cache_folder` 등), 모듈 키워드 인수(`model_kwargs`, `trust_remote_code`, `backend` 등)를 받고, 그 디렉터리나 모델 이름에 있는 모듈 설정으로 Module을 초기화하는 [`load()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.load) 클래스 메서드.
+- `model_name_or_path` 인수, Hugging Face에서 불러오기 위한 키워드 인수(`subfolder`, `token`, `cache_folder` 등), 모듈 키워드 인수(`model_kwargs`, `trust_remote_code`, `backend` 등)를 받고, 그 디렉터리나 모델 이름에 있는 모듈 설정으로 Module을 초기화하는 [`load()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.load) 클래스 메서드.
 - 모듈이 생성하는 임베딩의 차원 수를 반환하는 `get_embedding_dimension` 메서드. 모듈이 임베딩을 생성하거나 임베딩의 차원 수를 바꾸는 경우에 필요합니다.
 
 ### 예제 모듈
@@ -361,7 +361,7 @@ print(embeddings.shape)
 # [5, 768]
 ```
 
-이 모델을 [`SentenceTransformer.save_pretrained`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.save_pretrained)로 저장하면 다음과 같은 `modules.json`이 만들어집니다.
+이 모델을 [`SentenceTransformer.save_pretrained`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.save_pretrained)로 저장하면 다음과 같은 `modules.json`이 만들어집니다.
 
 ```text
 [
@@ -386,7 +386,7 @@ print(embeddings.shape)
 ]
 ```
 
-`decay_pooling.DecayMeanPooling`을 임포트할 수 있게 하려면 `decay_pooling.py` 파일을 모델을 저장한 디렉터리에 복사해야 합니다. 모델을 [Hugging Face Hub](https://huggingface.co/models)에 푸시한다면 모델 저장소에 `decay_pooling.py` 파일도 업로드해야 합니다. 그러면 누구나 [`SentenceTransformer("your-username/your-model-id", trust_remote_code=True)`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)를 호출해 사용자 정의 모듈을 사용할 수 있습니다.
+`decay_pooling.DecayMeanPooling`을 임포트할 수 있게 하려면 `decay_pooling.py` 파일을 모델을 저장한 디렉터리에 복사해야 합니다. 모델을 [Hugging Face Hub](https://huggingface.co/models)에 푸시한다면 모델 저장소에 `decay_pooling.py` 파일도 업로드해야 합니다. 그러면 누구나 [`SentenceTransformer("your-username/your-model-id", trust_remote_code=True)`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)를 호출해 사용자 정의 모듈을 사용할 수 있습니다.
 
 !!! note
 
@@ -439,7 +439,7 @@ print(embeddings.shape)
 
 ### 고급: 사용자 정의 모듈에서 키워드 인수 전달하기
 
-사용자가 [`SentenceTransformer.encode`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode) 메서드로 사용자 정의 키워드 인수를 지정할 수 있게 하려면 그 이름을 `modules.json` 파일에 추가하면 됩니다. 예를 들어 사용자가 `task` 키워드 인수를 지정했을 때 모듈이 다르게 동작해야 한다면 `modules.json`은 다음과 같을 수 있습니다.
+사용자가 [`SentenceTransformer.encode`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode) 메서드로 사용자 정의 키워드 인수를 지정할 수 있게 하려면 그 이름을 `modules.json` 파일에 추가하면 됩니다. 예를 들어 사용자가 `task` 키워드 인수를 지정했을 때 모듈이 다르게 동작해야 한다면 `modules.json`은 다음과 같을 수 있습니다.
 
 ```text
 [
@@ -479,7 +479,7 @@ class CustomTransformer(Transformer):
         return features
 ```
 
-이렇게 하면 사용자가 [`SentenceTransformer.encode`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)를 호출할 때 `task` 키워드 인수를 지정할 수 있습니다.
+이렇게 하면 사용자가 [`SentenceTransformer.encode`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)를 호출할 때 `task` 키워드 인수를 지정할 수 있습니다.
 
 ```python
 from sentence_transformers import SentenceTransformer

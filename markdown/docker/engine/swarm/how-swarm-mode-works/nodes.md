@@ -38,13 +38,13 @@ Swarm 모드의 내결함성 기능을 활용하려면 조직의 고가용성 �
 
 다중 노드 Swarm에서 스케줄러가 매니저 노드에 태스크를 배치하지 못하게 하려면 매니저 노드의 가용성을 `Drain`으로 설정합니다. 스케줄러는 `Drain` 모드인 노드에서 태스크를 정상적으로 중지하고 `Active` 노드에 태스크를 스케줄링합니다. 스케줄러는 가용성이 `Drain`인 노드에 새 태스크를 할당하지 않습니다.
 
-노드 가용성을 변경하는 방법은 [`docker node update`](https://docs.docker.com/reference/cli/docker/node/update/) 명령줄 레퍼런스를 참고하세요.
+노드 가용성을 변경하는 방법은 [`docker node update`](../../../reference/cli/docker/node/update.md) 명령줄 레퍼런스를 참고하세요.
 
 ## 역할 변경하기
 
-`docker node promote`를 실행해 워커 노드를 매니저로 승격할 수 있습니다. 예를 들어 유지 관리를 위해 매니저 노드를 오프라인으로 전환할 때 워커 노드를 승격할 수 있습니다. [node promote](https://docs.docker.com/reference/cli/docker/node/promote/)를 참고하세요.
+`docker node promote`를 실행해 워커 노드를 매니저로 승격할 수 있습니다. 예를 들어 유지 관리를 위해 매니저 노드를 오프라인으로 전환할 때 워커 노드를 승격할 수 있습니다. [node promote](../../../reference/cli/docker/node/promote.md)를 참고하세요.
 
-매니저 노드를 워커 노드로 강등할 수도 있습니다. [node demote](https://docs.docker.com/reference/cli/docker/node/demote/)를 참고하세요.
+매니저 노드를 워커 노드로 강등할 수도 있습니다. [node demote](../../../reference/cli/docker/node/demote.md)를 참고하세요.
 
 ## 더 알아보기
 

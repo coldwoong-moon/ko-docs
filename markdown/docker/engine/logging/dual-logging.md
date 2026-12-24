@@ -85,7 +85,7 @@
 
 ### 구성 옵션
 
-이중 로깅 캐시는 [`local` 로깅 드라이버](drivers/local.md)와 같은 구성 옵션을 받지만 `cache-` 접두사가 붙습니다. 이 옵션은 컨테이너별로 지정할 수 있으며, 새 컨테이너의 기본값은 [데몬 구성 파일](https://docs.docker.com/reference/cli/dockerd/#daemon-configuration-file)로 설정할 수 있습니다.
+이중 로깅 캐시는 [`local` 로깅 드라이버](drivers/local.md)와 같은 구성 옵션을 받지만 `cache-` 접두사가 붙습니다. 이 옵션은 컨테이너별로 지정할 수 있으며, 새 컨테이너의 기본값은 [데몬 구성 파일](../../reference/cli/dockerd.md#daemon-configuration-file)로 설정할 수 있습니다.
 
 기본적으로 캐시에는 로그 파일 순환이 활성화되어 있으며, 컨테이너당 각각 20MB(압축 전)인 파일 최대 5개로 제한됩니다. 이 기본값을 사용자 지정하려면 아래에 설명된 구성 옵션을 사용하세요.
 
@@ -100,7 +100,7 @@
 
 이중 로깅 캐시를 비활성화하려면 `cache-disabled` 옵션을 사용합니다. 로그를 원격 로깅 시스템으로만 읽고 디버깅 목적으로 `docker logs`를 통해 로그를 읽을 필요가 없는 상황에서는 캐시를 비활성화해 스토리지 공간을 절약할 수 있습니다.
 
-[데몬 구성 파일](https://docs.docker.com/reference/cli/dockerd/#daemon-configuration-file)을 사용할 때 개별 컨테이너에 대해, 또는 새 컨테이너의 기본값으로 캐싱을 비활성화할 수 있습니다.
+[데몬 구성 파일](../../reference/cli/dockerd.md#daemon-configuration-file)을 사용할 때 개별 컨테이너에 대해, 또는 새 컨테이너의 기본값으로 캐싱을 비활성화할 수 있습니다.
 
 다음 예는 데몬 구성 파일을 사용해 [`splunk`](drivers/splunk.md) 로깅 드라이버를 기본값으로 사용하고 캐싱을 비활성화합니다.
 

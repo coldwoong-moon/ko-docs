@@ -83,7 +83,7 @@ services:
     - 완료된 태스크는 명시적으로 제거할 때까지 남습니다.
     - 동시성을 제어하는 `max-concurrent` 같은 옵션은 CLI에서만 지원되며 Compose에서는 사용할 수 없습니다.
 
-작업 옵션과 동작에 대한 더 자세한 정보는 [Docker CLI 문서](https://docs.docker.com/reference/cli/docker/service/create/#running-as-a-job)를 참고하세요.
+작업 옵션과 동작에 대한 더 자세한 정보는 [Docker CLI 문서](../cli/docker/service/create.md#running-as-a-job)를 참고하세요.
 
 ### `placement`
 
@@ -91,7 +91,7 @@ services:
 
 #### `constraints`
 
-`constraints`는 플랫폼의 노드가 서비스 컨테이너를 실행하기 위해 충족해야 하는 필수 속성을 정의합니다. 추가 예는 [CLI 레퍼런스 문서](https://docs.docker.com/reference/cli/docker/service/create/#constraint)를 참고하세요.
+`constraints`는 플랫폼의 노드가 서비스 컨테이너를 실행하기 위해 충족해야 하는 필수 속성을 정의합니다. 추가 예는 [CLI 레퍼런스 문서](../cli/docker/service/create.md#constraint)를 참고하세요.
 
 ```yml
 deploy:
@@ -102,7 +102,7 @@ deploy:
 
 #### `preferences`
 
-`preferences`는 데이터센터 노드 레이블의 값에 걸쳐 태스크를 고르게 분산하는 전략을 정의합니다(현재 지원되는 전략은 `spread`뿐입니다). 추가 예는 [CLI 레퍼런스 문서](https://docs.docker.com/reference/cli/docker/service/create/#placement-pref)를 참고하세요.
+`preferences`는 데이터센터 노드 레이블의 값에 걸쳐 태스크를 고르게 분산하는 전략을 정의합니다(현재 지원되는 전략은 `spread`뿐입니다). 추가 예는 [CLI 레퍼런스 문서](../cli/docker/service/create.md#placement-pref)를 참고하세요.
 
 ```yml
 deploy:

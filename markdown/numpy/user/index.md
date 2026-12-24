@@ -2,7 +2,7 @@
 
 # NumPy 사용자 안내서
 
-이 안내서는 개요로서 중요한 기능을 설명합니다. 자세한 내용은 [NumPy reference](https://numpy.org/doc/2.5/reference/index.html#reference "(numpyref에서)")에서 확인할 수 있습니다.
+이 안내서는 개요로서 중요한 기능을 설명합니다. 자세한 내용은 [NumPy 레퍼런스](../reference/index.md#reference)에서 확인할 수 있습니다.
 
 시작하기
 
@@ -23,9 +23,6 @@
   - [문자열과 바이트 배열 다루기](basics.strings.md)
   - [구조화된 배열](basics.rec.md)
   - [유니버설 함수(`ufunc`) 기초](basics.ufuncs.md)
-  - [사용자 정의 배열 컨테이너 작성하기](basics.dispatch.md)
-  - [ndarray 서브클래싱](basics.subclassing.md)
-  - [바이트 스와핑](byteswapping.md)
 
 - [MATLAB 사용자를 위한 NumPy](numpy-for-matlab-users.md)
 - [NumPy 튜토리얼](https://numpy.org/numpy-tutorials/)
@@ -34,6 +31,7 @@
 고급 사용법과 상호 운용성
 
 - [NumPy C-API 사용하기](c-info.md)
-- [F2PY user guide and reference manual](https://numpy.org/doc/stable/f2py/index.html)
+- [F2PY 사용자 안내서와 레퍼런스 매뉴얼](../f2py/index.md)
+- [개발자를 위한 내부 동작 문서](../dev/underthehood.md)
 - [NumPy와의 상호 운용성](basics.interoperability.md)
 - [멀티코어 CPU로 고성능 NumPy 코드 작성하기](basics.performant_code.md)

@@ -18,6 +18,7 @@
 | Ruff | 0.17.8 | MIT | [원문](https://docs.astral.sh/ruff/) |
 | mypy | 2.5.0 | MIT | [원문](https://mypy.readthedocs.io/en/stable/) |
 | Git (Pro Git) | 2판 | CC BY-NC-SA 3.0 | [원문](https://git-scm.com/book/en/v2) |
+| Git 레퍼런스 | 2.98.0 | GPL-2.0 | [원문](https://git-scm.com/docs/) |
 | Pydantic | 2.14.4 | MIT | [원문](https://docs.pydantic.dev/2.14/) |
 | Pydantic Settings | 2.16.4 | MIT | [원문](https://docs.pydantic.dev/2.14/concepts/pydantic_settings/) |
 | python-dotenv | 1.2.4 | BSD-3-Clause | [원문](https://saurabh-kumar.com/python-dotenv/) |

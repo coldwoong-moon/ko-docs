@@ -251,7 +251,7 @@ Docker Desktop Dashboard를 보면 **getting-started-app**이라는 그룹이 �
 
 - [Compose 개요](../../compose/index.md)
 - [Compose 파일 레퍼런스](../../reference/compose-file/index.md)
-- [Compose CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/compose/)
+- [Compose CLI 레퍼런스](../../reference/cli/docker/compose/index.md)
 
 ## 다음 단계
 

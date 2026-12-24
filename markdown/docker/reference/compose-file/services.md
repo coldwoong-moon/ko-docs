@@ -262,7 +262,7 @@ Compose가 서비스 수명 주기를 외부 바이너리에 위임하는 데 �
     restart: unless-stopped
 ```
 
-재시작 정책에 대한 더 자세한 정보는 Docker run 레퍼런스 페이지의 [재시작 정책(--restart)](https://docs.docker.com/reference/cli/docker/container/run/#restart) 절에서 찾을 수 있습니다.
+재시작 정책에 대한 더 자세한 정보는 Docker run 레퍼런스 페이지의 [재시작 정책(--restart)](../cli/docker/container/run.md#restart) 절에서 찾을 수 있습니다.
 
 ### `scale`
 

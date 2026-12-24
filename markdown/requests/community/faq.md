@@ -24,12 +24,7 @@ Chris Adams가 [Hacker News](https://news.ycombinator.com/item?id=2884406)에서
 >
 > 공개 사항: 저는 requests AUTHORS 파일에 이름이 올라 있지만, 그 훌륭함의 약 0.0001% 정도에 대해서만 공로를 주장할 수 있습니다.
 >
-> 1. <https://code.google.com/p/httplib2/issues/detail?id=96> is a good example:
-> an annoying bug that affected many people, there was a fix available for
-> months, which worked great when I applied it in a fork and pounded a couple
-> TB of data through it, but it took over a year to make it into trunk and
-> even longer to make it onto PyPI where any other project which required ”
-> httplib2” would get the working version.
+> 1. <https://code.google.com/p/httplib2/issues/detail?id=96> 이 좋은 예입니다. 많은 사람에게 영향을 준 성가신 버그였고, 몇 달 동안 수정 사항이 있었으며, 제가 포크에 적용하여 몇 TB의 데이터를 통과시켰을 때 훌륭하게 동작했지만, 트렁크에 들어가는 데 1년 이상 걸렸고, “ httplib2”가 필요한 다른 프로젝트가 동작하는 버전을 얻을 수 있는 PyPI에 올라가는 데는 더 오래 걸렸습니다.
 
 ## Python 3 지원?
 

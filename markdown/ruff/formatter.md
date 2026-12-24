@@ -121,7 +121,7 @@ Ruff 포매터는 적은 수의 구성 옵션을 제공합니다. 일부는 (줄
     ```
 
 
-지원되는 설정의 전체 목록은 [_설정_](https://docs.astral.sh/ruff/settings/#format)을 참고하세요. `pyproject.toml`로 Ruff를 구성하는 방법에 대한 자세한
+지원되는 설정의 전체 목록은 [_설정_](settings.md#format)을 참고하세요. `pyproject.toml`로 Ruff를 구성하는 방법에 대한 자세한
 내용은 [_Ruff 구성하기_](configuration.md)를 참고하세요.
 
 Black과의 호환성에 초점을 맞추므로 (그리고 [YAPF](https://github.com/google/yapf) 같은 포매터와 달리) Ruff는 현재 다른 구성 옵션을
@@ -255,7 +255,7 @@ Ruff 포매터는 [blacken-docs][]의 HTML 주석인 `<!-- blacken-docs:off -->`
 
 [blacken-docs]: https://github.com/adamchainz/blacken-docs/
 
-`.md` 이외의 확장자를 가진 Markdown 파일의 형식을 지정하려면 사용자 정의 [`extension`](https://docs.astral.sh/ruff/settings/#extension) 매핑을 구성하세요.
+`.md` 이외의 확장자를 가진 Markdown 파일의 형식을 지정하려면 사용자 정의 [`extension`](settings.md#extension) 매핑을 구성하세요.
 Ruff는 매핑된 확장자를 파일 검색에 자동으로 포함합니다.
 
 === "pyproject.toml"
@@ -273,7 +273,7 @@ Ruff는 매핑된 확장자를 파일 검색에 자동으로 포함합니다.
     extension = {mdx="markdown", qmd="markdown"}
     ```
 
-Markdown 파일의 형식 지정을 *비활성화*하려면 프로젝트 설정의 [`extend-exclude`](https://docs.astral.sh/ruff/settings/#extend-exclude)에 추가하세요.
+Markdown 파일의 형식 지정을 *비활성화*하려면 프로젝트 설정의 [`extend-exclude`](settings.md#extend-exclude)에 추가하세요.
 
 === "pyproject.toml"
 
@@ -384,37 +384,37 @@ Ruff의 포매터는 린터와 함께 사용하도록 설계되었습니다. 하
 
 Ruff를 포매터로 사용할 때는 다음 린트 규칙을 피하는 것이 좋습니다.
 
-- [`tab-indentation`](https://docs.astral.sh/ruff/rules/tab-indentation/) (`W191`)
-- [`indentation-with-invalid-multiple`](https://docs.astral.sh/ruff/rules/indentation-with-invalid-multiple/) (`E111`)
-- [`indentation-with-invalid-multiple-comment`](https://docs.astral.sh/ruff/rules/indentation-with-invalid-multiple-comment/) (`E114`)
-- [`over-indented`](https://docs.astral.sh/ruff/rules/over-indented/) (`E117`)
-- [`incorrect-blank-line-before-class-docstring`](https://docs.astral.sh/ruff/rules/incorrect-blank-line-before-class-docstring/) (`D203`)
-- [`docstring-tab-indentation`](https://docs.astral.sh/ruff/rules/docstring-tab-indentation/) (`D206`)
-- [`unconventional-docstring-quotes`](https://docs.astral.sh/ruff/rules/unconventional-docstring-quotes/) (`D300`)
-- [`bad-quotes-inline-string`](https://docs.astral.sh/ruff/rules/bad-quotes-inline-string/) (`Q000`)
-- [`bad-quotes-multiline-string`](https://docs.astral.sh/ruff/rules/bad-quotes-multiline-string/) (`Q001`)
-- [`bad-quotes-docstring`](https://docs.astral.sh/ruff/rules/bad-quotes-docstring/) (`Q002`)
-- [`avoidable-escaped-quote`](https://docs.astral.sh/ruff/rules/avoidable-escaped-quote/) (`Q003`)
-- [`unnecessary-escaped-quote`](https://docs.astral.sh/ruff/rules/unnecessary-escaped-quote/) (`Q004`)
-- [`missing-trailing-comma`](https://docs.astral.sh/ruff/rules/missing-trailing-comma/) (`COM812`)
-- [`unnecessary-trailing-comma`](https://docs.astral.sh/ruff/rules/unnecessary-trailing-comma/) (`COM819`)
-- [`multi-line-implicit-string-concatenation`](https://docs.astral.sh/ruff/rules/multi-line-implicit-string-concatenation/) (`ISC002`): `ISC001` 없이, 그리고 `flake8-implicit-str-concat.allow-multiline = false`로 사용하는 경우
+- [`tab-indentation`](rules/tab-indentation.md) (`W191`)
+- [`indentation-with-invalid-multiple`](rules/indentation-with-invalid-multiple.md) (`E111`)
+- [`indentation-with-invalid-multiple-comment`](rules/indentation-with-invalid-multiple-comment.md) (`E114`)
+- [`over-indented`](rules/over-indented.md) (`E117`)
+- [`incorrect-blank-line-before-class-docstring`](rules/incorrect-blank-line-before-class-docstring.md) (`D203`)
+- [`docstring-tab-indentation`](rules/docstring-tab-indentation.md) (`D206`)
+- [`unconventional-docstring-quotes`](rules/unconventional-docstring-quotes.md) (`D300`)
+- [`bad-quotes-inline-string`](rules/bad-quotes-inline-string.md) (`Q000`)
+- [`bad-quotes-multiline-string`](rules/bad-quotes-multiline-string.md) (`Q001`)
+- [`bad-quotes-docstring`](rules/bad-quotes-docstring.md) (`Q002`)
+- [`avoidable-escaped-quote`](rules/avoidable-escaped-quote.md) (`Q003`)
+- [`unnecessary-escaped-quote`](rules/unnecessary-escaped-quote.md) (`Q004`)
+- [`missing-trailing-comma`](rules/missing-trailing-comma.md) (`COM812`)
+- [`unnecessary-trailing-comma`](rules/unnecessary-trailing-comma.md) (`COM819`)
+- [`multi-line-implicit-string-concatenation`](rules/multi-line-implicit-string-concatenation.md) (`ISC002`): `ISC001` 없이, 그리고 `flake8-implicit-str-concat.allow-multiline = false`로 사용하는 경우
 
-[`line-too-long`](https://docs.astral.sh/ruff/rules/line-too-long/) (`E501`) 규칙은 포매터와 함께 사용할 _수 있지만_, 포매터는 구성된
-[`line-length`](https://docs.astral.sh/ruff/settings/#line-length)에 맞춰 줄을 바꾸려고 최선의 노력만 합니다. 따라서 형식을 지정한 코드가 줄 길이를 _초과할
-수 있으며_, 그러면 [`line-too-long`](https://docs.astral.sh/ruff/rules/line-too-long/) (`E501`) 오류가 발생합니다.
+[`line-too-long`](rules/line-too-long.md) (`E501`) 규칙은 포매터와 함께 사용할 _수 있지만_, 포매터는 구성된
+[`line-length`](settings.md#line-length)에 맞춰 줄을 바꾸려고 최선의 노력만 합니다. 따라서 형식을 지정한 코드가 줄 길이를 _초과할
+수 있으며_, 그러면 [`line-too-long`](rules/line-too-long.md) (`E501`) 오류가 발생합니다.
 
 위의 어느 것도 Ruff의 기본 구성에는 포함되어 있지 않습니다. 하지만 이 규칙이나 상위 범주(예: `Q`)를 활성화했다면 린터의
-[`lint.ignore`](https://docs.astral.sh/ruff/settings/#lint_ignore) 설정으로 비활성화하는 것이 좋습니다.
+[`lint.ignore`](settings.md#lint_ignore) 설정으로 비활성화하는 것이 좋습니다.
 
 마찬가지로 다음 isort 설정도 피하는 것이 좋습니다. 기본값이 아닌 값으로 설정하면 포매터가 임포트 문을 처리하는 방식과 호환되지
 않습니다.
 
-- [`force-single-line`](https://docs.astral.sh/ruff/settings/#lint_isort_force-single-line)
-- [`force-wrap-aliases`](https://docs.astral.sh/ruff/settings/#lint_isort_force-wrap-aliases)
-- [`lines-after-imports`](https://docs.astral.sh/ruff/settings/#lint_isort_lines-after-imports)
-- [`lines-between-types`](https://docs.astral.sh/ruff/settings/#lint_isort_lines-between-types)
-- [`split-on-trailing-comma`](https://docs.astral.sh/ruff/settings/#lint_isort_split-on-trailing-comma)
+- [`force-single-line`](settings.md#lint_isort_force-single-line)
+- [`force-wrap-aliases`](settings.md#lint_isort_force-wrap-aliases)
+- [`lines-after-imports`](settings.md#lint_isort_lines-after-imports)
+- [`lines-between-types`](settings.md#lint_isort_lines-between-types)
+- [`split-on-trailing-comma`](settings.md#lint_isort_split-on-trailing-comma)
 
 이 설정 중 하나라도 기본값이 아닌 값으로 구성했다면 Ruff 구성에서 제거하는 것이 좋습니다.
 
@@ -563,7 +563,7 @@ f"this f-string has a multiline expression {['red', 'green', 'blue', 'yellow']} 
 Ruff가 f-문자열을 여러 줄로 나누기를 원한다면 f-문자열의 `{...}` 부분 어딘가에 줄 바꿈이 있도록 하세요.
 
 [self-documenting f-string]: https://realpython.com/python-f-strings/#self-documenting-expressions-for-debugging
-[configured quote style]: https://docs.astral.sh/ruff/settings/#format_quote-style
+[configured quote style]: settings.md#format_quote-style
 
 ### 메서드 체인의 플루언트 레이아웃
 

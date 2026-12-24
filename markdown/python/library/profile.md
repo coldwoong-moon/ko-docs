@@ -6,7 +6,7 @@
 
 ---
 
-Deprecated since version 3.15, will be removed in version 3.17.
+버전 3.15부터 폐지됨, 버전 3.17에서 제거 예정.
 
 `profile` 모듈은 폐지되었으며 파이썬 3.17에서 제거될 예정입니다. 대신 [`profiling.tracing`](profiling.tracing.md#module-profiling.tracing "profiling.tracing: Deterministic tracing profiler for Python programs.")을 사용하세요.
 

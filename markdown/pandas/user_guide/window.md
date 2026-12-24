@@ -239,7 +239,7 @@ Out[26]:
 dtype: float64
 ```
 
-지원되는 모든 집계 함수는 [Rolling window functions](https://pandas.pydata.org/docs/reference/window.html#api-functions-rolling "(pandasref에서)")을 참고하세요.
+지원되는 모든 집계 함수는 [롤링 윈도우 함수](../reference/window.md#api-functions-rolling)을 참고하세요.
 
 ### 윈도우를 가운데 맞추기
 
@@ -668,7 +668,7 @@ Out[73]:
 dtype: float64
 ```
 
-지원되는 모든 집계 함수는 [Weighted window functions](https://pandas.pydata.org/docs/reference/window.html#api-functions-window "(pandasref에서)")를 참고하세요.
+지원되는 모든 집계 함수는 [가중 윈도우 함수](../reference/window.md#api-functions-window)를 참고하세요.
 
 ## 확장 윈도우
 
@@ -696,7 +696,7 @@ Out[76]:
 4  2.0
 ```
 
-지원되는 모든 집계 함수는 [Expanding window functions](https://pandas.pydata.org/docs/reference/window.html#api-functions-expanding "(pandasref에서)")을 참고하세요.
+지원되는 모든 집계 함수는 [확장 윈도우 함수](../reference/window.md#api-functions-expanding)을 참고하세요.
 
 ## 지수 가중 윈도우
 
@@ -708,7 +708,7 @@ Out[76]:
 
 여기서 \(x_t\)는 입력, \(y_t\)는 결과, \(w_i\)는 가중치입니다.
 
-지원되는 모든 집계 함수는 [Exponentially-weighted window functions](https://pandas.pydata.org/docs/reference/window.html#api-functions-ewm "(pandasref에서)")을 참고하세요.
+지원되는 모든 집계 함수는 [지수 가중 윈도우 함수](../reference/window.md#api-functions-ewm)을 참고하세요.
 
 EW 함수는 두 가지 변형의 지수 가중치를 지원합니다. 기본값인 `adjust=True`는 가중치 \(w_i = (1 - \alpha)^i\)를 사용하며, 이는 다음과 같습니다
 

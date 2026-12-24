@@ -105,6 +105,6 @@ $ uv export --format cyclonedx1.5
 ## 다음 단계
 
 lockfile과 내보내기에 대한 자세한 내용은 [고정과 동기화](sync.md) 문서와
-[명령 레퍼런스](https://docs.astral.sh/uv/reference/cli/#uv-export)를 참조하세요.
+[명령 레퍼런스](../../reference/cli.md#uv-export)를 참조하세요.
 
 또는 계속해서 [프로젝트를 빌드하고 패키지 인덱스에 게시하는](../../guides/package.md) 방법을 알아보세요.

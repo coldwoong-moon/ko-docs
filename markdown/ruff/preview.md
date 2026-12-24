@@ -153,7 +153,7 @@ Ruff에는 모든 사용자에게 변경을 적용하기 전에 커뮤니티의 
     ruff check --extend-select HYP --preview
     ```
 
-현재 어떤 규칙이 미리 보기에 있는지 보려면 [규칙 레퍼런스](https://docs.astral.sh/ruff/rules/)를 방문하세요.
+현재 어떤 규칙이 미리 보기에 있는지 보려면 [규칙 레퍼런스](rules.md)를 방문하세요.
 
 ## 개별 미리 보기 규칙 선택하기
 

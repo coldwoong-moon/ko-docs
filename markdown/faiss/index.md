@@ -6,7 +6,7 @@ Faiss는 밀집 벡터의 효율적인 유사도 검색과 클러스터링을 �
 
 ## 소식
 
-최신 기능에 관한 자세한 정보는 [CHANGELOG.md](https://github.com/facebookresearch/faiss/blob/v1.16.1/CHANGELOG.md)를 참고하세요.
+최신 기능에 관한 자세한 정보는 [CHANGELOG.md](CHANGELOG.md)를 참고하세요.
 
 ## 소개
 

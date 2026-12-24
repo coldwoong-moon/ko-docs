@@ -34,7 +34,7 @@ Docker Engine에는 스토리지 드라이버가 명시적으로 구성되어 �
 
 !!! note "Note"
 
-    데몬 구성 파일을 편집해 스토리지 드라이버를 수정하는 것은 Docker Desktop에서 지원되지 않습니다. Docker Desktop은 기본적으로 [containerd 이미지 저장소](https://docs.docker.com/desktop/features/containerd/)를 사용합니다(새로 설치하는 경우 버전 4.34 이상). 다음 표는 루트리스 모드의 Docker Engine에도 적용되지 않습니다. 루트리스 모드에서 사용할 수 있는 드라이버는 [루트리스 모드 문서](../../security/rootless/index.md)를 참고하세요.
+    데몬 구성 파일을 편집해 스토리지 드라이버를 수정하는 것은 Docker Desktop에서 지원되지 않습니다. Docker Desktop은 기본적으로 [containerd 이미지 저장소](../../../desktop/features/containerd.md)를 사용합니다(새로 설치하는 경우 버전 4.34 이상). 다음 표는 루트리스 모드의 Docker Engine에도 적용되지 않습니다. 루트리스 모드에서 사용할 수 있는 드라이버는 [루트리스 모드 문서](../../security/rootless/index.md)를 참고하세요.
 
 이 절은 클래식 스토리지 드라이버에만 적용됩니다. containerd 이미지 저장소(Docker Engine 29.0 이상의 기본값)를 사용한다면 대신 [containerd 이미지 저장소 문서](../containerd.md)를 참고하세요.
 

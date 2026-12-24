@@ -4,7 +4,7 @@
 
 [Declarative](../../mapping_styles.md#orm-declarative-mapping) 매핑 API에 특화된 확장입니다.
 
-버전 1.4에서 변경: Declarative 확장의 대부분은 이제 SQLAlchemy ORM에 통합되었으며 `sqlalchemy.orm` 네임스페이스에서 임포트할 수 있습니다. 새 문서는 [선언적 매핑](../../mapping_styles.md#orm-declarative-mapping)을 참고하세요. 변경 사항의 개요는 [Declarative is now integrated into the ORM with new features](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-5508)을 참고하세요.
+버전 1.4에서 변경: Declarative 확장의 대부분은 이제 SQLAlchemy ORM에 통합되었으며 `sqlalchemy.orm` 네임스페이스에서 임포트할 수 있습니다. 새 문서는 [선언적 매핑](../../mapping_styles.md#orm-declarative-mapping)을 참고하세요. 변경 사항의 개요는 [Declarative가 새 기능과 함께 ORM에 통합됨](../../../changelog/migration_14.md#change-5508)을 참고하세요.
 
 | 객체 이름 | 설명 |
 | --- | --- |

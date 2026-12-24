@@ -391,7 +391,7 @@
 **property IMAP4.file**
   하부 소켓과 연결된 내부 [`BufferedReader`](io.md#io.BufferedReader "io.BufferedReader"). 이 프로퍼티는 레거시 목적으로 문서화되었지만 공개 인터페이스의 일부는 아닙니다. 호출자는 변경하기 전에 현재 파일이 닫히도록 할 책임이 있습니다.
 
-  Deprecated since version 3.15, will be removed in version 3.19.
+  버전 3.15부터 폐지됨, 버전 3.19에서 제거 예정.
 
 ## IMAP4 예
 

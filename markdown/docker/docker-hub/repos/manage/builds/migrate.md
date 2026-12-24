@@ -12,9 +12,9 @@
 
 CI 워크플로에 Docker Hub에서 이미지를 풀하고 Docker Hub로 푸시할 수 있는 권한을 부여하려면 먼저 액세스 토큰을 만들어야 합니다.
 
-- 개인 저장소의 경우: **Read & Write** 권한이 있는 [개인 액세스 토큰](https://docs.docker.com/security/access-tokens/personal-access-tokens/)을 만듭니다.
+- 개인 저장소의 경우: **Read & Write** 권한이 있는 [개인 액세스 토큰](../../../../security/access-tokens/personal-access-tokens.md)을 만듭니다.
 
-- 조직 저장소의 경우: 다음 권한이 있는 [조직 액세스 토큰](https://docs.docker.com/security/access-tokens/organization-access-tokens/)을 만듭니다.
+- 조직 저장소의 경우: 다음 권한이 있는 [조직 액세스 토큰](../../../../security/access-tokens/organization-access-tokens.md)을 만듭니다.
 
     - **Read public repositories**
     - 빌드가 풀해야 하는 모든 비공개 저장소에 대한 **Image Pull**

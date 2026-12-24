@@ -101,7 +101,7 @@ build-backend = "uv_build"
     [`pyproject.toml` 가이드](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/)를
     참조하세요.
 
-이 파일의 [`[tool.uv]`](https://docs.astral.sh/uv/reference/settings/) 섹션에서 uv의
+이 파일의 [`[tool.uv]`](../reference/settings.md) 섹션에서 uv의
 [구성 옵션](../concepts/configuration-files.md)도 지정합니다.
 
 ### `.python-version`
@@ -281,6 +281,6 @@ hello_world-0.1.0.tar.gz
 ## 다음 단계
 
 uv로 프로젝트에서 작업하는 방법을 더 알아보려면 [프로젝트 개념](../concepts/projects/index.md) 페이지와
-[명령 레퍼런스](https://docs.astral.sh/uv/reference/cli/#uv)를 참조하세요.
+[명령 레퍼런스](../reference/cli.md#uv)를 참조하세요.
 
 또는 계속 읽어 [uv lockfile을 다른 형식으로 내보내는](../concepts/projects/export.md) 방법을 알아보세요.

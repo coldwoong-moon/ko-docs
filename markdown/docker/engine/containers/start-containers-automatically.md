@@ -2,13 +2,13 @@
 
 # 컨테이너 자동으로 시작하기
 
-Docker는 컨테이너가 종료되거나 Docker가 다시 시작될 때 컨테이너를 자동으로 시작할지 제어하는 [재시작 정책](https://docs.docker.com/reference/cli/docker/container/run/#restart)을 제공합니다. Docker는 재시작 정책을 사용하고 프로세스 관리자로 컨테이너를 시작하는 것은 피하도록 권장합니다.
+Docker는 컨테이너가 종료되거나 Docker가 다시 시작될 때 컨테이너를 자동으로 시작할지 제어하는 [재시작 정책](../../reference/cli/docker/container/run.md#restart)을 제공합니다. Docker는 재시작 정책을 사용하고 프로세스 관리자로 컨테이너를 시작하는 것은 피하도록 권장합니다.
 
 재시작 정책은 `dockerd` 명령의 `--live-restore` 플래그와 다릅니다. `--live-restore`를 사용하면 Docker를 업그레이드하는 동안 컨테이너를 계속 실행할 수 있지만 네트워킹과 사용자 입력은 중단됩니다.
 
 ## 재시작 정책 사용하기
 
-컨테이너의 재시작 정책을 구성하려면 `docker run` 명령을 사용할 때 [`--restart`](https://docs.docker.com/reference/cli/docker/container/run/#restart) 플래그를 사용합니다. `--restart` 플래그의 값은 다음 가운데 하나일 수 있습니다.
+컨테이너의 재시작 정책을 구성하려면 `docker run` 명령을 사용할 때 [`--restart`](../../reference/cli/docker/container/run.md#restart) 플래그를 사용합니다. `--restart` 플래그의 값은 다음 가운데 하나일 수 있습니다.
 
 | 플래그                     | 설명 |
 | :------------------------- | :--- |
@@ -43,7 +43,7 @@ $ docker update --restart unless-stopped $(docker ps -q)
 
 - 컨테이너를 수동으로 중지하면 Docker 데몬이 다시 시작되거나 컨테이너를 수동으로 다시 시작할 때까지 재시작 정책이 무시됩니다. 이는 재시작 루프를 막습니다.
 
-- 재시작 정책은 컨테이너에만 적용됩니다. Swarm 서비스의 재시작 정책을 구성하려면 [서비스 재시작과 관련된 플래그](https://docs.docker.com/reference/cli/docker/service/create/)를 참고하세요.
+- 재시작 정책은 컨테이너에만 적용됩니다. Swarm 서비스의 재시작 정책을 구성하려면 [서비스 재시작과 관련된 플래그](../../reference/cli/docker/service/create.md)를 참고하세요.
 
 ### 포그라운드 컨테이너 다시 시작하기
 

@@ -21,11 +21,11 @@ Docker Hub는 선별된 카탈로그와 샌드박스 키트를 포함한 생성�
 
 각 서버는 격리된 컨테이너에서 실행되어 일관된 동작을 보장하고 구성의 번거로움을 최소화합니다. Claude Desktop이나 다른 MCP 클라이언트를 사용하는 개발자에게 이 카탈로그는 바로 끼워 쓸 수 있는 도구로 기능을 쉽게 확장하는 방법을 제공합니다.
 
-MCP 서버에 대해 자세히 알아보려면 [MCP Catalog와 Toolkit](https://docs.docker.com/ai/mcp-catalog-and-toolkit/)을 참고하세요.
+MCP 서버에 대해 자세히 알아보려면 [MCP Catalog와 Toolkit](../../desktop/features/mcp-catalog-and-toolkit/index.md)을 참고하세요.
 
 ## AI Models Catalog
 
-[AI Models Catalog](https://hub.docker.com/catalogs/models/)는 [Docker Model Runner](https://docs.docker.com/ai/model-runner/)와 함께 동작하는 선별된 신뢰할 수 있는 모델을 제공합니다. 이 카탈로그는 익숙한 Docker 도구로 가져오고, 실행하고, 상호 작용할 수 있는 미리 패키징된 모델을 바로 사용할 수 있게 제공해 AI 개발의 접근성을 높이도록 설계되었습니다.
+[AI Models Catalog](https://hub.docker.com/catalogs/models/)는 [Docker Model Runner](../../ai/model-runner/index.md)와 함께 동작하는 선별된 신뢰할 수 있는 모델을 제공합니다. 이 카탈로그는 익숙한 Docker 도구로 가져오고, 실행하고, 상호 작용할 수 있는 미리 패키징된 모델을 바로 사용할 수 있게 제공해 AI 개발의 접근성을 높이도록 설계되었습니다.
 
 AI Models Catalog와 Docker Model Runner를 사용하면 다음과 같은 일을 할 수 있습니다.
 
@@ -38,6 +38,6 @@ AI Models Catalog와 Docker Model Runner를 사용하면 다음과 같은 일을
 
 ## 샌드박스 키트
 
-[샌드박스 키트](https://hub.docker.com/search?type=sbx_kit)는 AI 코딩 에이전트가 [Docker Sandbox](https://docs.docker.com/sandboxes/)에서 실행되는 데 필요한 것, 즉 이미지, 도구, 자격 증명, 네트워크 규칙, 시작 명령을 패키징합니다.
+[샌드박스 키트](https://hub.docker.com/search?type=sbx_kit)는 AI 코딩 에이전트가 [Docker Sandbox](../../sandboxes/index.md)에서 실행되는 데 필요한 것, 즉 이미지, 도구, 자격 증명, 네트워크 규칙, 시작 명령을 패키징합니다.
 
-`sbx run`에 워크로드를 전달하고 `--kit`으로 믹스인을 추가합니다. `claude`와 `codex` 같은 내장 에이전트는 v3 워크로드를 사용하며 v3 믹스인만 받습니다. 자세한 내용은 [키트](https://docs.docker.com/sandboxes/kits/)를 참고하세요.
+`sbx run`에 워크로드를 전달하고 `--kit`으로 믹스인을 추가합니다. `claude`와 `codex` 같은 내장 에이전트는 v3 워크로드를 사용하며 v3 믹스인만 받습니다. 자세한 내용은 [키트](../../sandboxes/kits/index.md)를 참고하세요.

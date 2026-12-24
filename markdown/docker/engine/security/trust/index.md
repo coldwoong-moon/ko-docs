@@ -12,7 +12,7 @@ DCT를 통해 이미지 게시자는 이미지에 서명할 수 있고, 이미�
 
 !!! warning "Warning"
 
-    Docker 콘텐츠 신뢰(DCT)는 폐기되는 중입니다. `notary.docker.io`의 Notary v1 서비스는 2026년 12월 8일에 종료됩니다. 자세한 내용은 [Docker 콘텐츠 신뢰(DCT)](https://docs.docker.com/retired/#docker-content-trust-dct)를 참고하세요.
+    Docker 콘텐츠 신뢰(DCT)는 폐기되는 중입니다. `notary.docker.io`의 Notary v1 서비스는 2026년 12월 8일에 종료됩니다. 자세한 내용은 [Docker 콘텐츠 신뢰(DCT)](../../../retired.md#docker-content-trust-dct)를 참고하세요.
 
 ### 이미지 태그와 DCT
 

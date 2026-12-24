@@ -105,7 +105,7 @@ React 프런트엔드, Python API, PostgreSQL 데이터베이스라는 세 가�
 
     다음 지침에 따라 CLI로 컨테이너를 실행합니다.
 
-    1. CLI 터미널을 열고 [`docker run`](https://docs.docker.com/reference/cli/docker/container/run/) 명령으로 컨테이너를 시작합니다.
+    1. CLI 터미널을 열고 [`docker run`](../../../reference/cli/docker/container/run.md) 명령으로 컨테이너를 시작합니다.
 
         ```console
         $ docker run -d -p 8080:80 docker/welcome-to-docker
@@ -117,7 +117,7 @@ React 프런트엔드, Python API, PostgreSQL 데이터베이스라는 세 가�
 
     ### 실행 중인 컨테이너 보기
 
-    [`docker ps`](https://docs.docker.com/reference/cli/docker/container/ls/) 명령을 사용하면 컨테이너가 실행 중인지 확인할 수 있습니다.
+    [`docker ps`](../../../reference/cli/docker/container/ls.md) 명령을 사용하면 컨테이너가 실행 중인지 확인할 수 있습니다.
 
     ```console
     docker ps
@@ -150,7 +150,7 @@ React 프런트엔드, Python API, PostgreSQL 데이터베이스라는 세 가�
 
     1. `docker ps`를 실행해 컨테이너의 ID를 확인합니다.
 
-    2. 컨테이너 ID나 이름을 [`docker stop`](https://docs.docker.com/reference/cli/docker/container/stop/) 명령에 전달합니다.
+    2. 컨테이너 ID나 이름을 [`docker stop`](../../../reference/cli/docker/container/stop.md) 명령에 전달합니다.
 
         ```console
         docker stop <the-container-id>

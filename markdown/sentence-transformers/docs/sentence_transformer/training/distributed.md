@@ -57,7 +57,7 @@ Sentence Transformers는 데이터 병렬(Data Parallel, DP)과 분산 데이터
 - 학습하는 모델: [microsoft/mpnet-base](https://huggingface.co/microsoft/mpnet-base)(매개변수 133M)
 - 최대 시퀀스 길이: 384([sentence-transformers/all-mpnet-base-v2](https://huggingface.co/sentence-transformers/all-mpnet-base-v2)를 따름)
 - 학습 데이터세트: MultiNLI, SNLI, STSB(참고: 텍스트가 짧음)
-- 손실: MultiNLI와 SNLI에는 [`SoftmaxLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.SoftmaxLoss), STSB에는 [`CosineSimilarityLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.CosineSimilarityLoss)
+- 손실: MultiNLI와 SNLI에는 [`SoftmaxLoss`](../../package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.SoftmaxLoss), STSB에는 [`CosineSimilarityLoss`](../../package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.CosineSimilarityLoss)
 - 디바이스당 배치 크기: 32
 
 | 전략 | 실행 방법 | 초당 샘플 수 |

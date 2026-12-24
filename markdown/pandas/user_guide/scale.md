@@ -268,8 +268,8 @@ In [33]: %%time
    ....:     counts = counts.add(df["name"].value_counts(), fill_value=0)
    ....: counts.astype(int)
    ....: 
-CPU times: user 392 ms, sys: 71.7 ms, total: 463 ms
-Wall time: 323 ms
+CPU times: user 468 ms, sys: 91.6 ms, total: 560 ms
+Wall time: 372 ms
 Out[33]: 
 name
 Alice      1994645

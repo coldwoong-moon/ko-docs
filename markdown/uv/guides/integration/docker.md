@@ -379,7 +379,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync
 ```
 
-[`UV_LINK_MODE`](https://docs.astral.sh/uv/reference/settings/#link-mode)를 변경하면, 캐시와 동기화 대상이 서로 다른 파일
+[`UV_LINK_MODE`](../../reference/settings.md#link-mode)를 변경하면, 캐시와 동기화 대상이 서로 다른 파일
 시스템에 있어서 파일을 링크할 수 없다는 경고가 표시되지 않습니다.
 
 캐시를 마운트하지 않는다면 `--no-cache` 플래그를 사용하거나 `UV_NO_CACHE`를 설정하여 이미지 크기를 줄일 수

@@ -13,12 +13,12 @@ Sentence Transformers를 [설치](../../installation.md)했다면 Multi-Vector E
 
 !!! info "문서"
 
-    1. [`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)
-    2. [`MultiVectorEncoder.encode`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.encode)
-    3. [`MultiVectorEncoder.encode_query`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.encode_query)
-    4. [`MultiVectorEncoder.encode_document`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.encode_document)
-    5. [`MultiVectorEncoder.similarity`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.similarity)
-    6. [`MultiVectorEncoder.similarity_pairwise`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.similarity_pairwise)
+    1. [`MultiVectorEncoder`](../../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)
+    2. [`MultiVectorEncoder.encode`](../../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.encode)
+    3. [`MultiVectorEncoder.encode_query`](../../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.encode_query)
+    4. [`MultiVectorEncoder.encode_document`](../../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.encode_document)
+    5. [`MultiVectorEncoder.similarity`](../../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.similarity)
+    6. [`MultiVectorEncoder.similarity_pairwise`](../../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.similarity_pairwise)
     7. [추론 속도 높이기](efficiency.md)
     8. [커널 가속](kernels.md)
 
@@ -49,7 +49,7 @@ print(scores)
 # tensor([[9.1129, 8.8769]])
 ```
 
-일부 Multi-Vector Encoder 모델은 텍스트 외의 입력도 지원하며, 가장 대표적인 것이 시각적 문서 검색용 페이지 이미지입니다. 모달리티 지원 여부는 [`model.modalities`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.modalities)와 [`model.supports()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.supports)로 확인하세요. 허용되는 표현, 메타데이터, 배치 처리는 [입력 형식](../../input_formats.md)을 참고하세요.
+일부 Multi-Vector Encoder 모델은 텍스트 외의 입력도 지원하며, 가장 대표적인 것이 시각적 문서 검색용 페이지 이미지입니다. 모달리티 지원 여부는 [`model.modalities`](../../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.modalities)와 [`model.supports()`](../../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.supports)로 확인하세요. 허용되는 표현, 메타데이터, 배치 처리는 [입력 형식](../../input_formats.md)을 참고하세요.
 
 다음 예제는 ColQwen2.5 모델을 불러와 텍스트 쿼리와 페이지 이미지의 점수를 직접 계산하며, OCR을 완전히 생략합니다.
 
@@ -100,7 +100,7 @@ print(scores)
 #         [ 7.2012, 14.7207,  6.9414,  6.9746]])
 ```
 
-검색에는 [`encode_query()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.encode_query)와 [`encode_document()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.encode_document)를 사용하세요. 이 메서드들은 올바른 접두사 토큰(`[Q]` / `[D]`)과 최대 길이를 설정하고, 모델에 설정된 문서 측 스킵리스트(skiplist)를 적용합니다(기본값은 비어 있지만, 기존 ColBERT / PyLate 체크포인트는 구두점 토큰으로 미리 채워져 있음). 쿼리 확장이 활성화되어 있으면 쿼리는 추가로 설정된 길이까지 확장됩니다.
+검색에는 [`encode_query()`](../../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.encode_query)와 [`encode_document()`](../../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.encode_document)를 사용하세요. 이 메서드들은 올바른 접두사 토큰(`[Q]` / `[D]`)과 최대 길이를 설정하고, 모델에 설정된 문서 측 스킵리스트(skiplist)를 적용합니다(기본값은 비어 있지만, 기존 ColBERT / PyLate 체크포인트는 구두점 토큰으로 미리 채워져 있음). 쿼리 확장이 활성화되어 있으면 쿼리는 추가로 설정된 길이까지 확장됩니다.
 
 접두사 토큰은 모델의 `"query"`와 `"document"` 프롬프트로 저장되므로, 각 메서드가 앞에 정확히 무엇을 붙이는지 확인할 수 있습니다.
 

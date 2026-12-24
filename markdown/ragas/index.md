@@ -38,7 +38,7 @@ Ragas는 AI 애플리케이션을 "감으로 확인하는 방식"에서 체계�
 
     더 깊이 파고들기 위한 API 문서와 기술적 세부 사항입니다.
 
-    [레퍼런스](https://docs.ragas.io/en/stable/references/)
+    [레퍼런스](references/index.md)
 
 
 ## 평가를 사용해 AI 애플리케이션을 개선하는 데 도움이 필요하신가요?

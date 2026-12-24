@@ -2221,7 +2221,7 @@ True
 
     [`_fields_`](#ctypes.Structure._fields_ "ctypes.Structure._fields_")가 대입될 때 `_pack_`이 이미 정의되어 있어야 합니다. 그렇지 않으면 아무 효과가 없습니다.
 
-    Deprecated since version 3.14, will be removed in version 3.19: 역사적인 이유로, `_pack_`이 0이 아니면 기본적으로 MSVC 호환 배치가 사용됩니다. 윈도우가 아닌 플랫폼에서 이 기본값은 폐지되었으며 파이썬 3.19에서 에러가 될 예정입니다. 의도한 것이라면, [`_layout_`](#ctypes.Structure._layout_ "ctypes.Structure._layout_")을 `'ms'`로 명시적으로 설정하세요.
+    버전 3.14부터 폐지됨, 버전 3.19에서 제거 예정: 역사적인 이유로, `_pack_`이 0이 아니면 기본적으로 MSVC 호환 배치가 사용됩니다. 윈도우가 아닌 플랫폼에서 이 기본값은 폐지되었으며 파이썬 3.19에서 에러가 될 예정입니다. 의도한 것이라면, [`_layout_`](#ctypes.Structure._layout_ "ctypes.Structure._layout_")을 `'ms'`로 명시적으로 설정하세요.
 
   **_align_**
     메모리에 패킹하거나 메모리에서 언패킹할 때 구조체의 정렬을 늘릴 수 있도록 하는 선택적 작은 정수.

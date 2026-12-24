@@ -2,7 +2,7 @@
 
 # GitHub Actions에서 이름 있는 컨텍스트 사용하기
 
-[추가 빌드 컨텍스트](https://docs.docker.com/reference/cli/docker/buildx/build/#build-context)를 정의하고 Dockerfile에서 `FROM name`이나 `--from=name`으로 접근할 수 있습니다. Dockerfile이 같은 이름의 스테이지를 정의하면 그 스테이지가 덮어써집니다.
+[추가 빌드 컨텍스트](../../../reference/cli/docker/buildx/build.md#build-context)를 정의하고 Dockerfile에서 `FROM name`이나 `--from=name`으로 접근할 수 있습니다. Dockerfile이 같은 이름의 스테이지를 정의하면 그 스테이지가 덮어써집니다.
 
 GitHub Actions에서 다른 빌드의 결과를 재사용하거나 워크플로에서 이미지를 특정 태그로 고정할 때 유용할 수 있습니다.
 

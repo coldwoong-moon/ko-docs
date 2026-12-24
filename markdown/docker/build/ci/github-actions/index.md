@@ -11,7 +11,7 @@ GitHub Actions는 빌드, 테스트, 배포 파이프라인을 자동화합니�
 ### 사전 요구 사항
 
 - 루트에 애플리케이션과 `Dockerfile`이 있는 GitHub 저장소.
-- Docker Hub 계정과 이미지를 푸시할 권한이 있는 [개인 액세스 토큰](https://docs.docker.com/security/access-tokens/personal-access-tokens/).
+- Docker Hub 계정과 이미지를 푸시할 권한이 있는 [개인 액세스 토큰](../../../security/access-tokens/personal-access-tokens.md).
 
 ### GitHub 저장소 구성하기
 

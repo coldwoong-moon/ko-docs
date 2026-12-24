@@ -46,7 +46,7 @@ Python에서 C 코드를 호출할 때 주의하지 않으면 Python이 충돌�
 
 F2PY를 사용하면 Fortran 77/90/95 코드의 루틴과 연결되는 확장 모듈을 자동으로 만들 수 있습니다. F2PY는 Fortran 77/90/95 코드를 구문 분석하여 발견한 서브루틴의 Python 시그니처를 자동으로 생성할 수 있으며, 인터페이스 정의 파일을 만들어(또는 f2py가 생성한 파일을 수정하여) 서브루틴이 Python과 연결되는 방식을 안내할 수도 있습니다.
 
-자세한 정보와 예제는 [F2PY 문서](https://numpy.org/doc/2.5/f2py/index.html#f2py "(numpyref에서)")를 참고하세요.
+자세한 정보와 예제는 [F2PY 문서](../f2py/index.md#f2py)를 참고하세요.
 
 컴파일된 코드를 연결하는 f2py 방식은 현재 가장 정교하고 통합된 접근 방식입니다. Python과 컴파일된 코드를 깔끔하게 분리하면서도 확장 모듈을 별도로 배포할 수 있게 해 줍니다. 유일한 단점은 사용자가 코드를 설치하려면 Fortran 컴파일러가 있어야 한다는 것입니다. 그러나 무료 컴파일러인 g77, gfortran, g95와 고품질 상용 컴파일러가 있으므로 이 제한은 특별히 부담스럽지 않습니다. 저희 의견으로는 Fortran은 여전히 과학 계산을 위한 빠르고 명확한 코드를 작성하는 가장 쉬운 방법입니다. 복소수와 다차원 인덱싱을 가장 직관적인 방식으로 처리합니다. 그러나 일부 Fortran 컴파일러는 직접 잘 작성한 C 코드만큼 코드를 최적화하지 못한다는 점에 유의하세요.
 
@@ -277,7 +277,7 @@ Python int/long, 문자열, unicode 객체는 필요에 따라 동등한 ctypes 
 
 NumPy는 두 방법을 모두 사용하지만 더 안전할 수 있는 두 번째 방법을 선호합니다. ndarray의 ctypes 어트리뷰트는 `_as_parameter_` 어트리뷰트를 가진 객체를 반환하며, 이 어트리뷰트는 연결된 ndarray의 주소를 나타내는 정수를 반환합니다. 따라서 ndarray의 데이터에 대한 포인터를 기대하는 함수에 이 ctypes 어트리뷰트 객체를 직접 전달할 수 있습니다. 호출자는 ndarray 객체의 타입과 형상이 올바르고 올바른 플래그가 설정되어 있는지 확인해야 합니다. 그렇지 않고 부적절한 배열의 데이터 포인터를 전달하면 고약한 충돌이 일어날 위험이 있습니다.
 
-두 번째 방법을 구현하기 위해 NumPy는 [`numpy.ctypeslib`](https://numpy.org/doc/2.5/reference/routines.ctypeslib.html#module-numpy.ctypeslib "(numpyref에서)") 모듈에서 클래스 팩토리 함수 [`ndpointer`](#ndpointer "ndpointer")를 제공합니다. 이 클래스 팩토리 함수는 ctypes 함수의 argtypes 어트리뷰트 항목에 넣을 수 있는 적절한 클래스를 만듭니다. 이 클래스에는 from_param 메서드가 있으며, ctypes는 이 메서드를 사용해 함수에 전달된 모든 ndarray를 ctypes가 인식하는 객체로 변환합니다. 이 과정에서 변환은 사용자가 [`ndpointer`](#ndpointer "ndpointer") 호출에서 지정한 ndarray의 모든 특성을 검사합니다. 검사할 수 있는 ndarray의 측면에는 전달된 배열의 데이터 타입, 차원 수, 형상 및/또는 플래그 상태가 포함됩니다. from_param 메서드의 반환값은 배열의 ctypes 어트리뷰트이며, (배열 데이터 영역을 가리키는 `_as_parameter_` 어트리뷰트를 포함하므로) ctypes가 직접 사용할 수 있습니다.
+두 번째 방법을 구현하기 위해 NumPy는 [`numpy.ctypeslib`](../reference/routines.ctypeslib.md#module-numpy.ctypeslib "numpy.ctypeslib") 모듈에서 클래스 팩토리 함수 [`ndpointer`](#ndpointer "ndpointer")를 제공합니다. 이 클래스 팩토리 함수는 ctypes 함수의 argtypes 어트리뷰트 항목에 넣을 수 있는 적절한 클래스를 만듭니다. 이 클래스에는 from_param 메서드가 있으며, ctypes는 이 메서드를 사용해 함수에 전달된 모든 ndarray를 ctypes가 인식하는 객체로 변환합니다. 이 과정에서 변환은 사용자가 [`ndpointer`](#ndpointer "ndpointer") 호출에서 지정한 ndarray의 모든 특성을 검사합니다. 검사할 수 있는 ndarray의 측면에는 전달된 배열의 데이터 타입, 차원 수, 형상 및/또는 플래그 상태가 포함됩니다. from_param 메서드의 반환값은 배열의 ctypes 어트리뷰트이며, (배열 데이터 영역을 가리키는 `_as_parameter_` 어트리뷰트를 포함하므로) ctypes가 직접 사용할 수 있습니다.
 
 ndarray의 ctypes 어트리뷰트에는 배열에 대한 추가 정보를 ctypes 함수에 전달할 때 편리할 수 있는 추가 어트리뷰트도 있습니다. **data**, **shape**, **strides** 어트리뷰트는 배열의 데이터 영역, 형상, 스트라이드에 해당하는 ctypes 호환 타입을 제공할 수 있습니다. data 어트리뷰트는 데이터 영역에 대한 포인터를 나타내는 `c_void_p`를 반환합니다. shape와 strides 어트리뷰트는 각각 ctypes 정수의 배열(또는 0차원 배열이면 NULL 포인터를 나타내는 None)을 반환합니다. 이 배열의 기본 ctype은 플랫폼의 포인터와 크기가 같은 ctype 정수입니다. `data_as({ctype})`, `shape_as(<base ctype>)`, `strides_as(<base ctype>)` 메서드도 있습니다. 이들은 데이터를 원하는 ctype 객체로 반환하고, shape/strides 배열을 원하는 기반 기본 타입을 사용해 반환합니다. 편의를 위해 `ctypeslib` 모듈에는 플랫폼의 `c_void_p`와 크기가 같은 ctypes 정수 데이터 타입 `c_intp`도 있습니다(ctypes가 설치되어 있지 않으면 값은 None입니다).
 

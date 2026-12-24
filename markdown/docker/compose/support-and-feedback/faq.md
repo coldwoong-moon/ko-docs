@@ -22,7 +22,7 @@ Docker Compose 명령줄 바이너리의 버전 2는 2020년에 발표되었으�
 
 ### 왜 서비스를 다시 만들거나 중지하는 데 10초가 걸리나요?
 
-`docker compose stop` 명령은 `SIGTERM`을 보내 컨테이너를 중지하려고 시도합니다. 그런 다음 [기본 타임아웃인 10초](https://docs.docker.com/reference/cli/docker/compose/stop/) 동안 기다립니다. 타임아웃이 지나면 컨테이너를 강제로 종료하기 위해 `SIGKILL`을 보냅니다. 이 타임아웃을 기다리고 있다면 컨테이너가 `SIGTERM` 시그널을 받았을 때 종료되지 않는다는 뜻입니다.
+`docker compose stop` 명령은 `SIGTERM`을 보내 컨테이너를 중지하려고 시도합니다. 그런 다음 [기본 타임아웃인 10초](../../reference/cli/docker/compose/stop.md) 동안 기다립니다. 타임아웃이 지나면 컨테이너를 강제로 종료하기 위해 `SIGKILL`을 보냅니다. 이 타임아웃을 기다리고 있다면 컨테이너가 `SIGTERM` 시그널을 받았을 때 종료되지 않는다는 뜻입니다.
 
 컨테이너에서 [프로세스가 시그널을 처리하는](https://medium.com/@gchudnov/trapping-signals-in-docker-containers-7a57fdda7d86) 이 문제에 대해서는 이미 많은 글이 나와 있습니다.
 

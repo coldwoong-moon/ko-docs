@@ -143,7 +143,7 @@ uv는 빌드 시스템의 존재 여부로 프로젝트 가상 환경에 설치�
 - 플랫 레이아웃 사용
 
 uv는 보통 [빌드 시스템](#build-systems)의 선언으로 프로젝트를 패키징해야 하는지 판단하지만,
-[`tool.uv.package`](https://docs.astral.sh/uv/reference/settings/#package) 설정으로 이 동작을 재정의할 수도 있습니다.
+[`tool.uv.package`](../../reference/settings.md#package) 설정으로 이 동작을 재정의할 수도 있습니다.
 
 `tool.uv.package = true`로 설정하면 프로젝트를 강제로 빌드하여 프로젝트 환경에 설치합니다. 빌드 시스템이 정의되어 있지
 않으면 uv는 setuptools 레거시 백엔드를 사용합니다.
@@ -202,7 +202,7 @@ $ python -c "import sysconfig; print(sysconfig.get_config_var('prefix'))"
 이러한 문제를 해결하기 위해 uv는 빌드 격리 동작을 수정하는 두 가지 방법을 지원합니다:
 
 1. **빌드 의존성 목록 보강하기**: 격리된 환경에 패키지를 설치하되,
-   [`extra-build-dependencies`](https://docs.astral.sh/uv/reference/settings/#extra-build-dependencies) 설정을 통해 패키지 자체가
+   [`extra-build-dependencies`](../../reference/settings.md#extra-build-dependencies) 설정을 통해 패키지 자체가
    선언하지 않은 추가 빌드 의존성을 사용할 수 있습니다. `flash-attn` 같은 패키지의 경우 (`torch` 같은) 빌드 의존성이
    프로젝트 환경에 설치되었거나 설치될 패키지의 버전과 일치하도록 강제할 수도 있습니다.
 
@@ -215,7 +215,7 @@ $ python -c "import sysconfig; print(sysconfig.get_config_var('prefix'))"
 ### 빌드 의존성 보강하기
 
 특정 패키지의 빌드 의존성 목록을 보강하려면 `pyproject.toml`의
-[`extra-build-dependencies`](https://docs.astral.sh/uv/reference/settings/#extra-build-dependencies) 목록에 추가하세요.
+[`extra-build-dependencies`](../../reference/settings.md#extra-build-dependencies) 목록에 추가하세요.
 
 예를 들어 `cython`을 추가 빌드 의존성으로 하여 `cchardet`를 빌드하려면 `pyproject.toml`에 다음을 포함하세요:
 
@@ -351,7 +351,7 @@ flash-attn = ["torch==2.6.0"]
 
 마찬가지로 이전 버전의 `flash-attn`은 정적 메타데이터를 선언하지 않았으므로 `match-runtime = true`를 바로 지원하지
 못했습니다. 하지만 `axolotl`과 달리 `flash-attn`은 빌드 환경의 동적 속성에 따라 의존성이 달라지지 않았습니다. 따라서
-사용자는 대신 [`dependency-metadata`](https://docs.astral.sh/uv/reference/settings/#dependency-metadata) 설정을 통해 `flash-attn`
+사용자는 대신 [`dependency-metadata`](../../reference/settings.md#dependency-metadata) 설정을 통해 `flash-attn`
 메타데이터를 미리 제공하여, 의존성 해결 단계에서 패키지를 빌드할 필요를 없앨 수 있었습니다. 예를 들어 `flash-attn`
 메타데이터를 미리 제공하려면 다음과 같이 합니다:
 
@@ -502,7 +502,7 @@ $ uv pip install torch setuptools
 $ uv sync
 ```
 
-또는 대신 [`dependency-metadata`](https://docs.astral.sh/uv/reference/settings/#dependency-metadata) 설정을 통해 `flash-attn`
+또는 대신 [`dependency-metadata`](../../reference/settings.md#dependency-metadata) 설정을 통해 `flash-attn`
 메타데이터를 미리 제공하여, 의존성 해결 단계에서 패키지를 빌드할 필요를 없앨 수 있습니다. 예를 들어 `flash-attn`
 메타데이터를 미리 제공하려면 다음과 같이 합니다:
 

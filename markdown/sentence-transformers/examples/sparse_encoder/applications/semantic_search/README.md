@@ -23,11 +23,11 @@
 
 !!! info "문서"
 
-    1. [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)
-    2. [`SparseEncoder.encode_query`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_query)
-    3. [`SparseEncoder.encode_document`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_document)
+    1. [`SparseEncoder`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)
+    2. [`SparseEncoder.encode_query`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_query)
+    3. [`SparseEncoder.encode_document`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_document)
     4. `semantic_search()`
-    5. [`SparseEncoder.similarity`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity)
+    5. [`SparseEncoder.similarity`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity)
     6. [naver/splade-cocondenser-ensembledistil](https://huggingface.co/naver/splade-cocondenser-ensembledistil)
 
 ```python
@@ -144,10 +144,10 @@ for query_id, query in enumerate(queries):
 
 !!! info "문서"
 
-    1. [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)
-    2. [`SparseEncoder.encode_query`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_query)
-    3. [`SparseEncoder.encode_document`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_document)
-    4. [`semantic_search_qdrant`](https://www.sbert.net/docs/package_reference/sparse_encoder/search_engines.html#sentence_transformers.sparse_encoder.search_engines.semantic_search_qdrant)
+    1. [`SparseEncoder`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)
+    2. [`SparseEncoder.encode_query`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_query)
+    3. [`SparseEncoder.encode_document`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_document)
+    4. [`semantic_search_qdrant`](../../../../docs/package_reference/sparse_encoder/search_engines.md#sentence_transformers.sparse_encoder.search_engines.semantic_search_qdrant)
     5. [naver/splade-cocondenser-ensembledistil](https://huggingface.co/naver/splade-cocondenser-ensembledistil)
     6. [sentence-transformers/natural-questions](https://huggingface.co/datasets/sentence-transformers/natural-questions)
 
@@ -221,10 +221,10 @@ while True:
 
 !!! info "문서"
 
-    1. [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)
-    2. [`SparseEncoder.encode_query`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_query)
-    3. [`SparseEncoder.encode_document`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_document)
-    4. [`semantic_search_opensearch`](https://www.sbert.net/docs/package_reference/sparse_encoder/search_engines.html#sentence_transformers.sparse_encoder.search_engines.semantic_search_opensearch)
+    1. [`SparseEncoder`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)
+    2. [`SparseEncoder.encode_query`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_query)
+    3. [`SparseEncoder.encode_document`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_document)
+    4. [`semantic_search_opensearch`](../../../../docs/package_reference/sparse_encoder/search_engines.md#sentence_transformers.sparse_encoder.search_engines.semantic_search_opensearch)
     5. [opensearch-project/opensearch-neural-sparse-encoding-doc-v3-distill](https://huggingface.co/opensearch-project/opensearch-neural-sparse-encoding-doc-v3-distill)
     6. [sentence-transformers/natural-questions](https://huggingface.co/datasets/sentence-transformers/natural-questions)
 
@@ -319,10 +319,10 @@ while True:
 
 !!! info "문서"
 
-    1. [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)
-    2. [`SparseEncoder.encode_query`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_query)
-    3. [`SparseEncoder.encode_document`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_document)
-    4. [`semantic_search_elasticsearch`](https://www.sbert.net/docs/package_reference/sparse_encoder/search_engines.html#sentence_transformers.sparse_encoder.search_engines.semantic_search_elasticsearch)
+    1. [`SparseEncoder`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)
+    2. [`SparseEncoder.encode_query`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_query)
+    3. [`SparseEncoder.encode_document`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_document)
+    4. [`semantic_search_elasticsearch`](../../../../docs/package_reference/sparse_encoder/search_engines.md#sentence_transformers.sparse_encoder.search_engines.semantic_search_elasticsearch)
     5. [naver/splade-cocondenser-ensembledistil](https://huggingface.co/naver/splade-cocondenser-ensembledistil)
     6. [sentence-transformers/natural-questions](https://huggingface.co/datasets/sentence-transformers/natural-questions)
 
@@ -398,10 +398,10 @@ while True:
 
 !!! info "문서"
 
-    1. [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)
-    2. [`SparseEncoder.encode_query`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_query)
-    3. [`SparseEncoder.encode_document`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_document)
-    4. [`semantic_search_seismic`](https://www.sbert.net/docs/package_reference/sparse_encoder/search_engines.html#sentence_transformers.sparse_encoder.search_engines.semantic_search_seismic)
+    1. [`SparseEncoder`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)
+    2. [`SparseEncoder.encode_query`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_query)
+    3. [`SparseEncoder.encode_document`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_document)
+    4. [`semantic_search_seismic`](../../../../docs/package_reference/sparse_encoder/search_engines.md#sentence_transformers.sparse_encoder.search_engines.semantic_search_seismic)
     5. [naver/splade-cocondenser-ensembledistil](https://huggingface.co/naver/splade-cocondenser-ensembledistil)
     6. [sentence-transformers/natural-questions](https://huggingface.co/datasets/sentence-transformers/natural-questions)
 
@@ -477,7 +477,7 @@ while True:
 
 !!! info "문서"
 
-    1. [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)
+    1. [`SparseEncoder`](../../../../docs/package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)
     2. [rasyosef/splade-tiny](https://huggingface.co/rasyosef/splade-tiny)
     3. [rasyosef/splade-mini](https://huggingface.co/rasyosef/splade-mini)
     4. [sentence-transformers/natural-questions](https://huggingface.co/datasets/sentence-transformers/natural-questions)

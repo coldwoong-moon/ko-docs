@@ -78,7 +78,7 @@ nokeyword_cfunc (PyObject *dummy, PyObject *args)
 }
 ```
 
-dummy 인수는 이 맥락에서 사용되지 않으며 무시해도 안전합니다. *args* 인수에는 함수에 전달된 모든 인수가 튜플로 들어 있습니다. 이 시점에서 무엇이든 할 수 있지만, 입력 인수를 관리하는 가장 쉬운 방법은 보통 `PyArg_ParseTuple` (args, format_string, addresses_to_C_variables…) 또는 `PyArg_UnpackTuple` (tuple, “name”, min, max, …)을 호출하는 것입니다. 첫 번째 함수의 사용법은 Python C-API 레퍼런스 매뉴얼의 5.5절(인수 구문 분석과 값 만들기)에 잘 설명되어 있습니다. 특히 변환 함수를 사용해 Python 객체와 C 객체 사이를 오가는 “O&” 형식에 주의를 기울여야 합니다. 다른 모든 형식 함수는 (대부분) 이 일반 규칙의 특수한 경우로 생각할 수 있습니다. NumPy C-API에는 유용할 수 있는 변환 함수가 여럿 정의되어 있습니다. 특히 [`PyArray_DescrConverter`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_DescrConverter "(numpyref에서)") 함수는 임의의 데이터 타입 지정을 지원하는 데 매우 유용합니다. 이 함수는 유효한 모든 데이터 타입 Python 객체를 [PyArray_Descr](https://numpy.org/doc/2.5/reference/c-api/types-and-structures.html#c.PyArray_Descr "(numpyref에서)")* 객체로 변환합니다. 채워야 할 C 변수의 주소를 전달하는 것을 잊지 마세요.
+dummy 인수는 이 맥락에서 사용되지 않으며 무시해도 안전합니다. *args* 인수에는 함수에 전달된 모든 인수가 튜플로 들어 있습니다. 이 시점에서 무엇이든 할 수 있지만, 입력 인수를 관리하는 가장 쉬운 방법은 보통 `PyArg_ParseTuple` (args, format_string, addresses_to_C_variables…) 또는 `PyArg_UnpackTuple` (tuple, “name”, min, max, …)을 호출하는 것입니다. 첫 번째 함수의 사용법은 Python C-API 레퍼런스 매뉴얼의 5.5절(인수 구문 분석과 값 만들기)에 잘 설명되어 있습니다. 특히 변환 함수를 사용해 Python 객체와 C 객체 사이를 오가는 “O&” 형식에 주의를 기울여야 합니다. 다른 모든 형식 함수는 (대부분) 이 일반 규칙의 특수한 경우로 생각할 수 있습니다. NumPy C-API에는 유용할 수 있는 변환 함수가 여럿 정의되어 있습니다. 특히 [`PyArray_DescrConverter`](../reference/c-api/array.md#c.PyArray_DescrConverter "PyArray_DescrConverter") 함수는 임의의 데이터 타입 지정을 지원하는 데 매우 유용합니다. 이 함수는 유효한 모든 데이터 타입 Python 객체를 [PyArray_Descr](../reference/c-api/types-and-structures.md#c.PyArray_Descr "PyArray_Descr")* 객체로 변환합니다. 채워야 할 C 변수의 주소를 전달하는 것을 잊지 마세요.
 
 NumPy 소스 코드 곳곳에 `PyArg_ParseTuple` 사용법의 예가 많이 있습니다. 표준 사용법은 다음과 같습니다.
 
@@ -90,7 +90,7 @@ if (!PyArg_ParseTuple(args, "OO&", &input,
                       &dtype)) return NULL;
 ```
 
-“O” 형식 문자열을 사용하면 객체에 대한 *빌린* 참조를 얻는다는 점을 명심해야 합니다. 그러나 변환 함수는 보통 어떤 형태로든 메모리 처리가 필요합니다. 이 예에서 변환이 성공하면 *dtype*은 [PyArray_Descr](https://numpy.org/doc/2.5/reference/c-api/types-and-structures.html#c.PyArray_Descr "(numpyref에서)")* 객체에 대한 새 참조를 갖고, *input*은 빌린 참조를 갖습니다. 따라서 이 변환이 다른 변환(예를 들어 정수로의 변환)과 함께 쓰였고 데이터 타입 변환은 성공했지만 정수 변환이 실패했다면, 반환하기 전에 데이터 타입 객체에 대한 참조 카운트를 해제해야 합니다. 이를 위한 일반적인 방법은 `PyArg_ParseTuple`을 호출하기 전에 *dtype*을 `NULL`로 설정한 다음, 반환하기 전에 *dtype*에 `Py_XDECREF`를 사용하는 것입니다.
+“O” 형식 문자열을 사용하면 객체에 대한 *빌린* 참조를 얻는다는 점을 명심해야 합니다. 그러나 변환 함수는 보통 어떤 형태로든 메모리 처리가 필요합니다. 이 예에서 변환이 성공하면 *dtype*은 [PyArray_Descr](../reference/c-api/types-and-structures.md#c.PyArray_Descr "PyArray_Descr")* 객체에 대한 새 참조를 갖고, *input*은 빌린 참조를 갖습니다. 따라서 이 변환이 다른 변환(예를 들어 정수로의 변환)과 함께 쓰였고 데이터 타입 변환은 성공했지만 정수 변환이 실패했다면, 반환하기 전에 데이터 타입 객체에 대한 참조 카운트를 해제해야 합니다. 이를 위한 일반적인 방법은 `PyArg_ParseTuple`을 호출하기 전에 *dtype*을 `NULL`로 설정한 다음, 반환하기 전에 *dtype*에 `Py_XDECREF`를 사용하는 것입니다.
 
 입력 인수를 처리한 다음에는 실제로 작업을 수행하는 코드를 작성합니다(필요에 따라 다른 함수를 호출할 가능성이 큽니다). C 함수의 마지막 단계는 무언가를 반환하는 것입니다. 오류가 발생하면 `NULL`을 반환해야 합니다(오류가 실제로 설정되었는지 확인하세요). 아무것도 반환하지 않아야 한다면 `Py_None`을 증가시키고 그것을 반환합니다. 단일 객체를 반환해야 한다면 그 객체를 반환합니다(먼저 그 객체에 대한 참조를 소유하고 있는지 확인합니다). 여러 객체를 반환해야 한다면 튜플을 반환해야 합니다. `Py_BuildValue` (format_string, c_variables…) 함수를 사용하면 C 변수에서 Python 객체의 튜플을 쉽게 만들 수 있습니다. 형식 문자열에서 ‘N’과 ‘O’의 차이에 특히 주의하세요. 그렇지 않으면 메모리 누수를 만들기 쉽습니다. ‘O’ 형식 문자열은 대응하는 PyObject* C 변수의 참조 카운트를 증가시키는 반면, ‘N’ 형식 문자열은 대응하는 PyObject* C 변수에 대한 참조를 가로챕니다. 객체에 대한 참조를 이미 만들었고 그 참조를 튜플에 넘기기만 하면 되는 경우에는 ‘N’을 사용해야 합니다. 객체에 대한 빌린 참조만 있고 튜플에 제공할 참조를 만들어야 하는 경우에는 ‘O’를 사용해야 합니다.
 
@@ -112,7 +112,7 @@ kwds 인수는 키가 키워드 인수의 이름이고 값이 해당 키워드 �
 
 ### 참조 카운팅
 
-확장 모듈을 작성할 때 가장 큰 어려움은 참조 카운팅입니다. 이는 f2py, weave, Cython, ctypes 등이 인기 있는 중요한 이유입니다. 참조 카운트를 잘못 처리하면 메모리 누수부터 세그멘테이션 오류까지 여러 문제가 생길 수 있습니다. 참조 카운트를 올바르게 처리하기 위해 제가 아는 유일한 전략은 피와 땀과 눈물입니다. 먼저 모든 Python 변수에는 참조 카운트가 있다는 사실을 머릿속에 새겨 넣습니다. 그런 다음 필요할 때 DECREF와 INCREF를 올바르게 사용할 수 있도록 각 함수가 객체의 참조 카운트에 정확히 무엇을 하는지 이해합니다. 참조 카운팅은 프로그래밍 기술에 대한 인내심과 성실함을 진정으로 시험할 수 있습니다. 이렇게 암울하게 묘사했지만 대부분의 참조 카운팅은 상당히 단순하며, 가장 흔한 어려움은 어떤 오류 때문에 루틴에서 일찍 빠져나가기 전에 객체에 DECREF를 사용하지 않는 것입니다. 두 번째로 흔한 오류는 참조를 가로채는 함수나 매크로에 전달되는 객체에 대한 참조를 소유하지 않는 것입니다(*예:* `PyTuple_SET_ITEM`, 그리고 [`PyArray_Descr`](https://numpy.org/doc/2.5/reference/c-api/types-and-structures.html#c.PyArray_Descr "(numpyref에서)") 객체를 받는 대부분의 함수).
+확장 모듈을 작성할 때 가장 큰 어려움은 참조 카운팅입니다. 이는 f2py, weave, Cython, ctypes 등이 인기 있는 중요한 이유입니다. 참조 카운트를 잘못 처리하면 메모리 누수부터 세그멘테이션 오류까지 여러 문제가 생길 수 있습니다. 참조 카운트를 올바르게 처리하기 위해 제가 아는 유일한 전략은 피와 땀과 눈물입니다. 먼저 모든 Python 변수에는 참조 카운트가 있다는 사실을 머릿속에 새겨 넣습니다. 그런 다음 필요할 때 DECREF와 INCREF를 올바르게 사용할 수 있도록 각 함수가 객체의 참조 카운트에 정확히 무엇을 하는지 이해합니다. 참조 카운팅은 프로그래밍 기술에 대한 인내심과 성실함을 진정으로 시험할 수 있습니다. 이렇게 암울하게 묘사했지만 대부분의 참조 카운팅은 상당히 단순하며, 가장 흔한 어려움은 어떤 오류 때문에 루틴에서 일찍 빠져나가기 전에 객체에 DECREF를 사용하지 않는 것입니다. 두 번째로 흔한 오류는 참조를 가로채는 함수나 매크로에 전달되는 객체에 대한 참조를 소유하지 않는 것입니다(*예:* `PyTuple_SET_ITEM`, 그리고 [`PyArray_Descr`](../reference/c-api/types-and-structures.md#c.PyArray_Descr "PyArray_Descr") 객체를 받는 대부분의 함수).
 
 일반적으로 변수가 생성되거나 어떤 함수의 반환값일 때 그 변수에 대한 새 참조를 얻습니다(그러나 튜플이나 딕셔너리에서 항목을 가져오는 것처럼 눈에 띄는 예외가 몇 가지 있습니다). 참조를 소유하고 있을 때는 변수가 더 이상 필요하지 않게 되면(그리고 다른 함수가 그 참조를 “가로채지” 않았다면) `Py_DECREF` (var)가 호출되도록 할 책임이 있습니다. 또한 참조를 “가로채는” 함수에 Python 객체를 전달하는 경우에는 그 참조를 소유하고 있는지 확인해야 합니다(또는 `Py_INCREF`를 사용해 자신의 참조를 얻으세요). 참조를 빌린다는 개념도 접하게 됩니다. 참조를 빌리는 함수는 객체의 참조 카운트를 변경하지 않으며, 참조를 “붙잡아” 두려고 하지 않습니다. 그저 객체를 일시적으로 사용할 뿐입니다. `PyArg_ParseTuple`이나 `PyArg_UnpackTuple`을 사용하면 튜플 안의 객체에 대한 빌린 참조를 받으며, 함수 안에서 그 참조 카운트를 변경해서는 안 됩니다. 연습하면 참조 카운팅을 올바르게 하는 법을 배울 수 있지만, 처음에는 답답할 수 있습니다.
 
@@ -124,83 +124,83 @@ NumPy용 확장 모듈 대부분은 ndarray 객체(또는 그 서브클래스 �
 
 1. 올바른 타입과 차원 수를 가진, 제대로 동작하는(정렬되어 있고, 컴퓨터 고유의 바이트 순서이며, 단일 세그먼트인) 배열을 다루고 있는지 확인합니다.
 
-   1. [`PyArray_FromAny`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_FromAny "(numpyref에서)")나 이를 기반으로 만든 매크로를 사용해 어떤 Python 객체에서 변환합니다.
-   2. [`PyArray_NewFromDescr`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_NewFromDescr "(numpyref에서)")이나 이를 기반으로 한 더 단순한 매크로 또는 함수를 사용해 원하는 형상과 타입의 새 ndarray를 생성합니다.
+   1. [`PyArray_FromAny`](../reference/c-api/array.md#c.PyArray_FromAny "PyArray_FromAny")나 이를 기반으로 만든 매크로를 사용해 어떤 Python 객체에서 변환합니다.
+   2. [`PyArray_NewFromDescr`](../reference/c-api/array.md#c.PyArray_NewFromDescr "PyArray_NewFromDescr")이나 이를 기반으로 한 더 단순한 매크로 또는 함수를 사용해 원하는 형상과 타입의 새 ndarray를 생성합니다.
 2. 배열의 형상과 실제 데이터에 대한 포인터를 얻습니다.
 3. 데이터와 형상 정보를 실제로 계산을 수행하는 서브루틴이나 다른 코드 부분에 전달합니다.
-4. 알고리즘을 직접 작성한다면, 배열에 들어 있는 스트라이드 정보를 사용해 배열의 요소에 접근하기를 권합니다([`PyArray_GetPtr`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_GetPtr "(numpyref에서)") 매크로를 사용하면 어렵지 않습니다). 그러면 요구 사항을 완화하여 단일 세그먼트 배열을 강제하지 않고 그로 인해 생길 수 있는 데이터 복사도 피할 수 있습니다.
+4. 알고리즘을 직접 작성한다면, 배열에 들어 있는 스트라이드 정보를 사용해 배열의 요소에 접근하기를 권합니다([`PyArray_GetPtr`](../reference/c-api/array.md#c.PyArray_GetPtr "PyArray_GetPtr") 매크로를 사용하면 어렵지 않습니다). 그러면 요구 사항을 완화하여 단일 세그먼트 배열을 강제하지 않고 그로 인해 생길 수 있는 데이터 복사도 피할 수 있습니다.
 
 이 하위 주제들은 각각 다음 하위 절에서 다룹니다.
 
 ### 임의의 시퀀스 객체 변환하기
 
-배열로 변환할 수 있는 모든 Python 객체에서 배열을 얻는 주된 루틴은 [`PyArray_FromAny`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_FromAny "(numpyref에서)")입니다. 이 함수는 입력 인수가 많아 매우 유연합니다. 여러 매크로를 사용하면 이 기본 함수를 더 쉽게 사용할 수 있습니다. [`PyArray_FROM_OTF`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_FROM_OTF "(numpyref에서)")는 가장 흔한 용도에서 아마도 이 매크로들 중 가장 유용할 것입니다. 이 매크로를 사용하면 특정한 요구 사항 집합(*예:* 연속적임, 정렬됨, 쓰기 가능함)을 지정하면서 임의의 Python 객체를 특정 내장 데이터 타입(*예:* float)의 배열로 변환할 수 있습니다. 구문은 다음과 같습니다.
+배열로 변환할 수 있는 모든 Python 객체에서 배열을 얻는 주된 루틴은 [`PyArray_FromAny`](../reference/c-api/array.md#c.PyArray_FromAny "PyArray_FromAny")입니다. 이 함수는 입력 인수가 많아 매우 유연합니다. 여러 매크로를 사용하면 이 기본 함수를 더 쉽게 사용할 수 있습니다. [`PyArray_FROM_OTF`](../reference/c-api/array.md#c.PyArray_FROM_OTF "PyArray_FROM_OTF")는 가장 흔한 용도에서 아마도 이 매크로들 중 가장 유용할 것입니다. 이 매크로를 사용하면 특정한 요구 사항 집합(*예:* 연속적임, 정렬됨, 쓰기 가능함)을 지정하면서 임의의 Python 객체를 특정 내장 데이터 타입(*예:* float)의 배열로 변환할 수 있습니다. 구문은 다음과 같습니다.
 
-**[`PyArray_FROM_OTF`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_FROM_OTF "(numpyref에서)")**
+**[`PyArray_FROM_OTF`](../reference/c-api/array.md#c.PyArray_FROM_OTF "PyArray_FROM_OTF")**
   배열로 변환할 수 있는 모든 Python 객체 *obj*에서 ndarray를 반환합니다. 반환되는 배열의 차원 수는 객체에 의해 결정됩니다. 반환되는 배열의 원하는 데이터 타입은 *typenum*으로 제공하며, 이는 열거된 타입 중 하나여야 합니다. 반환되는 배열에 대한 *requirements*는 표준 배열 플래그의 어떤 조합이든 될 수 있습니다. 이 인수들은 각각 아래에서 더 자세히 설명합니다. 성공하면 배열에 대한 새 참조를 받습니다. 실패하면 `NULL`이 반환되고 예외가 설정됩니다.
 
   ***obj***
-    객체는 ndarray로 변환할 수 있는 모든 Python 객체일 수 있습니다. 객체가 이미 요구 사항을 만족하는 ndarray(의 서브클래스)이면 새 참조가 반환됩니다. 그렇지 않으면 새 배열이 생성됩니다. 배열 인터페이스를 사용해 데이터를 복사할 필요가 없는 경우가 아니라면 *obj*의 내용이 새 배열로 복사됩니다. 배열로 변환할 수 있는 객체에는 1) 모든 중첩된 시퀀스 객체, 2) 배열 인터페이스를 노출하는 모든 객체, 3) (ndarray를 반환해야 하는) `__array__` 메서드를 가진 모든 객체, 4) 모든 스칼라 객체(0차원 배열이 됨)가 있습니다. 그 밖의 요구 사항에 맞는 ndarray의 서브클래스는 그대로 통과합니다. 기본 클래스 ndarray를 보장하려면 요구 사항 플래그에 `NPY_ARRAY_ENSUREARRAY`를 사용하세요. 사본은 필요한 경우에만 만들어집니다. 사본을 보장하려면 요구 사항 플래그에 `NPY_ARRAY_ENSURECOPY`를 전달하세요.
+    객체는 ndarray로 변환할 수 있는 모든 Python 객체일 수 있습니다. 객체가 이미 요구 사항을 만족하는 ndarray(의 서브클래스)이면 새 참조가 반환됩니다. 그렇지 않으면 새 배열이 생성됩니다. 배열 인터페이스를 사용해 데이터를 복사할 필요가 없는 경우가 아니라면 *obj*의 내용이 새 배열로 복사됩니다. 배열로 변환할 수 있는 객체에는 1) 모든 중첩된 시퀀스 객체, 2) 배열 인터페이스를 노출하는 모든 객체, 3) (ndarray를 반환해야 하는) [`__array__`](../reference/arrays.classes.md#numpy.class.__array__ "numpy.class.__array__") 메서드를 가진 모든 객체, 4) 모든 스칼라 객체(0차원 배열이 됨)가 있습니다. 그 밖의 요구 사항에 맞는 ndarray의 서브클래스는 그대로 통과합니다. 기본 클래스 ndarray를 보장하려면 요구 사항 플래그에 [`NPY_ARRAY_ENSUREARRAY`](../reference/c-api/array.md#c.NPY_ARRAY_ENSUREARRAY "NPY_ARRAY_ENSUREARRAY")를 사용하세요. 사본은 필요한 경우에만 만들어집니다. 사본을 보장하려면 요구 사항 플래그에 [`NPY_ARRAY_ENSURECOPY`](../reference/c-api/array.md#c.NPY_ARRAY_ENSURECOPY "NPY_ARRAY_ENSURECOPY")를 전달하세요.
 
   ***typenum***
-    열거된 타입 중 하나이거나, 데이터 타입을 객체 자체에서 결정해야 하는 경우에는 `NPY_NOTYPE`입니다. C 기반 이름을 사용할 수 있습니다.
+    열거된 타입 중 하나이거나, 데이터 타입을 객체 자체에서 결정해야 하는 경우에는 [`NPY_NOTYPE`](../reference/c-api/dtype.md#c.NPY_NOTYPE "NPY_NOTYPE")입니다. C 기반 이름을 사용할 수 있습니다.
 
-    > `NPY_BOOL`, `NPY_BYTE`, `NPY_UBYTE`,
-    > `NPY_SHORT`, `NPY_USHORT`, `NPY_INT`,
-    > `NPY_UINT`, `NPY_LONG`, `NPY_ULONG`,
-    > `NPY_LONGLONG`, `NPY_ULONGLONG`, `NPY_DOUBLE`,
-    > `NPY_LONGDOUBLE`, `NPY_CFLOAT`, `NPY_CDOUBLE`,
-    > `NPY_CLONGDOUBLE`, `NPY_OBJECT`.
+    > [`NPY_BOOL`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_BOOL "NPY_BOOL"), [`NPY_BYTE`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_BYTE "NPY_BYTE"), [`NPY_UBYTE`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_UBYTE "NPY_UBYTE"),
+    > [`NPY_SHORT`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_SHORT "NPY_SHORT"), [`NPY_USHORT`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_USHORT "NPY_USHORT"), [`NPY_INT`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_INT "NPY_INT"),
+    > [`NPY_UINT`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_UINT "NPY_UINT"), [`NPY_LONG`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_LONG "NPY_LONG"), [`NPY_ULONG`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_ULONG "NPY_ULONG"),
+    > [`NPY_LONGLONG`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_LONGLONG "NPY_LONGLONG"), [`NPY_ULONGLONG`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_ULONGLONG "NPY_ULONGLONG"), [`NPY_DOUBLE`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_DOUBLE "NPY_DOUBLE"),
+    > [`NPY_LONGDOUBLE`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_LONGDOUBLE "NPY_LONGDOUBLE"), [`NPY_CFLOAT`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_CFLOAT "NPY_CFLOAT"), [`NPY_CDOUBLE`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_CDOUBLE "NPY_CDOUBLE"),
+    > [`NPY_CLONGDOUBLE`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_CLONGDOUBLE "NPY_CLONGDOUBLE"), [`NPY_OBJECT`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_OBJECT "NPY_OBJECT").
 
     또는 플랫폼에서 지원되는 비트 폭 이름을 사용할 수도 있습니다. 예를 들면 다음과 같습니다.
 
-    > `NPY_INT8`, `NPY_INT16`, `NPY_INT32`,
-    > `NPY_INT64`, `NPY_UINT8`,
-    > `NPY_UINT16`, `NPY_UINT32`,
-    > `NPY_UINT64`, `NPY_FLOAT32`,
-    > `NPY_FLOAT64`, `NPY_COMPLEX64`,
-    > `NPY_COMPLEX128`.
+    > [`NPY_INT8`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_INT8 "NPY_INT8"), [`NPY_INT16`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_INT16 "NPY_INT16"), [`NPY_INT32`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_INT32 "NPY_INT32"),
+    > [`NPY_INT64`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_INT64 "NPY_INT64"), [`NPY_UINT8`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_UINT8 "NPY_UINT8"),
+    > [`NPY_UINT16`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_UINT16 "NPY_UINT16"), [`NPY_UINT32`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_UINT32 "NPY_UINT32"),
+    > [`NPY_UINT64`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_UINT64 "NPY_UINT64"), [`NPY_FLOAT32`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_FLOAT32 "NPY_FLOAT32"),
+    > [`NPY_FLOAT64`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_FLOAT64 "NPY_FLOAT64"), [`NPY_COMPLEX64`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_COMPLEX64 "NPY_COMPLEX64"),
+    > [`NPY_COMPLEX128`](../reference/c-api/dtype.md#c.NPY_TYPES.NPY_COMPLEX128 "NPY_COMPLEX128").
 
-    객체는 정밀도를 잃지 않고 변환할 수 있는 경우에만 원하는 타입으로 변환됩니다. 그렇지 않으면 `NULL`이 반환되고 오류가 발생합니다. 이 동작을 재정의하려면 요구 사항 플래그에 `NPY_ARRAY_FORCECAST`를 사용하세요.
+    객체는 정밀도를 잃지 않고 변환할 수 있는 경우에만 원하는 타입으로 변환됩니다. 그렇지 않으면 `NULL`이 반환되고 오류가 발생합니다. 이 동작을 재정의하려면 요구 사항 플래그에 [`NPY_ARRAY_FORCECAST`](../reference/c-api/array.md#c.NPY_ARRAY_FORCECAST "NPY_ARRAY_FORCECAST")를 사용하세요.
 
   ***requirements***
     ndarray의 메모리 모델에서는 배열의 다음 요소로 진행하기 위한 스트라이드를 각 차원에서 임의로 둘 수 있습니다. 그러나 C 연속이나 Fortran 연속 메모리 레이아웃을 기대하는 코드와 연결해야 하는 경우가 많습니다. 또한 ndarray는 정렬되지 않은 상태일 수 있으며(요소의 주소가 요소 크기의 정수배가 아님), 이 경우 배열 데이터에 대한 포인터를 역참조하려고 하면 프로그램이 충돌할 수 있습니다(또는 적어도 더 느리게 동작할 수 있습니다). 이 두 문제는 모두 Python 객체를 특정 용도에 더 “제대로 동작하는” 배열로 변환하여 해결할 수 있습니다.
 
-    요구 사항 플래그를 사용하면 어떤 종류의 배열이 허용되는지 지정할 수 있습니다. 전달된 객체가 이 요구 사항을 만족하지 않으면, 반환되는 객체가 요구 사항을 만족하도록 사본이 만들어집니다. 이러한 ndarray는 메모리에 대한 매우 일반적인 포인터를 사용할 수 있습니다. 이 플래그로 반환되는 배열 객체의 원하는 특성을 지정할 수 있습니다. 모든 플래그는 상세 API 장에서 설명합니다. 가장 흔히 필요한 플래그는 `NPY_ARRAY_IN_ARRAY`, `NPY_ARRAY_OUT_ARRAY`, `NPY_ARRAY_INOUT_ARRAY`입니다.
+    요구 사항 플래그를 사용하면 어떤 종류의 배열이 허용되는지 지정할 수 있습니다. 전달된 객체가 이 요구 사항을 만족하지 않으면, 반환되는 객체가 요구 사항을 만족하도록 사본이 만들어집니다. 이러한 ndarray는 메모리에 대한 매우 일반적인 포인터를 사용할 수 있습니다. 이 플래그로 반환되는 배열 객체의 원하는 특성을 지정할 수 있습니다. 모든 플래그는 상세 API 장에서 설명합니다. 가장 흔히 필요한 플래그는 [`NPY_ARRAY_IN_ARRAY`](../reference/c-api/array.md#c.NPY_ARRAY_IN_ARRAY "NPY_ARRAY_IN_ARRAY"), [`NPY_ARRAY_OUT_ARRAY`](../reference/c-api/array.md#c.NPY_ARRAY_OUT_ARRAY "NPY_ARRAY_OUT_ARRAY"), [`NPY_ARRAY_INOUT_ARRAY`](../reference/c-api/array.md#c.NPY_ARRAY_INOUT_ARRAY "NPY_ARRAY_INOUT_ARRAY")입니다.
 
-    **`NPY_ARRAY_IN_ARRAY`**
+    **[`NPY_ARRAY_IN_ARRAY`](../reference/c-api/array.md#c.NPY_ARRAY_IN_ARRAY "NPY_ARRAY_IN_ARRAY")**
       이 플래그는 C 연속 순서이고 정렬되어 있어야 하는 배열에 유용합니다. 이런 종류의 배열은 보통 어떤 알고리즘의 입력 배열입니다.
 
-    **`NPY_ARRAY_OUT_ARRAY`**
+    **[`NPY_ARRAY_OUT_ARRAY`](../reference/c-api/array.md#c.NPY_ARRAY_OUT_ARRAY "NPY_ARRAY_OUT_ARRAY")**
       이 플래그는 C 연속 순서이고 정렬되어 있으며 쓰기도 가능한 배열을 지정하는 데 유용합니다. 이러한 배열은 보통 출력으로 반환됩니다(다만 일반적으로 이러한 출력 배열은 처음부터 새로 만듭니다).
 
-    **`NPY_ARRAY_INOUT_ARRAY`**
-      이 플래그는 입력과 출력 모두에 사용할 배열을 지정하는 데 유용합니다. 임시 데이터를 전달받은 원본 배열에 다시 쓰려면 인터페이스 루틴의 끝에서 `Py_DECREF` 전에 [`PyArray_ResolveWritebackIfCopy`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_ResolveWritebackIfCopy "(numpyref에서)")를 호출해야 합니다. `NPY_ARRAY_WRITEBACKIFCOPY` 플래그를 사용하려면 입력 객체가 이미 배열이어야 합니다(다른 객체는 이런 방식으로 자동 갱신할 수 없기 때문입니다). 오류가 발생하면 이 플래그가 설정된 배열에 [`PyArray_DiscardWritebackIfCopy`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_DiscardWritebackIfCopy "(numpyref에서)") (obj)를 사용하세요. 그러면 내용을 원본 배열에 다시 복사하지 않고 기반이 되는 기본 배열을 쓰기 가능하게 설정합니다.
+    **[`NPY_ARRAY_INOUT_ARRAY`](../reference/c-api/array.md#c.NPY_ARRAY_INOUT_ARRAY "NPY_ARRAY_INOUT_ARRAY")**
+      이 플래그는 입력과 출력 모두에 사용할 배열을 지정하는 데 유용합니다. 임시 데이터를 전달받은 원본 배열에 다시 쓰려면 인터페이스 루틴의 끝에서 `Py_DECREF` 전에 [`PyArray_ResolveWritebackIfCopy`](../reference/c-api/array.md#c.PyArray_ResolveWritebackIfCopy "PyArray_ResolveWritebackIfCopy")를 호출해야 합니다. [`NPY_ARRAY_WRITEBACKIFCOPY`](../reference/c-api/array.md#c.NPY_ARRAY_WRITEBACKIFCOPY "NPY_ARRAY_WRITEBACKIFCOPY") 플래그를 사용하려면 입력 객체가 이미 배열이어야 합니다(다른 객체는 이런 방식으로 자동 갱신할 수 없기 때문입니다). 오류가 발생하면 이 플래그가 설정된 배열에 [`PyArray_DiscardWritebackIfCopy`](../reference/c-api/array.md#c.PyArray_DiscardWritebackIfCopy "PyArray_DiscardWritebackIfCopy") (obj)를 사용하세요. 그러면 내용을 원본 배열에 다시 복사하지 않고 기반이 되는 기본 배열을 쓰기 가능하게 설정합니다.
 
     추가 요구 사항으로 OR 연산할 수 있는 다른 유용한 플래그는 다음과 같습니다.
 
-    **`NPY_ARRAY_FORCECAST`**
+    **[`NPY_ARRAY_FORCECAST`](../reference/c-api/array.md#c.NPY_ARRAY_FORCECAST "NPY_ARRAY_FORCECAST")**
       정보를 잃지 않고는 할 수 없더라도 원하는 타입으로 캐스팅합니다.
 
-    **`NPY_ARRAY_ENSURECOPY`**
+    **[`NPY_ARRAY_ENSURECOPY`](../reference/c-api/array.md#c.NPY_ARRAY_ENSURECOPY "NPY_ARRAY_ENSURECOPY")**
       결과 배열이 원본의 사본이 되도록 합니다.
 
-    **`NPY_ARRAY_ENSUREARRAY`**
+    **[`NPY_ARRAY_ENSUREARRAY`](../reference/c-api/array.md#c.NPY_ARRAY_ENSUREARRAY "NPY_ARRAY_ENSUREARRAY")**
       결과 객체가 서브클래스가 아니라 실제 ndarray가 되도록 합니다.
 
 참고
 
-배열이 바이트 스왑되었는지 여부는 배열의 데이터 타입에 의해 결정됩니다. [`PyArray_FROM_OTF`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_FROM_OTF "(numpyref에서)")는 항상 네이티브 바이트 순서 배열을 요청하므로 requirements 인수에 `NPY_ARRAY_NOTSWAPPED` 플래그가 필요 없습니다. 이 루틴에서 바이트 스왑된 배열을 얻는 방법도 없습니다.
+배열이 바이트 스왑되었는지 여부는 배열의 데이터 타입에 의해 결정됩니다. [`PyArray_FROM_OTF`](../reference/c-api/array.md#c.PyArray_FROM_OTF "PyArray_FROM_OTF")는 항상 네이티브 바이트 순서 배열을 요청하므로 requirements 인수에 [`NPY_ARRAY_NOTSWAPPED`](../reference/c-api/array.md#c.NPY_ARRAY_NOTSWAPPED "NPY_ARRAY_NOTSWAPPED") 플래그가 필요 없습니다. 이 루틴에서 바이트 스왑된 배열을 얻는 방법도 없습니다.
 
 ### 완전히 새로운 ndarray 만들기
 
-확장 모듈 코드 안에서 새 배열을 만들어야 하는 경우가 꽤 많습니다. 출력 배열이 필요한데 호출자가 제공하게 하고 싶지 않을 수도 있습니다. 중간 계산을 담을 임시 배열만 필요할 수도 있습니다. 어떤 필요가 있든, 필요한 데이터 타입의 ndarray 객체를 얻는 간단한 방법이 있습니다. 이를 위한 가장 일반적인 함수는 [`PyArray_NewFromDescr`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_NewFromDescr "(numpyref에서)")입니다. 모든 배열 생성 함수는 이 많이 재사용되는 코드를 거칩니다. 이 함수는 유연성 때문에 사용하기가 다소 혼란스러울 수 있습니다. 그래서 사용하기 더 쉬운 단순한 형태가 있습니다. 이 형태들은 [`PyArray_SimpleNew`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_SimpleNew "(numpyref에서)") 계열 함수에 속하며, 흔한 사용 사례에 대한 기본값을 제공하여 인터페이스를 단순화합니다.
+확장 모듈 코드 안에서 새 배열을 만들어야 하는 경우가 꽤 많습니다. 출력 배열이 필요한데 호출자가 제공하게 하고 싶지 않을 수도 있습니다. 중간 계산을 담을 임시 배열만 필요할 수도 있습니다. 어떤 필요가 있든, 필요한 데이터 타입의 ndarray 객체를 얻는 간단한 방법이 있습니다. 이를 위한 가장 일반적인 함수는 [`PyArray_NewFromDescr`](../reference/c-api/array.md#c.PyArray_NewFromDescr "PyArray_NewFromDescr")입니다. 모든 배열 생성 함수는 이 많이 재사용되는 코드를 거칩니다. 이 함수는 유연성 때문에 사용하기가 다소 혼란스러울 수 있습니다. 그래서 사용하기 더 쉬운 단순한 형태가 있습니다. 이 형태들은 [`PyArray_SimpleNew`](../reference/c-api/array.md#c.PyArray_SimpleNew "PyArray_SimpleNew") 계열 함수에 속하며, 흔한 사용 사례에 대한 기본값을 제공하여 인터페이스를 단순화합니다.
 
 ### ndarray 메모리와 ndarray 요소에 접근하기
 
-obj가 ndarray([PyArrayObject](https://numpy.org/doc/2.5/reference/c-api/types-and-structures.html#c.PyArrayObject "(numpyref에서)")*)이면, void* 포인터 [`PyArray_DATA`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_DATA "(numpyref에서)") (obj) 또는 char* 포인터 [`PyArray_BYTES`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_BYTES "(numpyref에서)") (obj)가 ndarray의 데이터 영역을 가리킵니다. (일반적으로) 이 데이터 영역은 데이터 타입에 맞게 정렬되어 있지 않을 수 있고, 바이트 스왑된 데이터를 나타낼 수 있으며, 쓰기 가능하지 않을 수도 있다는 점을 기억하세요. 데이터 영역이 정렬되어 있고 네이티브 바이트 순서라면, 배열의 특정 요소에 접근하는 방법은 npy_intp 변수의 배열인 [`PyArray_STRIDES`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_STRIDES "(numpyref에서)") (obj)에 의해서만 결정됩니다. 구체적으로 이 정수의 C 배열은 각 차원에서 다음 요소에 도달하기 위해 현재 요소 포인터에 몇 **바이트**를 더해야 하는지 나타냅니다. 4차원 이하의 배열에는 배열 스트라이드를 더 쉽게 사용할 수 있게 해 주는 `PyArray_GETPTR{k}` (obj, …) 매크로가 있으며, 여기서 {k}는 정수 1, 2, 3, 4입니다. 인수 ….은 배열에 대한 {k}개의 음이 아닌 정수 인덱스를 나타냅니다. 예를 들어 `E`가 3차원 ndarray라고 합시다. 요소 `E[i,j,k]`에 대한 (void*) 포인터는 [`PyArray_GETPTR3`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_GETPTR3 "(numpyref에서)") (E, i, j, k)로 얻습니다.
+obj가 ndarray([PyArrayObject](../reference/c-api/types-and-structures.md#c.PyArrayObject "PyArrayObject")*)이면, void* 포인터 [`PyArray_DATA`](../reference/c-api/array.md#c.PyArray_DATA "PyArray_DATA") (obj) 또는 char* 포인터 [`PyArray_BYTES`](../reference/c-api/array.md#c.PyArray_BYTES "PyArray_BYTES") (obj)가 ndarray의 데이터 영역을 가리킵니다. (일반적으로) 이 데이터 영역은 데이터 타입에 맞게 정렬되어 있지 않을 수 있고, 바이트 스왑된 데이터를 나타낼 수 있으며, 쓰기 가능하지 않을 수도 있다는 점을 기억하세요. 데이터 영역이 정렬되어 있고 네이티브 바이트 순서라면, 배열의 특정 요소에 접근하는 방법은 npy_intp 변수의 배열인 [`PyArray_STRIDES`](../reference/c-api/array.md#c.PyArray_STRIDES "PyArray_STRIDES") (obj)에 의해서만 결정됩니다. 구체적으로 이 정수의 C 배열은 각 차원에서 다음 요소에 도달하기 위해 현재 요소 포인터에 몇 **바이트**를 더해야 하는지 나타냅니다. 4차원 이하의 배열에는 배열 스트라이드를 더 쉽게 사용할 수 있게 해 주는 `PyArray_GETPTR{k}` (obj, …) 매크로가 있으며, 여기서 {k}는 정수 1, 2, 3, 4입니다. 인수 ….은 배열에 대한 {k}개의 음이 아닌 정수 인덱스를 나타냅니다. 예를 들어 `E`가 3차원 ndarray라고 합시다. 요소 `E[i,j,k]`에 대한 (void*) 포인터는 [`PyArray_GETPTR3`](../reference/c-api/array.md#c.PyArray_GETPTR3 "PyArray_GETPTR3") (E, i, j, k)로 얻습니다.
 
-앞에서 설명했듯이 C 방식 연속 배열과 Fortran 방식 연속 배열은 특정한 스트라이드 패턴을 가집니다. 두 배열 플래그(`NPY_ARRAY_C_CONTIGUOUS`와 `NPY_ARRAY_F_CONTIGUOUS`)는 특정 배열의 스트라이드 패턴이 C 방식 연속과 일치하는지, Fortran 방식 연속과 일치하는지, 또는 어느 쪽도 아닌지를 나타냅니다. 스트라이드 패턴이 표준 C 또는 Fortran 패턴과 일치하는지는 각각 [`PyArray_IS_C_CONTIGUOUS`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_IS_C_CONTIGUOUS "(numpyref에서)") (obj)와 [`PyArray_ISFORTRAN`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_ISFORTRAN "(numpyref에서)") (obj)로 검사할 수 있습니다. 대부분의 서드파티 라이브러리는 연속적인 배열을 기대합니다. 그러나 범용 스트라이드를 지원하는 것이 어렵지 않은 경우가 많습니다. 가능하면 자신의 코드에서 스트라이드 정보를 사용하고, 단일 세그먼트 요구 사항은 서드파티 코드를 래핑할 때만 사용하기를 권합니다. 연속적인 스트라이드를 요구하는 대신 ndarray가 제공하는 스트라이드 정보를 사용하면, 그러지 않을 경우 해야 하는 복사가 줄어듭니다.
+앞에서 설명했듯이 C 방식 연속 배열과 Fortran 방식 연속 배열은 특정한 스트라이드 패턴을 가집니다. 두 배열 플래그([`NPY_ARRAY_C_CONTIGUOUS`](../reference/c-api/array.md#c.NPY_ARRAY_C_CONTIGUOUS "NPY_ARRAY_C_CONTIGUOUS")와 [`NPY_ARRAY_F_CONTIGUOUS`](../reference/c-api/array.md#c.NPY_ARRAY_F_CONTIGUOUS "NPY_ARRAY_F_CONTIGUOUS"))는 특정 배열의 스트라이드 패턴이 C 방식 연속과 일치하는지, Fortran 방식 연속과 일치하는지, 또는 어느 쪽도 아닌지를 나타냅니다. 스트라이드 패턴이 표준 C 또는 Fortran 패턴과 일치하는지는 각각 [`PyArray_IS_C_CONTIGUOUS`](../reference/c-api/array.md#c.PyArray_IS_C_CONTIGUOUS "PyArray_IS_C_CONTIGUOUS") (obj)와 [`PyArray_ISFORTRAN`](../reference/c-api/array.md#c.PyArray_ISFORTRAN "PyArray_ISFORTRAN") (obj)로 검사할 수 있습니다. 대부분의 서드파티 라이브러리는 연속적인 배열을 기대합니다. 그러나 범용 스트라이드를 지원하는 것이 어렵지 않은 경우가 많습니다. 가능하면 자신의 코드에서 스트라이드 정보를 사용하고, 단일 세그먼트 요구 사항은 서드파티 코드를 래핑할 때만 사용하기를 권합니다. 연속적인 스트라이드를 요구하는 대신 ndarray가 제공하는 스트라이드 정보를 사용하면, 그러지 않을 경우 해야 하는 복사가 줄어듭니다.
 
 ## 예
 

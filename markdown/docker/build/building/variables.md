@@ -83,7 +83,7 @@ $ docker build --build-arg NODE_VERSION=current .
 빌드 인수 사용 방법에 대한 자세한 내용은 다음을 참고하세요.
 
 - [`ARG` Dockerfile 레퍼런스](../../reference/dockerfile.md#arg)
-- [`docker build --build-arg` 레퍼런스](https://docs.docker.com/reference/cli/docker/buildx/build/#build-arg)
+- [`docker build --build-arg` 레퍼런스](../../reference/cli/docker/buildx/build.md#build-arg)
 
 ## `ENV` 사용 예
 
@@ -622,7 +622,7 @@ $ export BUILDX_MEM_PROFILE=buildx_mem.prof
 
 **요구 사항:** Docker Buildx [0.14.0](https://github.com/docker/buildx/releases/tag/v0.14.0) 이상
 
-기본적으로 Buildx는 [`--metadata-file` 플래그](https://docs.docker.com/reference/cli/docker/buildx/build/#metadata-file)를 통해 메타데이터 파일에 최소한의 출처 정보를 포함합니다. 이 환경 변수를 사용하면 메타데이터 파일에 포함할 출처 정보를 사용자 지정할 수 있습니다.
+기본적으로 Buildx는 [`--metadata-file` 플래그](../../reference/cli/docker/buildx/build.md#metadata-file)를 통해 메타데이터 파일에 최소한의 출처 정보를 포함합니다. 이 환경 변수를 사용하면 메타데이터 파일에 포함할 출처 정보를 사용자 지정할 수 있습니다.
 
 * `min`은 최소 출처를 설정합니다(기본값).
 * `max`는 전체 출처를 설정합니다.
@@ -632,7 +632,7 @@ $ export BUILDX_MEM_PROFILE=buildx_mem.prof
 
 **요구 사항:** Docker Buildx [0.16.0](https://github.com/docker/buildx/releases/tag/v0.16.0) 이상
 
-기본적으로 Buildx는 [`--metadata-file` 플래그](https://docs.docker.com/reference/cli/docker/buildx/build/#metadata-file)를 통해 메타데이터 파일에 빌드 경고를 포함하지 않습니다. 포함하려면 이 환경 변수를 `1`이나 `true`로 설정합니다.
+기본적으로 Buildx는 [`--metadata-file` 플래그](../../reference/cli/docker/buildx/build.md#metadata-file)를 통해 메타데이터 파일에 빌드 경고를 포함하지 않습니다. 포함하려면 이 환경 변수를 `1`이나 `true`로 설정합니다.
 
 ### BUILDX_NO_DEFAULT_ATTESTATIONS
 

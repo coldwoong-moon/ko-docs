@@ -6,7 +6,7 @@ Compose를 사용하면 AI 모델을 애플리케이션의 핵심 구성 요소�
 
 ## 사전 요구 사항
 
-- [Docker Model Runner(DMR)](https://docs.docker.com/ai/model-runner/#requirements)처럼 Compose 모델을 지원하는 플랫폼
+- [Docker Model Runner(DMR)](../../ai/model-runner/index.md#requirements)처럼 Compose 모델을 지원하는 플랫폼
 
 ## Compose 모델이란?
 
@@ -61,7 +61,7 @@ models:
 
         모델마다 고유한 최대 컨텍스트 크기가 있습니다. 컨텍스트 길이를 늘릴 때는 하드웨어 제약을 고려하세요. 일반적으로 필요한 범위에서 컨텍스트 크기를 최대한 작게 유지하세요.
 
-- `runtime_flags`: 모델을 시작할 때 추론 엔진에 전달하는 원시 명령줄 플래그의 목록입니다. 자주 사용하는 매개변수와 예는 [구성 옵션](https://docs.docker.com/ai/model-runner/configuration/)을 참고하세요.
+- `runtime_flags`: 모델을 시작할 때 추론 엔진에 전달하는 원시 명령줄 플래그의 목록입니다. 자주 사용하는 매개변수와 예는 [구성 옵션](../../ai/model-runner/configuration.md)을 참고하세요.
 - 확장 속성 `x-*`를 통해 플랫폼별 옵션을 사용할 수도 있습니다.
 
 !!! tip "Tip"
@@ -132,7 +132,7 @@ Compose 모델을 사용하는 주요 이점 가운데 하나는 Compose 명세�
 
 ### Docker Model Runner
 
-[Docker Model Runner가 활성화](https://docs.docker.com/ai/model-runner/)된 경우는 다음과 같습니다.
+[Docker Model Runner가 활성화](../../ai/model-runner/index.md)된 경우는 다음과 같습니다.
 
 ```yaml
 services:
@@ -347,7 +347,7 @@ models:
 
 - [`models` 최상위 요소](../../reference/compose-file/models.md)
 - [`models` 속성](../../reference/compose-file/container-spec.md#models)
-- [Docker Model Runner 문서](https://docs.docker.com/ai/model-runner/)
-- [구성 옵션](https://docs.docker.com/ai/model-runner/configuration/) - 컨텍스트 크기와 런타임 매개변수
-- [추론 엔진](https://docs.docker.com/ai/model-runner/inference-engines/) - llama.cpp와 vLLM 세부 정보
-- [API 레퍼런스](https://docs.docker.com/ai/model-runner/api-reference/) - OpenAI 및 Ollama 호환 API
+- [Docker Model Runner 문서](../../ai/model-runner/index.md)
+- [구성 옵션](../../ai/model-runner/configuration.md) - 컨텍스트 크기와 런타임 매개변수
+- [추론 엔진](../../ai/model-runner/inference-engines.md) - llama.cpp와 vLLM 세부 정보
+- [API 레퍼런스](../../ai/model-runner/api-reference.md) - OpenAI 및 Ollama 호환 API

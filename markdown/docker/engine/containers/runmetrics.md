@@ -16,7 +16,7 @@ redis1              0.07%               796 KB / 64 MB        1.21%             
 redis2              0.07%               2.746 MB / 64 MB      4.29%               1.266 KB / 648 B    12.4 MB / 0 B
 ```
 
-[`docker stats`](https://docs.docker.com/reference/cli/docker/container/stats/) 레퍼런스 페이지에 `docker stats` 명령에 대한 자세한 내용이 있습니다.
+[`docker stats`](../../reference/cli/docker/container/stats.md) 레퍼런스 페이지에 `docker stats` 명령에 대한 자세한 내용이 있습니다.
 
 ## 컨트롤 그룹
 

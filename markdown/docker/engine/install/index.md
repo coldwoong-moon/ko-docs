@@ -2,7 +2,7 @@
 
 # Docker Engine 설치
 
-이 절에서는 Linux에 Docker Engine을 설치하는 방법을 설명합니다. Docker Engine은 Docker Desktop을 통해 Windows, macOS, Linux에서도 사용할 수 있습니다. Docker Desktop 설치 방법은 [Docker Desktop 개요](https://docs.docker.com/desktop/)를 참고하세요.
+이 절에서는 Linux에 Docker Engine을 설치하는 방법을 설명합니다. Docker Engine은 Docker Desktop을 통해 Windows, macOS, Linux에서도 사용할 수 있습니다. Docker Desktop 설치 방법은 [Docker Desktop 개요](../../desktop/index.md)를 참고하세요.
 
 ## 지원되는 플랫폼의 설치 절차
 

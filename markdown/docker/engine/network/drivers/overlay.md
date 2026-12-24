@@ -16,8 +16,8 @@
 
 | 포트                   | 설명 |
 | :--------------------- | :--- |
-| `2377/tcp`             | 기본 Swarm 제어 플레인 포트이며, [`docker swarm join --listen-addr`](https://docs.docker.com/reference/cli/docker/swarm/join/#listen-addr)로 구성할 수 있습니다. |
-| `4789/udp`             | 기본 오버레이 트래픽 포트이며, [`docker swarm init --data-path-port`](https://docs.docker.com/reference/cli/docker/swarm/init/#data-path-port)로 구성할 수 있습니다. |
+| `2377/tcp`             | 기본 Swarm 제어 플레인 포트이며, [`docker swarm join --listen-addr`](../../../reference/cli/docker/swarm/join.md#listen-addr)로 구성할 수 있습니다. |
+| `4789/udp`             | 기본 오버레이 트래픽 포트이며, [`docker swarm init --data-path-port`](../../../reference/cli/docker/swarm/init.md#data-path-port)로 구성할 수 있습니다. |
 | `7946/tcp`, `7946/udp` | 노드 간 통신에 사용되며 구성할 수 없습니다. |
 
 ## 오버레이 네트워크 만들기

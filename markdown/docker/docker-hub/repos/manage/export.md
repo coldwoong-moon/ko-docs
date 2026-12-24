@@ -17,7 +17,7 @@
 
 ## 개인 액세스 토큰 만들기
 
-조직의 저장소에 접근할 수 있는 사용자 계정에서 [개인 액세스 토큰을 만듭니다](https://docs.docker.com/security/access-tokens/personal-access-tokens/). 토큰을 만들 때 저장소를 나열할 수 있도록 최소한 **Read-only** 접근 권한을 선택합니다.
+조직의 저장소에 접근할 수 있는 사용자 계정에서 [개인 액세스 토큰을 만듭니다](../../../security/access-tokens/personal-access-tokens.md). 토큰을 만들 때 저장소를 나열할 수 있도록 최소한 **Read-only** 접근 권한을 선택합니다.
 
 !!! important "Important"
 

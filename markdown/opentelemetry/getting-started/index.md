@@ -4,7 +4,7 @@
 
 시작하려면 자신의 역할[^1]을 선택한다:
 
-<div class="l-get-started-buttons justify-content-start mt-3 ms-3">
+<div class="l-get-started-buttons justify-content-start mt-3 ms-3" markdown="1">
 
 - [개발](dev.md)
 - [운영](ops.md)
@@ -14,7 +14,7 @@
 공식 [오픈텔레메트리 데모][demo]를 체험하면서 오픈텔레메트리를 활용한
 옵저버빌리티가 어떤 모습인지 _직접 살펴볼_ 수도 있다!
 
-<div class="l-primary-buttons justify-content-start mt-3 mb-5 ms-3">
+<div class="l-primary-buttons justify-content-start mt-3 mb-5 ms-3" markdown="1">
 
 - [데모 체험하기][demo]
 

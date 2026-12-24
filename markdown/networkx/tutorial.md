@@ -806,7 +806,7 @@ subax2 = plt.subplot(122)
 nx.draw_shell(G, nlist=[range(5, 10), range(5)], with_labels=True, font_weight='bold')
 ```
 
-![../../../networkx/_images/ee44129fd583ea432bbd914d51ad4552082e9ce2483ac06b3198d66e276e963e.png.webp](../../networkx/_images/ee44129fd583ea432bbd914d51ad4552082e9ce2483ac06b3198d66e276e963e.png.webp)
+![../../../networkx/_images/c819d176b6217a5439929564ce3c7311727802e47677137855126ac6f21f70d6.png.webp](../../networkx/_images/c819d176b6217a5439929564ce3c7311727802e47677137855126ac6f21f70d6.png.webp)
 
 matplotlib을 대화형 모드로 사용하고 있지 않다면 다음 Matplotlib
 
@@ -832,7 +832,7 @@ subax4 = plt.subplot(224)
 nx.draw_shell(G, nlist=[range(5,10), range(5)], **options)
 ```
 
-![../../../networkx/_images/99c4883642902bd606b374e0b90fbe141bb2e4adbf66104b283e9df9c9e45355.png.webp](../../networkx/_images/99c4883642902bd606b374e0b90fbe141bb2e4adbf66104b283e9df9c9e45355.png.webp)
+![../../../networkx/_images/da08daa82121f21269403994bc2291c7f964aa295171028ea1290ac87facd711.png.webp](../../networkx/_images/da08daa82121f21269403994bc2291c7f964aa295171028ea1290ac87facd711.png.webp)
 
 추가 옵션은 [`draw_networkx()`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.draw_networkx.html)에서, 레이아웃은 [`레이아웃 모듈`](reference/drawing.md#module-networkx.drawing.layout "networkx.drawing.layout")에서 찾을 수 있습니다. [`draw_shell()`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.draw_shell.html)로 여러 셸을 사용할 수 있습니다.
 

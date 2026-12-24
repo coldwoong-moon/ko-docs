@@ -22,7 +22,7 @@ MCP 클라이언트와 서버 사이의 모든 메시지는 반드시 [JSON-RPC 
 
 ### 요청
 
-[요청](https://modelcontextprotocol.io/specification/2026-07-28/schema#jsonrpcrequest)은 작업을 시작하기 위해 클라이언트에서 서버로 보냅니다.
+[요청](../schema.md#jsonrpcrequest)은 작업을 시작하기 위해 클라이언트에서 서버로 보냅니다.
 
 ```typescript
 {
@@ -45,7 +45,7 @@ MCP 클라이언트와 서버 사이의 모든 메시지는 반드시 [JSON-RPC 
 
 #### 결과 응답
 
-[결과 응답](https://modelcontextprotocol.io/specification/2026-07-28/schema#jsonrpcresultresponse)은 작업이 성공적으로 완료되면 전송됩니다.
+[결과 응답](../schema.md#jsonrpcresultresponse)은 작업이 성공적으로 완료되면 전송됩니다.
 
 ```typescript
 {
@@ -75,7 +75,7 @@ MCP 클라이언트와 서버 사이의 모든 메시지는 반드시 [JSON-RPC 
 
 #### 오류 응답
 
-[오류 응답](https://modelcontextprotocol.io/specification/2026-07-28/schema#jsonrpcerrorresponse)은 작업이 실패하거나 오류가 발생하면 전송됩니다.
+[오류 응답](../schema.md#jsonrpcerrorresponse)은 작업이 실패하거나 오류가 발생하면 전송됩니다.
 
 ```typescript
 {
@@ -101,15 +101,15 @@ MCP는 일반적인 프로토콜 실패에 표준 JSON-RPC 2.0 오류 코드(`-3
 JSON-RPC 2.0은 `-32000`부터 `-32099`까지의 범위를 구현에서 정의하는 서버 오류용으로 예약합니다. MCP는 이 범위를 다음과 같이 나눕니다.
 
 - **`-32000`부터 `-32019`까지: 레거시.** 이 하위 범위의 코드는 이 정책이 도입되기 전에 구현들이 할당한 것입니다. 이 하위 범위에 새 코드를 할당해서는 안 되며(**MUST NOT**), 새 구현에서는 이 하위 범위의 코드를 아예 사용하지 않는 것이 좋습니다(**SHOULD NOT**). `-32002`(아래 참고)를 제외하고, 수신자는 이 코드들에 특정한 의미를 가정해서는 안 됩니다(**MUST NOT**).
-- **`-32020`부터 `-32099`까지: MCP 명세용으로 예약됨.** 이 하위 범위의 오류 코드는 MCP 명세만이 정의하며 [스키마](https://modelcontextprotocol.io/specification/2026-07-28/schema)에 기록됩니다. 구현은 이 명세에서 정의하지 않은 이 하위 범위의 코드를 내보내서는 안 되며(**MUST NOT**), 정의된 코드는 반드시 지정된 의미로만 사용해야 합니다(**MUST**).
+- **`-32020`부터 `-32099`까지: MCP 명세용으로 예약됨.** 이 하위 범위의 오류 코드는 MCP 명세만이 정의하며 [스키마](../schema.md)에 기록됩니다. 구현은 이 명세에서 정의하지 않은 이 하위 범위의 코드를 내보내서는 안 되며(**MUST NOT**), 정의된 코드는 반드시 지정된 의미로만 사용해야 합니다(**MUST**).
 
 MCP는 다음 오류 코드를 정의합니다.
 
 | 코드 | 이름 |
 | --- | --- |
-| `-32020` | [`HeaderMismatch`](https://modelcontextprotocol.io/specification/2026-07-28/schema#headermismatcherror) |
-| `-32021` | [`MissingRequiredClientCapability`](https://modelcontextprotocol.io/specification/2026-07-28/schema#missingrequiredclientcapabilityerror) |
-| `-32022` | [`UnsupportedProtocolVersion`](https://modelcontextprotocol.io/specification/2026-07-28/schema#unsupportedprotocolversionerror) |
+| `-32020` | [`HeaderMismatch`](../schema.md#headermismatcherror) |
+| `-32021` | [`MissingRequiredClientCapability`](../schema.md#missingrequiredclientcapabilityerror) |
+| `-32022` | [`UnsupportedProtocolVersion`](../schema.md#unsupportedprotocolversionerror) |
 
 이전 프로토콜 버전에서 정의한 코드는 계속 예약되며 재사용되지 않습니다. 이 프로토콜 버전의 구현은 다음 코드를 내보내서는 안 됩니다(**MUST NOT**).
 
@@ -122,7 +122,7 @@ MCP는 다음 오류 코드를 정의합니다.
 
 ### 알림
 
-[알림](https://modelcontextprotocol.io/specification/2026-07-28/schema#jsonrpcnotification)은 클라이언트에서 서버로 또는 그 반대로 보내는 단방향 메시지입니다. 수신자는 응답을 보내서는 안 됩니다(**MUST NOT**).
+[알림](../schema.md#jsonrpcnotification)은 클라이언트에서 서버로 또는 그 반대로 보내는 단방향 메시지입니다. 수신자는 응답을 보내서는 안 됩니다(**MUST NOT**).
 
 ```typescript
 {
@@ -300,7 +300,7 @@ JSON Schema 2020-12는 `$ref`가 절대 URI를 가리키는 것을 허용합니�
 
 클라이언트는 그렇게 하지 않도록 특별히 설정된 경우가 아니라면 모든 요청에 `io.modelcontextprotocol/clientInfo`를 포함하는 것이 좋습니다(**SHOULD**).
 
-서버는 클라이언트가 선언하지 않은 지원 기능에 의존해서는 안 됩니다(**MUST NOT**). 요청을 처리하는 데 클라이언트가 `io.modelcontextprotocol/clientCapabilities`에 포함하지 않은 지원 기능이 필요하면, 서버는 반드시 `data.requiredCapabilities`에 누락된 지원 기능을 나열한 [`MissingRequiredClientCapabilityError`](https://modelcontextprotocol.io/specification/2026-07-28/schema#missingrequiredclientcapabilityerror)(`-32021`)를 반환해야 합니다(**MUST**). HTTP에서 응답 상태는 반드시 `400 Bad Request`여야 합니다(**MUST**).
+서버는 클라이언트가 선언하지 않은 지원 기능에 의존해서는 안 됩니다(**MUST NOT**). 요청을 처리하는 데 클라이언트가 `io.modelcontextprotocol/clientCapabilities`에 포함하지 않은 지원 기능이 필요하면, 서버는 반드시 `data.requiredCapabilities`에 누락된 지원 기능을 나열한 [`MissingRequiredClientCapabilityError`](../schema.md#missingrequiredclientcapabilityerror)(`-32021`)를 반환해야 합니다(**MUST**). HTTP에서 응답 상태는 반드시 `400 Bad Request`여야 합니다(**MUST**).
 
 **응답별 프로토콜 필드:**
 

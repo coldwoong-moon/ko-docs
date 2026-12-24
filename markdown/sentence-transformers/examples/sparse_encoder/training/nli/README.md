@@ -9,7 +9,7 @@
 NLI로 학습하려면 다음 예제 파일을 참고하세요.
 
 - **[train_splade_nli.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sparse_encoder/training/nli/train_splade_nli.py)**:
-    이 스크립트는 NLI용 SparseEncoder(구체적으로는 naver/splade-cocondenser-ensembledistil 등을 파인튜닝하는 SPLADE 계열 모델)를 학습합니다. [`SpladeLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SpladeLoss)를 사용합니다. 이 손실은 SPLADE 방식 모델을 학습하도록 설계되었으며 두 가지 주요 구성 요소를 결합합니다. 1. 관련 있는(예: 함의) 쌍의 유사도 점수가 관련 없는 쌍(배치 내 네거티브)보다 높아지게 하는 순위 손실로, 일반적으로 [`SparseMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)입니다. 2. 희소 벡터에 있는 학습된 단어 가중치의 희소성을 장려하는 정규화 항(document_regularizer_weight 및 손실의 다른 매개변수로 제어)입니다. 이는 SPLADE 모델의 핵심 특징이며, 매우 효율적이고 효과적인 희소 표현으로 이어집니다.
+    이 스크립트는 NLI용 SparseEncoder(구체적으로는 naver/splade-cocondenser-ensembledistil 등을 파인튜닝하는 SPLADE 계열 모델)를 학습합니다. [`SpladeLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SpladeLoss)를 사용합니다. 이 손실은 SPLADE 방식 모델을 학습하도록 설계되었으며 두 가지 주요 구성 요소를 결합합니다. 1. 관련 있는(예: 함의) 쌍의 유사도 점수가 관련 없는 쌍(배치 내 네거티브)보다 높아지게 하는 순위 손실로, 일반적으로 [`SparseMultipleNegativesRankingLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)입니다. 2. 희소 벡터에 있는 학습된 단어 가중치의 희소성을 장려하는 정규화 항(document_regularizer_weight 및 손실의 다른 매개변수로 제어)입니다. 이는 SPLADE 모델의 핵심 특징이며, 매우 효율적이고 효과적인 희소 표현으로 이어집니다.
 
     스크립트는 AllNLI 데이터세트를 사용하며, 손실의 순위 구성 요소에 쓸 (anchor, positive) 쌍(예: 전제와 함의 가설)을 추출하기 위해 아마도 "pair-score" 또는 "pair" 설정을 사용합니다.
 
@@ -32,7 +32,7 @@ AllNLI는 여러 손실 함수와 호환되도록 몇 가지 하위 집합으로
 
 ## SpladeLoss
 
-[`SpladeLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SpladeLoss)는 train_splade_nli.py에서 사용합니다. SPLADE(Sparse Lexical and Expansion) 모델을 학습하기 위해 특별히 설계되었습니다. [`SparseMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss) 같은 순위 손실을 감싸고, 출력 벡터의 희소성을 높이는 정규화 항을 추가합니다.
+[`SpladeLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SpladeLoss)는 train_splade_nli.py에서 사용합니다. SPLADE(Sparse Lexical and Expansion) 모델을 학습하기 위해 특별히 설계되었습니다. [`SparseMultipleNegativesRankingLoss`](../../../../docs/package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss) 같은 순위 손실을 감싸고, 출력 벡터의 희소성을 높이는 정규화 항을 추가합니다.
 
 
 ### 순위 구성 요소: SparseMultipleNegativesRankingLoss

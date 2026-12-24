@@ -35,7 +35,7 @@
 1. [ibm-granite/granite-embedding-30m-sparse](https://huggingface.co/ibm-granite/granite-embedding-30m-sparse)를 사용한 **희소 검색**
 1. [sentence-transformers/multi-qa-MiniLM-L6-cos-v1](https://huggingface.co/sentence-transformers/multi-qa-MiniLM-L6-cos-v1)을 사용한 **밀집 검색**
 1. [cross-encoder/ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2)를 사용한 희소 결과와 밀집 결과의 **재순위화**
-1. 상호 순위 융합 [ReciprocalRankFusionEvaluator](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#reciprocalrankfusionevaluator)를 사용한 **하이브리드 검색**
+1. 상호 순위 융합 [ReciprocalRankFusionEvaluator](../../../../docs/package_reference/sparse_encoder/evaluation.md#reciprocalrankfusionevaluator)를 사용한 **하이브리드 검색**
 1. 융합된 결과에 크로스 인코더를 적용하는 **하이브리드 재순위화**
 
 **출력**: 이 스크립트는 종합 지표를 생성하고 결과를 `runs/` 디렉터리에 저장합니다.

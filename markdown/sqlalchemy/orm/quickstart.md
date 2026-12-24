@@ -6,7 +6,7 @@
 
 이 섹션의 설명은 의도적으로 **매우 짧으므로**, 여기서 보여 주는 각 개념에 대한 훨씬 깊이 있는 설명은 전체 [SQLAlchemy 통합 튜토리얼](../tutorial/index.md#unified-tutorial)을 참고하세요.
 
-버전 2.0에서 변경: ORM 빠른 시작은 [`mapped_column()`](mapping_api.md#sqlalchemy.orm.mapped_column "sqlalchemy.orm.mapped_column")을 비롯한 새로운 구성 요소를 사용하는 최신 [**PEP 484**](https://peps.python.org/pep-0484/) 인식 기능에 맞게 업데이트되었습니다. 마이그레이션 정보는 [ORM Declarative Models](https://docs.sqlalchemy.org/en/21/changelog/whatsnew_20.html#whatsnew-20-orm-declarative-typing) 섹션을 참고하세요.
+버전 2.0에서 변경: ORM 빠른 시작은 [`mapped_column()`](mapping_api.md#sqlalchemy.orm.mapped_column "sqlalchemy.orm.mapped_column")을 비롯한 새로운 구성 요소를 사용하는 최신 [**PEP 484**](https://peps.python.org/pep-0484/) 인식 기능에 맞게 업데이트되었습니다. 마이그레이션 정보는 [ORM Declarative 모델](../changelog/whatsnew_20.md#whatsnew-20-orm-declarative-typing) 섹션을 참고하세요.
 
 ## 모델 선언하기
 

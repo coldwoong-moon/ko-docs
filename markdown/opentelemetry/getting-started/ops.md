@@ -7,15 +7,15 @@
 - 프로덕션 환경에서 여러 애플리케이션을 운영하고 있다.
 - 코드를 수정하지 않고 애플리케이션에서 텔레메트리를 수집하는 것이 목표다.
 - 여러 서비스에서 트레이스, 메트릭, 로그를 수집해 사용 중인
-  옵저버빌리티(Observability) 백엔드로 전송하고 싶다.
+    옵저버빌리티(Observability) 백엔드로 전송하고 싶다.
 
 오픈텔레메트리(OpenTelemetry)가 도와줄 수 있다! 코드를 수정하지 않고
 애플리케이션에서 텔레메트리를 수집하기 위해 다음 내용을 학습할 것을 권장한다:
 
 - [오픈텔레메트리란 무엇인가?](../what-is-opentelemetry.md)
 - [코드를 수정하지 않고 애플리케이션을 계측하려면 어떻게 해야 하는가?](../concepts/instrumentation/zero-code/index.md)
-- [컬렉터를 설정하려면 어떻게 해야 하는가?](https://opentelemetry.io/docs/collector/)
-- [오픈텔레메트리 오퍼레이터로 쿠버네티스에서 자동화 기능을 활용하려면 어떻게 해야 하는가?](https://opentelemetry.io/docs/platforms/kubernetes/operator/)
+- [컬렉터를 설정하려면 어떻게 해야 하는가?](../collector/index.md)
+- [오픈텔레메트리 오퍼레이터로 쿠버네티스에서 자동화 기능을 활용하려면 어떻게 해야 하는가?](../platforms/kubernetes/operator/index.md)
 
 직접 시험해 볼 애플리케이션 모음을 찾고 있다면, 공식
 [오픈텔레메트리 데모](https://opentelemetry.io/ecosystem/demo/)가 도움이 된다.

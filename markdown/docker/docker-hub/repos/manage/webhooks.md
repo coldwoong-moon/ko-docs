@@ -12,8 +12,8 @@
 
 Docker Hub API를 사용해 웹훅을 만들려면 다음 가운데 하나로 인증합니다.
 
-- 삭제 권한이 있는 [개인 접근 토큰](https://docs.docker.com/security/access-tokens/personal-access-tokens/)
-- `scope-webhook-edit` 범위 이상의 [조직 접근 토큰](https://docs.docker.com/security/access-tokens/organization-access-tokens/)
+- 삭제 권한이 있는 [개인 접근 토큰](../../../security/access-tokens/personal-access-tokens.md)
+- `scope-webhook-edit` 범위 이상의 [조직 접근 토큰](../../../security/access-tokens/organization-access-tokens.md)
 
 ## 웹훅 만들기
 
@@ -70,4 +70,4 @@ Docker Hub API를 사용해 웹훅을 만들려면 다음 가운데 하나로 �
 
     `callback_url` 필드는 레거시 필드이며 더 이상 지원되지 않습니다.
 
-미러링된 [Docker Hardened Image](https://docs.docker.com/dhi/) 저장소의 웹훅에는 푸시된 빌드의 취약점과 패키지 변경 사항을 설명하는 `dhi_metadata` 객체가 추가로 포함됩니다. 자세한 내용은 [웹훅으로 동기화 자동화하기](https://docs.docker.com/dhi/how-to/mirror/#automate-syncing-with-webhooks)를 참고하세요.
+미러링된 [Docker Hardened Image](../../../dhi/index.md) 저장소의 웹훅에는 푸시된 빌드의 취약점과 패키지 변경 사항을 설명하는 `dhi_metadata` 객체가 추가로 포함됩니다. 자세한 내용은 [웹훅으로 동기화 자동화하기](../../../dhi/how-to/mirror.md#automate-syncing-with-webhooks)를 참고하세요.

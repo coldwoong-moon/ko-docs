@@ -15,15 +15,15 @@ Sentence Transformers를 [설치](installation.md)하고 나면 Sentence Transfo
 
 !!! info "문서"
 
-    1. [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)
-    2. [`SentenceTransformer.encode`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)
-    3. [`SentenceTransformer.encode_query`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)
-    4. [`SentenceTransformer.encode_document`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document)
-    5. [`SentenceTransformer.similarity`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity)
+    1. [`SentenceTransformer`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)
+    2. [`SentenceTransformer.encode`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)
+    3. [`SentenceTransformer.encode_query`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)
+    4. [`SentenceTransformer.encode_document`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document)
+    5. [`SentenceTransformer.similarity`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity)
 
     **그 밖의 유용한 메서드와 링크:**
 
-    - [`SentenceTransformer.similarity_pairwise`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity_pairwise)
+    - [`SentenceTransformer.similarity_pairwise`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity_pairwise)
     - [SentenceTransformer > 사용법](sentence_transformer/usage/usage.md)
     - [SentenceTransformer > 추론 속도 높이기](sentence_transformer/usage/efficiency.md)
     - [SentenceTransformer > 사전 학습 모델](sentence_transformer/pretrained_models.md)
@@ -109,9 +109,9 @@ Cross Encoder(리랭커라고도 함) 모델의 사용법은 Sentence Transforme
 
 !!! info "문서"
 
-    1. [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)
-    2. [`CrossEncoder.rank`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.rank)
-    3. [`CrossEncoder.predict`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.predict)
+    1. [`CrossEncoder`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)
+    2. [`CrossEncoder.rank`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.rank)
+    3. [`CrossEncoder.predict`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.predict)
 
     **그 밖의 유용한 메서드와 링크:**
 
@@ -239,10 +239,10 @@ Sparse Encoder 모델의 사용법은 Sentence Transformers와 비슷한 패턴�
 
 !!! info "문서"
 
-    1. [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)
-    2. [`SparseEncoder.encode`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode)
-    3. [`SparseEncoder.similarity`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity)
-    4. [`SparseEncoder.sparsity`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.sparsity)
+    1. [`SparseEncoder`](package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)
+    2. [`SparseEncoder.encode`](package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode)
+    3. [`SparseEncoder.similarity`](package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity)
+    4. [`SparseEncoder.sparsity`](package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.sparsity)
 
     **그 밖의 유용한 메서드와 링크:**
 
@@ -309,10 +309,10 @@ Multi-Vector Encoder 모델의 사용법은 Sentence Transformers와 비슷한 �
 
 !!! info "문서"
 
-    1. [`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)
-    2. [`MultiVectorEncoder.encode_query`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.encode_query)
-    3. [`MultiVectorEncoder.encode_document`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.encode_document)
-    4. [`MultiVectorEncoder.similarity`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.similarity)
+    1. [`MultiVectorEncoder`](package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)
+    2. [`MultiVectorEncoder.encode_query`](package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.encode_query)
+    3. [`MultiVectorEncoder.encode_document`](package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.encode_document)
+    4. [`MultiVectorEncoder.similarity`](package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.similarity)
 
     **그 밖의 유용한 메서드와 링크:**
 

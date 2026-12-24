@@ -16,7 +16,7 @@
 - 변수의 사전순이 논리적 순서(“one”, “two”, “three”)와 같지 않은 경우. 범주형으로 변환하고 범주의 순서를 지정하면 정렬과 min/max에서 사전순 대신 논리적 순서를 사용합니다. [정렬과 순서](#categorical-sort) 섹션을 참고하세요.
 - 이 열을 범주형 변수로 취급해야 한다는(예컨대 적합한 통계 방법이나 그림 유형을 사용하도록) 신호를 다른 Python 라이브러리에 보내는 경우.
 
-[범주형에 관한 API 문서](https://pandas.pydata.org/docs/reference/arrays.html#api-arrays-categorical "(pandasref에서)")도 참고하세요.
+[범주형에 관한 API 문서](../reference/arrays.md#api-arrays-categorical)도 참고하세요.
 
 ## 객체 생성
 

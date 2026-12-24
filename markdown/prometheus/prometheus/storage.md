@@ -106,7 +106,7 @@ Prometheus는 네 가지 방식으로 원격 저장소 시스템과 통합됩니
 
 원격 읽기 프로토콜과 쓰기 프로토콜은 모두 HTTP를 통한 snappy 압축 프로토콜 버퍼 인코딩을 사용합니다. 읽기 프로토콜은 아직 안정 API로 간주되지 않습니다.
 
-쓰기 프로토콜에는 [1.0 버전의 안정 명세](https://prometheus.io/docs/specs/prw/remote_write_spec/)와 [2.0 버전의 실험적 명세](https://prometheus.io/docs/specs/remote_write_spec_2_0/)가 있으며, Prometheus 서버는 둘 다 지원합니다.
+쓰기 프로토콜에는 [1.0 버전의 안정 명세](../specs/prw/remote_write_spec.md)와 [2.0 버전의 실험적 명세](https://prometheus.io/docs/specs/remote_write_spec_2_0/)가 있으며, Prometheus 서버는 둘 다 지원합니다.
 
 Prometheus를 클라이언트로 하여 원격 저장소 통합을 설정하는 방법에 대한 자세한 내용은 Prometheus 설정 문서의 [원격 쓰기](configuration/configuration.md#remote_write)와 [원격 읽기](configuration/configuration.md#remote_read) 절을 참고하세요.
 

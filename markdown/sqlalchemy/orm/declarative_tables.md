@@ -58,7 +58,7 @@ user_table = Table(
 
 SQLAlchemy 1.x 사용자는 SQLAlchemy 2.0 계열에서 새로 추가된 [`mapped_column()`](mapping_api.md#sqlalchemy.orm.mapped_column "sqlalchemy.orm.mapped_column") 구성 요소가 사용된 것을 알아차릴 것입니다. 이 ORM 전용 구성 요소는 무엇보다도 선언적 매핑 안에서만 [`Column`](../core/metadata.md#sqlalchemy.schema.Column "sqlalchemy.schema.Column") 사용을 그대로 대체하기 위한 것입니다. 구성 요소 안에서 [`mapped_column.deferred`](mapping_api.md#sqlalchemy.orm.mapped_column.params.deferred "sqlalchemy.orm.mapped_column")를 설정하는 것과 같은 새로운 ORM 전용 편의 기능을 추가하며, 가장 중요하게는 어트리뷰트가 런타임에 클래스 수준과 인스턴스 수준 모두에서 어떻게 동작할지를 [Mypy](https://mypy.readthedocs.io/en/stable/) 및 [Pylance](https://github.com/microsoft/pylance-release)와 같은 타입 도구에 정확히 나타냅니다. 다음 섹션에서 보겠지만, 이 구성 요소는 SQLAlchemy 2.0에서 도입된 새로운 애너테이션 기반 구성 스타일의 중심에도 있습니다.
 
-레거시 코드 사용자는 [`Column`](../core/metadata.md#sqlalchemy.schema.Column "sqlalchemy.schema.Column") 형식이 선언적 방식에서 지금까지와 똑같이 항상 동작한다는 점을 알아 두세요. 서로 다른 형식의 어트리뷰트 매핑을 단일 매핑 안에서 어트리뷰트별로 섞어 쓸 수도 있으므로, 새 형식으로의 마이그레이션은 어떤 속도로든 진행할 수 있습니다. 선언적 모델을 새 형식으로 마이그레이션하는 단계별 안내는 [ORM Declarative Models](https://docs.sqlalchemy.org/en/21/changelog/whatsnew_20.html#whatsnew-20-orm-declarative-typing) 섹션을 참고하세요.
+레거시 코드 사용자는 [`Column`](../core/metadata.md#sqlalchemy.schema.Column "sqlalchemy.schema.Column") 형식이 선언적 방식에서 지금까지와 똑같이 항상 동작한다는 점을 알아 두세요. 서로 다른 형식의 어트리뷰트 매핑을 단일 매핑 안에서 어트리뷰트별로 섞어 쓸 수도 있으므로, 새 형식으로의 마이그레이션은 어떤 속도로든 진행할 수 있습니다. 선언적 모델을 새 형식으로 마이그레이션하는 단계별 안내는 [ORM Declarative 모델](../changelog/whatsnew_20.md#whatsnew-20-orm-declarative-typing) 섹션을 참고하세요.
 
 [`mapped_column()`](mapping_api.md#sqlalchemy.orm.mapped_column "sqlalchemy.orm.mapped_column") 구성 요소는 [`Column`](../core/metadata.md#sqlalchemy.schema.Column "sqlalchemy.schema.Column") 구성 요소가 받는 모든 인수와 추가 ORM 전용 인수를 받습니다. 데이터베이스 열의 이름을 나타내는 위치 매개변수 [`mapped_column.__name`](mapping_api.md#sqlalchemy.orm.mapped_column.params.__name "sqlalchemy.orm.mapped_column")은 보통 생략합니다. 선언적 과정이 구성 요소에 주어진 어트리뷰트 이름을 활용해 열의 이름으로 할당하기 때문입니다(위의 예에서는 `id`, `name`, `fullname`, `nickname`이라는 이름을 말합니다). 다른 [`mapped_column.__name`](mapping_api.md#sqlalchemy.orm.mapped_column.params.__name "sqlalchemy.orm.mapped_column")을 할당하는 것도 유효합니다. 이 경우 결과 [`Column`](../core/metadata.md#sqlalchemy.schema.Column "sqlalchemy.schema.Column")은 SQL 및 DDL 문에서 주어진 이름을 사용하고, 매핑된 클래스 `User`에서는 열 자체에 부여된 이름과 관계없이 주어진 어트리뷰트 이름으로 계속 어트리뷰트에 접근할 수 있습니다(자세한 내용은 [선언적으로 매핑된 열의 이름을 명시적으로 지정하기](#mapper-column-distinct-names) 참고).
 
@@ -346,7 +346,7 @@ class Product(Base):
 
 더 보기
 
-[Excluding declared attributes with exclude_properties is deprecated; use unmapped_column()](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-13650) - [What’s New in SQLAlchemy 2.1?](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#migration-21-toplevel)의 섹션
+[exclude_properties로 선언된 어트리뷰트를 제외하는 방식은 사용 중단됨. unmapped_column() 사용](../changelog/migration_21.md#change-13650) - [SQLAlchemy 2.1의 새로운 기능](../changelog/migration_21.md#migration-21-toplevel)의 섹션
 
 ## ORM 애너테이션 선언적 방식 - 전체 안내
 

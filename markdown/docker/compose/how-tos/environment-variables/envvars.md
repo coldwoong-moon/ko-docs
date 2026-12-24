@@ -2,7 +2,7 @@
 
 # Docker Compose에서 미리 정의된 환경 변수 구성하기
 
-Docker Compose에는 미리 정의된 환경 변수가 여러 개 있습니다. `DOCKER_HOST`와 `DOCKER_CONTEXT` 같은 일반적인 Docker CLI 환경 변수도 상속합니다. 자세한 내용은 [Docker CLI 환경 변수 레퍼런스](https://docs.docker.com/reference/cli/docker/#environment-variables)를 참고하세요.
+Docker Compose에는 미리 정의된 환경 변수가 여러 개 있습니다. `DOCKER_HOST`와 `DOCKER_CONTEXT` 같은 일반적인 Docker CLI 환경 변수도 상속합니다. 자세한 내용은 [Docker CLI 환경 변수 레퍼런스](../../../reference/cli/docker/index.md#environment-variables)를 참고하세요.
 
 이 페이지에서는 다음의 미리 정의된 환경 변수를 설정하거나 변경하는 방법을 설명합니다.
 
@@ -52,7 +52,7 @@ Compose는 여러 방식으로 프로젝트 이름을 설정할 수 있습니다
 
 프로젝트 이름에는 소문자, 십진 숫자, 대시, 밑줄만 사용할 수 있으며 소문자나 십진 숫자로 시작해야 합니다. 프로젝트 디렉터리나 현재 디렉터리의 `basename`이 이 제약을 어기면 다른 메커니즘 가운데 하나를 사용해야 합니다.
 
-[`-p`로 프로젝트 이름 지정하기](https://docs.docker.com/reference/cli/docker/compose/#use--p-to-specify-a-project-name)도 참고하세요.
+[`-p`로 프로젝트 이름 지정하기](../../../reference/cli/docker/compose/index.md#use--p-to-specify-a-project-name)도 참고하세요.
 
 #### COMPOSE\_FILE
 
@@ -71,7 +71,7 @@ Compose 파일의 경로를 지정합니다. 여러 Compose 파일을 지정할 
 
         경로 구분자는 [`COMPOSE_PATH_SEPARATOR`](#compose_path_separator)로 사용자 지정할 수도 있습니다.
 
-[`-f`로 하나 이상의 Compose 파일 이름과 경로 지정하기](https://docs.docker.com/reference/cli/docker/compose/#use--f-to-specify-the-name-and-path-of-one-or-more-compose-files)도 참고하세요.
+[`-f`로 하나 이상의 Compose 파일 이름과 경로 지정하기](../../../reference/cli/docker/compose/index.md#use--f-to-specify-the-name-and-path-of-one-or-more-compose-files)도 참고하세요.
 
 #### COMPOSE\_PROFILES
 
@@ -89,7 +89,7 @@ Compose 파일의 경로를 지정합니다. 여러 Compose 파일을 지정할 
 COMPOSE_PROFILES=frontend,debug
 ```
 
-[Compose에서 프로파일 사용하기](../profiles.md)와 [`--profile` 명령줄 옵션](https://docs.docker.com/reference/cli/docker/compose/#use-profiles-to-enable-optional-services)도 참고하세요.
+[Compose에서 프로파일 사용하기](../profiles.md)와 [`--profile` 명령줄 옵션](../../../reference/cli/docker/compose/index.md#use-profiles-to-enable-optional-services)도 참고하세요.
 
 #### COMPOSE\_PATH\_SEPARATOR
 
@@ -197,7 +197,7 @@ ANSI 제어 문자를 출력할 시점을 지정합니다.
 
 #### COMPOSE\_MENU
 
-활성화하면 Compose는 Docker Desktop에서 Compose 스택을 열거나, [`watch` 모드](../file-watch.md)를 켜거나, [Docker Debug](https://docs.docker.com/reference/cli/docker/debug/)를 사용할 수 있는 탐색 메뉴를 표시합니다.
+활성화하면 Compose는 Docker Desktop에서 Compose 스택을 열거나, [`watch` 모드](../file-watch.md)를 켜거나, [Docker Debug](../../../reference/cli/docker/debug.md)를 사용할 수 있는 탐색 메뉴를 표시합니다.
 
 - 지원하는 값은 다음과 같습니다.
 
@@ -225,7 +225,7 @@ ANSI 제어 문자를 출력할 시점을 지정합니다.
 
 - `COMPOSE_API_VERSION`
     기본적으로 API 버전은 서버와 협상합니다. `DOCKER_API_VERSION`을 사용하세요.
-    [Docker CLI 환경 변수 레퍼런스](https://docs.docker.com/reference/cli/docker/#environment-variables) 페이지를 참고하세요.
+    [Docker CLI 환경 변수 레퍼런스](../../../reference/cli/docker/index.md#environment-variables) 페이지를 참고하세요.
 - `COMPOSE_HTTP_TIMEOUT`
 - `COMPOSE_TLS_VERSION`
 - `COMPOSE_FORCE_WINDOWS_HOST`

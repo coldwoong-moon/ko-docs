@@ -15,27 +15,27 @@
 
 | 입력 | 레이블 | 적합한 손실 함수 |
 |---|---|---|
-| `single inputs` | `class` | [`BatchAllTripletLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#batchalltripletloss)<br>[`BatchHardSoftMarginTripletLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#batchhardsoftmargintripletloss)<br>[`BatchHardTripletLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#batchhardtripletloss)<br>[`BatchSemiHardTripletLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#batchsemihardtripletloss) |
-| `single inputs` | `none` | [`ContrastiveTensionLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#contrastivetensionloss)<br>[`DenoisingAutoEncoderLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#denoisingautoencoderloss) |
-| `(anchor, anchor) pairs` | `none` | [`ContrastiveTensionLossInBatchNegatives`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#contrastivetensionlossinbatchnegatives) |
-| `(damaged_input, original_input) pairs` | `none` | [`DenoisingAutoEncoderLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#denoisingautoencoderloss) |
-| `(input_A, input_B) pairs` | `class` | [`SoftmaxLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#softmaxloss) |
-| `(input_A, input_B) pairs` | `class probabilities` | [`SoftmaxLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#softmaxloss) |
-| `(anchor, positive) pairs` | `none` | [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#multiplenegativesrankingloss) ★<br>[`CachedMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#cachedmultiplenegativesrankingloss) ★<br>[`MegaBatchMarginLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#megabatchmarginloss)<br>[`GISTEmbedLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#gistembedloss)<br>[`CachedGISTEmbedLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#cachedgistembedloss) |
-| `(anchor, positive/negative) pairs` | `1 if positive, 0 if negative` | [`ContrastiveLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#contrastiveloss)<br>[`OnlineContrastiveLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#onlinecontrastiveloss) |
-| `(input_A, input_B) pairs` | `float similarity score between 0 and 1` | [`CoSENTLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#cosentloss)<br>[`AnglELoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#angleloss)<br>[`CosineSimilarityLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#cosinesimilarityloss) |
-| `(anchor, positive, negative) triplets` | `none` | [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#multiplenegativesrankingloss) ★<br>[`CachedMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#cachedmultiplenegativesrankingloss) ★<br>[`TripletLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#tripletloss)<br>[`CachedGISTEmbedLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#cachedgistembedloss)<br>[`GISTEmbedLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#gistembedloss) |
-| `(anchor, positive, negative_1, ..., negative_n)` | `none` | [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#multiplenegativesrankingloss) ★<br>[`CachedMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#cachedmultiplenegativesrankingloss) ★<br>[`CachedGISTEmbedLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#cachedgistembedloss) |
+| `single inputs` | `class` | [`BatchAllTripletLoss`](../package_reference/sentence_transformer/losses.md#batchalltripletloss)<br>[`BatchHardSoftMarginTripletLoss`](../package_reference/sentence_transformer/losses.md#batchhardsoftmargintripletloss)<br>[`BatchHardTripletLoss`](../package_reference/sentence_transformer/losses.md#batchhardtripletloss)<br>[`BatchSemiHardTripletLoss`](../package_reference/sentence_transformer/losses.md#batchsemihardtripletloss) |
+| `single inputs` | `none` | [`ContrastiveTensionLoss`](../package_reference/sentence_transformer/losses.md#contrastivetensionloss)<br>[`DenoisingAutoEncoderLoss`](../package_reference/sentence_transformer/losses.md#denoisingautoencoderloss) |
+| `(anchor, anchor) pairs` | `none` | [`ContrastiveTensionLossInBatchNegatives`](../package_reference/sentence_transformer/losses.md#contrastivetensionlossinbatchnegatives) |
+| `(damaged_input, original_input) pairs` | `none` | [`DenoisingAutoEncoderLoss`](../package_reference/sentence_transformer/losses.md#denoisingautoencoderloss) |
+| `(input_A, input_B) pairs` | `class` | [`SoftmaxLoss`](../package_reference/sentence_transformer/losses.md#softmaxloss) |
+| `(input_A, input_B) pairs` | `class probabilities` | [`SoftmaxLoss`](../package_reference/sentence_transformer/losses.md#softmaxloss) |
+| `(anchor, positive) pairs` | `none` | [`MultipleNegativesRankingLoss`](../package_reference/sentence_transformer/losses.md#multiplenegativesrankingloss) ★<br>[`CachedMultipleNegativesRankingLoss`](../package_reference/sentence_transformer/losses.md#cachedmultiplenegativesrankingloss) ★<br>[`MegaBatchMarginLoss`](../package_reference/sentence_transformer/losses.md#megabatchmarginloss)<br>[`GISTEmbedLoss`](../package_reference/sentence_transformer/losses.md#gistembedloss)<br>[`CachedGISTEmbedLoss`](../package_reference/sentence_transformer/losses.md#cachedgistembedloss) |
+| `(anchor, positive/negative) pairs` | `1 if positive, 0 if negative` | [`ContrastiveLoss`](../package_reference/sentence_transformer/losses.md#contrastiveloss)<br>[`OnlineContrastiveLoss`](../package_reference/sentence_transformer/losses.md#onlinecontrastiveloss) |
+| `(input_A, input_B) pairs` | `float similarity score between 0 and 1` | [`CoSENTLoss`](../package_reference/sentence_transformer/losses.md#cosentloss)<br>[`AnglELoss`](../package_reference/sentence_transformer/losses.md#angleloss)<br>[`CosineSimilarityLoss`](../package_reference/sentence_transformer/losses.md#cosinesimilarityloss) |
+| `(anchor, positive, negative) triplets` | `none` | [`MultipleNegativesRankingLoss`](../package_reference/sentence_transformer/losses.md#multiplenegativesrankingloss) ★<br>[`CachedMultipleNegativesRankingLoss`](../package_reference/sentence_transformer/losses.md#cachedmultiplenegativesrankingloss) ★<br>[`TripletLoss`](../package_reference/sentence_transformer/losses.md#tripletloss)<br>[`CachedGISTEmbedLoss`](../package_reference/sentence_transformer/losses.md#cachedgistembedloss)<br>[`GISTEmbedLoss`](../package_reference/sentence_transformer/losses.md#gistembedloss) |
+| `(anchor, positive, negative_1, ..., negative_n)` | `none` | [`MultipleNegativesRankingLoss`](../package_reference/sentence_transformer/losses.md#multiplenegativesrankingloss) ★<br>[`CachedMultipleNegativesRankingLoss`](../package_reference/sentence_transformer/losses.md#cachedmultiplenegativesrankingloss) ★<br>[`CachedGISTEmbedLoss`](../package_reference/sentence_transformer/losses.md#cachedgistembedloss) |
 
 ## 손실 수정자
 
 이 손실 함수들은 *손실 수정자*로 볼 수 있습니다. 표준 손실 함수 위에서 동작하지만, 학습한 임베딩 모델에 유용한 특성을 불어넣기 위해 그 손실 함수를 다른 방식으로 적용합니다.
 
-예를 들어 [`MatryoshkaLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#matryoshkaloss)로 학습한 모델은 성능 손실이 눈에 띄지 않게 크기를 잘라 낼 수 있는 임베딩을 생성합니다(전체 설명은 [🪆 마트료시카 임베딩 모델 소개](https://huggingface.co/blog/matryoshka) 블로그 글 참고). [`AdaptiveLayerLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#adaptivelayerloss)로 학습한 모델은 더 빠른 추론을 위해 모델 계층을 제거해도 여전히 좋은 성능을 냅니다.
+예를 들어 [`MatryoshkaLoss`](../package_reference/sentence_transformer/losses.md#matryoshkaloss)로 학습한 모델은 성능 손실이 눈에 띄지 않게 크기를 잘라 낼 수 있는 임베딩을 생성합니다(전체 설명은 [🪆 마트료시카 임베딩 모델 소개](https://huggingface.co/blog/matryoshka) 블로그 글 참고). [`AdaptiveLayerLoss`](../package_reference/sentence_transformer/losses.md#adaptivelayerloss)로 학습한 모델은 더 빠른 추론을 위해 모델 계층을 제거해도 여전히 좋은 성능을 냅니다.
 
 | 입력 | 레이블 | 적합한 손실 함수 |
 |---|---|---|
-| `any` | `any` | [`MatryoshkaLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#matryoshkaloss)<br>[`AdaptiveLayerLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#adaptivelayerloss)<br>[`Matryoshka2dLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#matryoshka2dloss) |
+| `any` | `any` | [`MatryoshkaLoss`](../package_reference/sentence_transformer/losses.md#matryoshkaloss)<br>[`AdaptiveLayerLoss`](../package_reference/sentence_transformer/losses.md#adaptivelayerloss)<br>[`Matryoshka2dLoss`](../package_reference/sentence_transformer/losses.md#matryoshka2dloss) |
 
 ## 정규화
 
@@ -43,7 +43,7 @@
 
 | 입력 | 레이블 | 적합한 손실 함수 |
 |---|---|---|
-| `any` | `none` | [`GlobalOrthogonalRegularizationLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#globalorthogonalregularizationloss) |
+| `any` | `none` | [`GlobalOrthogonalRegularizationLoss`](../package_reference/sentence_transformer/losses.md#globalorthogonalregularizationloss) |
 
 ## 증류
 이 손실 함수들은 한 모델의 지식을 다른 모델로 증류할 때 사용하도록 특별히 설계되었습니다.
@@ -51,19 +51,19 @@
 
 | 입력 | 레이블 | 적합한 손실 함수 |
 |---|---|---|
-| `input` | `teacher embeddings` | [`EmbedDistillLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#embeddistillloss)<br>[`MSELoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#mseloss) |
-| `(input_1, input_2, ..., input_N)` | `teacher embeddings`(열 전체에 브로드캐스트) | [`EmbedDistillLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#embeddistillloss)<br>[`MSELoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#mseloss) |
-| `(input_1, input_2, ..., input_N)` | `per-column teacher embeddings`(입력 열마다 하나) | [`EmbedDistillLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#embeddistillloss)<br>[`MSELoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#mseloss) |
-| `(query, document_one, document_two)` | `gold_sim(query, document_one) - gold_sim(query, document_two)` | [`MarginMSELoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#marginmseloss) |
-| `(query, positive, negative_1, ..., negative_n)` | `[gold_sim(query, positive) - gold_sim(query, negative_i) for i in 1..n]` | [`MarginMSELoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#marginmseloss) |
-| `(query, positive, negative)` | `[gold_sim(query, positive), gold_sim(query, negative)]` | [`DistillKLDivLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#distillkldivloss)<br>[`MarginMSELoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#marginmseloss) |
-| `(query, positive, negative_1, ..., negative_n) ` | `[gold_sim(query, positive), gold_sim(query, negative_i)...] ` | [`DistillKLDivLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#distillkldivloss)<br>[`MarginMSELoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#marginmseloss) |
+| `input` | `teacher embeddings` | [`EmbedDistillLoss`](../package_reference/sentence_transformer/losses.md#embeddistillloss)<br>[`MSELoss`](../package_reference/sentence_transformer/losses.md#mseloss) |
+| `(input_1, input_2, ..., input_N)` | `teacher embeddings`(열 전체에 브로드캐스트) | [`EmbedDistillLoss`](../package_reference/sentence_transformer/losses.md#embeddistillloss)<br>[`MSELoss`](../package_reference/sentence_transformer/losses.md#mseloss) |
+| `(input_1, input_2, ..., input_N)` | `per-column teacher embeddings`(입력 열마다 하나) | [`EmbedDistillLoss`](../package_reference/sentence_transformer/losses.md#embeddistillloss)<br>[`MSELoss`](../package_reference/sentence_transformer/losses.md#mseloss) |
+| `(query, document_one, document_two)` | `gold_sim(query, document_one) - gold_sim(query, document_two)` | [`MarginMSELoss`](../package_reference/sentence_transformer/losses.md#marginmseloss) |
+| `(query, positive, negative_1, ..., negative_n)` | `[gold_sim(query, positive) - gold_sim(query, negative_i) for i in 1..n]` | [`MarginMSELoss`](../package_reference/sentence_transformer/losses.md#marginmseloss) |
+| `(query, positive, negative)` | `[gold_sim(query, positive), gold_sim(query, negative)]` | [`DistillKLDivLoss`](../package_reference/sentence_transformer/losses.md#distillkldivloss)<br>[`MarginMSELoss`](../package_reference/sentence_transformer/losses.md#marginmseloss) |
+| `(query, positive, negative_1, ..., negative_n) ` | `[gold_sim(query, positive), gold_sim(query, negative_i)...] ` | [`DistillKLDivLoss`](../package_reference/sentence_transformer/losses.md#distillkldivloss)<br>[`MarginMSELoss`](../package_reference/sentence_transformer/losses.md#marginmseloss) |
 
 ## 자주 사용하는 손실 함수
 실제로 모든 손실 함수가 똑같이 자주 쓰이지는 않습니다. 가장 흔한 시나리오는 다음과 같습니다.
 
-* 레이블이 없는 `(anchor, positive) pairs`: 최고 성능의 임베딩 모델을 학습하는 데는 [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#multiplenegativesrankingloss)(InfoNCE 또는 배치 내 네거티브 손실이라고도 함)를 흔히 사용합니다. 이런 데이터는 비교적 저렴하게 얻을 수 있는 경우가 많고, 모델의 성능도 대체로 매우 좋습니다. 배치 크기를 키워 더 좋은 성능을 얻기 위해 [`CachedMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#cachedmultiplenegativesrankingloss)를 자주 사용합니다.
-* `float similarity score`가 있는 `(input_A, input_B) pairs`: 전통적으로 [`CosineSimilarityLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#cosinesimilarityloss)를 많이 사용하지만, 최근에는 그대로 바꿔 쓸 수 있고 성능이 더 좋은 [`CoSENTLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#cosentloss)와 [`AnglELoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#angleloss)를 사용합니다.
+* 레이블이 없는 `(anchor, positive) pairs`: 최고 성능의 임베딩 모델을 학습하는 데는 [`MultipleNegativesRankingLoss`](../package_reference/sentence_transformer/losses.md#multiplenegativesrankingloss)(InfoNCE 또는 배치 내 네거티브 손실이라고도 함)를 흔히 사용합니다. 이런 데이터는 비교적 저렴하게 얻을 수 있는 경우가 많고, 모델의 성능도 대체로 매우 좋습니다. 배치 크기를 키워 더 좋은 성능을 얻기 위해 [`CachedMultipleNegativesRankingLoss`](../package_reference/sentence_transformer/losses.md#cachedmultiplenegativesrankingloss)를 자주 사용합니다.
+* `float similarity score`가 있는 `(input_A, input_B) pairs`: 전통적으로 [`CosineSimilarityLoss`](../package_reference/sentence_transformer/losses.md#cosinesimilarityloss)를 많이 사용하지만, 최근에는 그대로 바꿔 쓸 수 있고 성능이 더 좋은 [`CoSENTLoss`](../package_reference/sentence_transformer/losses.md#cosentloss)와 [`AnglELoss`](../package_reference/sentence_transformer/losses.md#angleloss)를 사용합니다.
 
 ## 사용자 정의 손실 함수
 

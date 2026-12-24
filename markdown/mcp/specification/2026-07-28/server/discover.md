@@ -56,7 +56,7 @@
 
 ## 호출 시점
 
-`server/discover` 호출은 클라이언트에 선택 사항입니다. 클라이언트는 어떤 RPC든 바로 호출하고, 서버가 요청된 버전을 지원하지 않으면 [`UnsupportedProtocolVersionError`](https://modelcontextprotocol.io/specification/2026-07-28/schema#unsupportedprotocolversionerror)를 처리할 수 있습니다. 하지만 `server/discover`는 다음 두 시나리오에서 유용합니다.
+`server/discover` 호출은 클라이언트에 선택 사항입니다. 클라이언트는 어떤 RPC든 바로 호출하고, 서버가 요청된 버전을 지원하지 않으면 [`UnsupportedProtocolVersionError`](../schema.md#unsupportedprotocolversionerror)를 처리할 수 있습니다. 하지만 `server/discover`는 다음 두 시나리오에서 유용합니다.
 
 - **서버 정보 표시.** 클라이언트가 서버를 사용하기 위해 `server/discover`를 호출할 필요는 없지만, 이는 하나의 요청으로 서버의 신원, 지원 기능, 지원하는 버전을 가져오는 편리한 방법입니다. 예를 들어 클라이언트는 별도의 `tools/list`, `prompts/list`, `resources/list` 요청으로 프로브하는 대신 하나의 `server/discover` 응답으로 서버가 지원하는 기능을 표시할 수 있습니다.
 - **stdio 하위 호환성 프로브.** stdio에는 대체를 결정할 요청별 HTTP 상태 코드가 없습니다. 모던(요청별 `_meta`) 서버와 레거시(`initialize` 핸드셰이크) 서버를 모두 지원하는 클라이언트는 `server/discover`를 먼저 보내는 것이 좋습니다(**SHOULD**). 대체 규칙은 [stdio: 하위 호환성](../basic/transports/stdio.md#backward-compatibility)을 참고하세요.

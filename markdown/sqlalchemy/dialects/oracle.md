@@ -325,7 +325,7 @@ CREATE INDEX ix_some_column_name_1s_70cd ON t
 
   더 보기
 
-  [New “post compile” bound parameters used for LIMIT/OFFSET in Oracle, SQL Server](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-4808).
+  [Oracle, SQL Server에서 LIMIT/OFFSET에 새로운 “컴파일 후” 바인드 매개변수 사용](../changelog/migration_14.md#change-4808).
 
 ## RETURNING 지원
 

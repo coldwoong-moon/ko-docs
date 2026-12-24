@@ -75,7 +75,7 @@ ties_merged = SentenceTransformer.merge(
 
 [작업 벡터(task vector) 방법](https://github.com/arcee-ai/mergekit/blob/main/docs/merge_methods.md#task-vector-methods)에서 `base_model`은 기준 역할을 하며, 변화량을 결합하는 입력에서 제외됩니다. 따라서 입력별 매개변수 리스트는 베이스가 아닌 입력만 원래 순서대로 다룹니다.
 
-이 래퍼는 이 매개변수를 받는 방법에 `weight=1.0`을, SLERP에 `t=0.5`를 제공합니다. 그 밖의 기본값은 mergekit에서 가져옵니다. 지원되는 방법 이름, 인수, 반환 값은 [`SentenceTransformer.merge`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.merge)를 참고하세요. 이 메서드는 네 가지 모델 유형 모두에서 사용할 수 있습니다.
+이 래퍼는 이 매개변수를 받는 방법에 `weight=1.0`을, SLERP에 `t=0.5`를 제공합니다. 그 밖의 기본값은 mergekit에서 가져옵니다. 지원되는 방법 이름, 인수, 반환 값은 [`SentenceTransformer.merge`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.merge)를 참고하세요. 이 메서드는 네 가지 모델 유형 모두에서 사용할 수 있습니다.
 
 
 ## 호환되는 입력

@@ -140,7 +140,7 @@ $ docker run -P nginx
 
 이 주제를 더 깊이 알아보려면 다음 자료를 확인하세요.
 
-* [`docker container port` CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/container/port/)
+* [`docker container port` CLI 레퍼런스](../../../reference/cli/docker/container/port.md)
 * [게시된 포트](../../../engine/network/index.md#published-ports)
 
 ## 다음 단계

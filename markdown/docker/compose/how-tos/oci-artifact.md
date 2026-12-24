@@ -142,5 +142,5 @@ $ docker compose publish -y username/my-compose-app:latest
 
 - [Compose의 신뢰 모델 익히기](../trust-model.md)
 - [Docker Hub의 OCI 아티팩트 알아보기](../../docker-hub/repos/manage/hub-images/oci-artifacts.md)
-- [Compose publish 명령](https://docs.docker.com/reference/cli/docker/compose/publish/)
+- [Compose publish 명령](../../reference/cli/docker/compose/publish.md)
 - [`include` 이해하기](../../reference/compose-file/include.md)

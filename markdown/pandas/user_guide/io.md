@@ -1776,7 +1776,7 @@ In [213]: with pd.read_csv("tmp.csv", chunksize=4) as reader:
    .....:     for chunk in reader:
    .....:         print(chunk)
    .....: 
-<pandas.io.parsers.readers.TextFileReader object at 0x7fd89bc6dc70>
+<pandas.io.parsers.readers.TextFileReader object at 0x7fee7abc7750>
           0         1         2         3
 0 -1.294524  0.413738  0.276662 -0.472035
 1 -0.013960 -0.362543 -0.006154 -0.923061
@@ -6241,7 +6241,7 @@ Parquet는 시간대가 있는 datetime 같은 확장 dtype을 포함해 모든 
 - `pyarrow` 엔진에서 문자열이 아닌 타입의 범주형 dtype은 parquet로 직렬화할 수 있지만, 원래의 기본 dtype으로 역직렬화됩니다.
 - `pyarrow` 엔진은 `Period`와 `Interval` dtype을 지원합니다. `fastparquet`는 이를 지원하지 않습니다.
 - 지원되지 않는 타입에는 실제 Python 객체 타입이 포함됩니다. 직렬화를 시도하면 도움이 되는 오류 메시지가 발생합니다.
-- `pyarrow` 엔진은 널 허용 정수와 문자열 데이터 타입 같은 확장 데이터 타입을 보존합니다(외부 확장 타입에서도 동작할 수 있으며, 이를 위해서는 확장 타입이 필요한 프로토콜을 구현해야 합니다. [확장 타입 문서](https://pandas.pydata.org/docs/development/extending.html#extending-extension-arrow "(pandasref에서)")를 참고하세요).
+- `pyarrow` 엔진은 널 허용 정수와 문자열 데이터 타입 같은 확장 데이터 타입을 보존합니다(외부 확장 타입에서도 동작할 수 있으며, 이를 위해서는 확장 타입이 필요한 프로토콜을 구현해야 합니다. [확장 타입 문서](../development/extending.md#extending-extension-arrow)를 참고하세요).
 - `pyarrow` 엔진에서 parquet 형식 `version="1.0"`으로 쓴 `uint32` 데이터는 `int64`로 저장되므로 왕복이 유지되지 않습니다. 기본 형식 버전(`"2.4"` 이상)은 `uint32`를 보존합니다([GH 37327](https://github.com/pandas-dev/pandas/issues/37327)).
 
 직렬화를 수행할 `engine`을 지정할 수 있습니다. `pyarrow`, `fastparquet`, `auto` 중 하나일 수 있습니다. 엔진을 지정하지 않으면 `pd.options.io.parquet.engine` 옵션을 확인합니다. 이것도 `auto`이면 `pyarrow`가 설치된 경우 이를 사용하고, 그렇지 않으면 `fastparquet`로 대체합니다.

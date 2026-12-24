@@ -2,7 +2,7 @@
 
 # Docker 볼륨 플러그인
 
-Docker Engine 볼륨 플러그인을 사용하면 Engine 배포를 Amazon EBS 같은 외부 스토리지 시스템과 통합할 수 있고, 데이터 볼륨을 단일 Docker 호스트의 수명을 넘어 유지할 수 있습니다. 자세한 내용은 [플러그인 문서](https://docs.docker.com/engine/extend/legacy_plugins/)를 참고하세요.
+Docker Engine 볼륨 플러그인을 사용하면 Engine 배포를 Amazon EBS 같은 외부 스토리지 시스템과 통합할 수 있고, 데이터 볼륨을 단일 Docker 호스트의 수명을 넘어 유지할 수 있습니다. 자세한 내용은 [플러그인 문서](legacy_plugins.md)를 참고하세요.
 
 ## 변경 이력
 

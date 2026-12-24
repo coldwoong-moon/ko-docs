@@ -29,7 +29,6 @@ opentelemetry-bootstrap -a install
     [uv](https://docs.astral.sh/uv/) 패키지 관리자를 사용한다면 `opentelemetry-bootstrap -a install`을 실행할 때 어려움을 겪을 수 있다. 자세한 내용은 [uv로 부트스트랩하기](troubleshooting.md#bootstrap-using-uv)를 참고한다.
 
 
-{#configuring-the-agent}
 
 ## 에이전트 구성하기 {#에이전트-구성하기}
 

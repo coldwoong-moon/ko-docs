@@ -10,7 +10,7 @@
 
     한 학습 데이터 형식을 다른 형식으로 변환해, 상황에 맞는 손실 함수를 더 많이 사용할 수 있는 경우가 많습니다. 예를 들어 `class` 레이블이 있는 `(input_A, input_B) pairs`는 같은 클래스나 다른 클래스의 입력을 샘플링해 `(anchor, positive, negative) triplets`로 변환할 수 있습니다.
 
-    또한 [`mine_hard_negatives()`](https://www.sbert.net/docs/package_reference/util/hard_negatives.html#sentence_transformers.util.hard_negatives.mine_hard_negatives)를 사용하면 `(anchor, positive)`를 다음 형식으로 쉽게 바꿀 수 있습니다.
+    또한 [`mine_hard_negatives()`](../package_reference/util/hard_negatives.md#sentence_transformers.util.hard_negatives.mine_hard_negatives)를 사용하면 `(anchor, positive)`를 다음 형식으로 쉽게 바꿀 수 있습니다.
 
     - `output_format="triplet"`을 사용한 `(anchor, positive, negative) triplets`
     - `output_format="n-tuple"`을 사용한 `(anchor, positive, negative_1, …, negative_n) tuples`
@@ -22,13 +22,13 @@
 
 | 입력 | 레이블 | 모델 출력 레이블 수 | 적합한 손실 함수 |
 |---|---|---|---|
-| `(input_A, input_B) pairs` | `class` | `num_classes` | [`CrossEntropyLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#crossentropyloss) |
-| `(anchor, positive) pairs` | `none` | `1` | [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#multiplenegativesrankingloss)<br>[`CachedMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#cachedmultiplenegativesrankingloss) |
-| `(anchor, positive/negative) pairs` | `1 if positive, 0 if negative` | `1` | [`BinaryCrossEntropyLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#binarycrossentropyloss) |
-| `(input_A, input_B) pairs` | `float similarity score between 0 and 1` | `1` | [`BinaryCrossEntropyLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#binarycrossentropyloss) |
-| `(anchor, positive, negative) triplets` | `none` | `1` | [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#multiplenegativesrankingloss)<br>[`CachedMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#cachedmultiplenegativesrankingloss) |
-| `(anchor, positive, negative_1, ..., negative_n)` | `none` | `1` | [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#multiplenegativesrankingloss)<br>[`CachedMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#cachedmultiplenegativesrankingloss) |
-| `(query, [doc1, doc2, ..., docN])` | `[score1, score2, ..., scoreN]` | `1` | <ol style="margin-bottom: 0;line-height: inherit;"><li>[`LambdaLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#lambdaloss)</li><li>[`PListMLELoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#plistmleloss)</li><li>[`ListNetLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#listnetloss)</li><li>[`RankNetLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#ranknetloss)</li><li>[`ListMLELoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#listmleloss)</li><li>[`ADRMSELoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#adrmseloss)</li></ol> |
+| `(input_A, input_B) pairs` | `class` | `num_classes` | [`CrossEntropyLoss`](../package_reference/cross_encoder/losses.md#crossentropyloss) |
+| `(anchor, positive) pairs` | `none` | `1` | [`MultipleNegativesRankingLoss`](../package_reference/cross_encoder/losses.md#multiplenegativesrankingloss)<br>[`CachedMultipleNegativesRankingLoss`](../package_reference/cross_encoder/losses.md#cachedmultiplenegativesrankingloss) |
+| `(anchor, positive/negative) pairs` | `1 if positive, 0 if negative` | `1` | [`BinaryCrossEntropyLoss`](../package_reference/cross_encoder/losses.md#binarycrossentropyloss) |
+| `(input_A, input_B) pairs` | `float similarity score between 0 and 1` | `1` | [`BinaryCrossEntropyLoss`](../package_reference/cross_encoder/losses.md#binarycrossentropyloss) |
+| `(anchor, positive, negative) triplets` | `none` | `1` | [`MultipleNegativesRankingLoss`](../package_reference/cross_encoder/losses.md#multiplenegativesrankingloss)<br>[`CachedMultipleNegativesRankingLoss`](../package_reference/cross_encoder/losses.md#cachedmultiplenegativesrankingloss) |
+| `(anchor, positive, negative_1, ..., negative_n)` | `none` | `1` | [`MultipleNegativesRankingLoss`](../package_reference/cross_encoder/losses.md#multiplenegativesrankingloss)<br>[`CachedMultipleNegativesRankingLoss`](../package_reference/cross_encoder/losses.md#cachedmultiplenegativesrankingloss) |
+| `(query, [doc1, doc2, ..., docN])` | `[score1, score2, ..., scoreN]` | `1` | <ol style="margin-bottom: 0;line-height: inherit;"><li>[`LambdaLoss`](../package_reference/cross_encoder/losses.md#lambdaloss)</li><li>[`PListMLELoss`](../package_reference/cross_encoder/losses.md#plistmleloss)</li><li>[`ListNetLoss`](../package_reference/cross_encoder/losses.md#listnetloss)</li><li>[`RankNetLoss`](../package_reference/cross_encoder/losses.md#ranknetloss)</li><li>[`ListMLELoss`](../package_reference/cross_encoder/losses.md#listmleloss)</li><li>[`ADRMSELoss`](../package_reference/cross_encoder/losses.md#adrmseloss)</li></ol> |
 
 ## 증류
 
@@ -37,20 +37,20 @@
 
 | 입력 | 레이블 | 적합한 손실 함수 |
 |---|---|---|
-| `(input_A, input_B) pairs` | `similarity score` | [`MSELoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#mseloss) |
-| `(query, document_one, document_two) triplets` | `gold_sim(query, document_one) - gold_sim(query, document_two)` | [`MarginMSELoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#marginmseloss) |
-| `(query, positive, negative_1, ..., negative_n)` | `[gold_sim(query, positive) - gold_sim(query, negative_i) for i in 1..n]` | [`MarginMSELoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#marginmseloss) |
-| `(query, positive, negative)` | `[gold_sim(query, positive), gold_sim(query, negative)]` | [`MarginMSELoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#marginmseloss) |
-| `(query, positive, negative_1, ..., negative_n) ` | `[gold_sim(query, positive), gold_sim(query, negative_i)...] ` | [`MarginMSELoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#marginmseloss) |
+| `(input_A, input_B) pairs` | `similarity score` | [`MSELoss`](../package_reference/cross_encoder/losses.md#mseloss) |
+| `(query, document_one, document_two) triplets` | `gold_sim(query, document_one) - gold_sim(query, document_two)` | [`MarginMSELoss`](../package_reference/cross_encoder/losses.md#marginmseloss) |
+| `(query, positive, negative_1, ..., negative_n)` | `[gold_sim(query, positive) - gold_sim(query, negative_i) for i in 1..n]` | [`MarginMSELoss`](../package_reference/cross_encoder/losses.md#marginmseloss) |
+| `(query, positive, negative)` | `[gold_sim(query, positive), gold_sim(query, negative)]` | [`MarginMSELoss`](../package_reference/cross_encoder/losses.md#marginmseloss) |
+| `(query, positive, negative_1, ..., negative_n) ` | `[gold_sim(query, positive), gold_sim(query, negative_i)...] ` | [`MarginMSELoss`](../package_reference/cross_encoder/losses.md#marginmseloss) |
 
 ## 자주 사용하는 손실 함수
 
 실제로 모든 손실 함수가 똑같이 자주 쓰이지는 않습니다. 가장 흔한 시나리오는 다음과 같습니다.
 
-- `float similarity score` 또는 `1 if positive, 0 if negative`가 있는 `(input_A, input_B) pairs`: [`BinaryCrossEntropyLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#binarycrossentropyloss)는 전통적인 선택지이지만 여전히 이를 능가하기가 매우 어렵습니다.
-- 레이블이 없는 `(anchor, positive) pairs`: [`mine_hard_negatives`](https://www.sbert.net/docs/package_reference/util/hard_negatives.html#sentence_transformers.util.hard_negatives.mine_hard_negatives)와 결합
-    - <code>output_format="labeled-list"</code>를 사용하면, 순위 학습(learning-to-rank) 작업에는 [`LambdaLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#lambdaloss)를 자주 사용합니다.
-    - <code>output_format="labeled-pair"</code>를 사용하면, [`BinaryCrossEntropyLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#binarycrossentropyloss)가 여전히 강력한 선택지입니다.
+- `float similarity score` 또는 `1 if positive, 0 if negative`가 있는 `(input_A, input_B) pairs`: [`BinaryCrossEntropyLoss`](../package_reference/cross_encoder/losses.md#binarycrossentropyloss)는 전통적인 선택지이지만 여전히 이를 능가하기가 매우 어렵습니다.
+- 레이블이 없는 `(anchor, positive) pairs`: [`mine_hard_negatives`](../package_reference/util/hard_negatives.md#sentence_transformers.util.hard_negatives.mine_hard_negatives)와 결합
+    - <code>output_format="labeled-list"</code>를 사용하면, 순위 학습(learning-to-rank) 작업에는 [`LambdaLoss`](../package_reference/cross_encoder/losses.md#lambdaloss)를 자주 사용합니다.
+    - <code>output_format="labeled-pair"</code>를 사용하면, [`BinaryCrossEntropyLoss`](../package_reference/cross_encoder/losses.md#binarycrossentropyloss)가 여전히 강력한 선택지입니다.
 
 ## 사용자 정의 손실 함수
 

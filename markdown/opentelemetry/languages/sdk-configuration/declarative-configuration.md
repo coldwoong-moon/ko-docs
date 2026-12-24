@@ -119,7 +119,7 @@ resource:
 구성 예시는 [otel-sdk-config.yaml][]에서 확인할 수 있다. 전체 구성 옵션 목록은 [구성 타입 레퍼런스][Configuration Types Reference]를 참고한다.
 
 [otel-sdk-config.yaml]: https://github.com/open-telemetry/opentelemetry-configuration/blob/v1.2.0/examples/otel-sdk-config.yaml
-[Configuration Types Reference]: https://opentelemetry.io/docs/specs/otel-config/types/
+[Configuration Types Reference]: ../../specs/otel-config/types.md
 
 ## 시그널별 엔드포인트 {#endpoint-per-signal}
 
@@ -144,7 +144,7 @@ otlp_grpc:
 ## 리소스 속성 {#resource-attributes}
 
 리소스 속성은 환경 변수로 설정하는 것을 권장한다.
-[쿠버네티스용 오픈텔레메트리 오퍼레이터](https://opentelemetry.io/docs/platforms/kubernetes/operator/)처럼
+[쿠버네티스용 오픈텔레메트리 오퍼레이터](../../platforms/kubernetes/operator/index.md)처럼
 환경 변수를 설정하는 도구와 잘 연동되기 때문이다.
 
 하지만 구성 파일에서 리소스 속성을 직접 설정할 수도 있다.

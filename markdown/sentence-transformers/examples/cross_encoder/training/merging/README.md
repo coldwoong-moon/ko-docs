@@ -48,7 +48,7 @@ print(scores)
 
 기준선으로 `linear`부터 시작하세요. 모델이 두 개이면 `slerp`를, 호환되는 공통 베이스 체크포인트가 있으면 `ties`, `dare_linear`, `dare_ties`를 비교해 볼 수도 있습니다. 매개변수와 베이스 모델을 전달하는 방법은 [공통 모델 병합 가이드](../../../sentence_transformer/training/merging/README.md#choosing-a-merge-method)에 나와 있습니다.
 
-지원되는 방법 이름, 인수, 반환 값은 [`CrossEncoder.merge`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.merge)를 참고하세요.
+지원되는 방법 이름, 인수, 반환 값은 [`CrossEncoder.merge`](../../../../docs/package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.merge)를 참고하세요.
 
 
 ## 입력 선택과 평가

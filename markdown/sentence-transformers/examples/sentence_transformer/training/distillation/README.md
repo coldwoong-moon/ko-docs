@@ -14,8 +14,8 @@
 
 학생 모델을 만드는 두 가지 방법을 구현했습니다.
 
-1. [model_distillation.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/distillation/model_distillation.py): TinyBERT나 BERT-Small 같은 가벼운 트랜스포머 모델을 사용해 더 큰 교사를 모방합니다. [`EmbedDistillLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#embeddistillloss)로 학습하며, 이 손실에는 선택적인 학습 가능한 투영이 있어 학생과 교사의 임베딩 차원이 같을 필요가 없습니다. 학생은 학습 후에도 원래의 (더 작은) 출력 차원을 유지합니다.
-2. [model_distillation_layer_reduction.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/distillation/model_distillation_layer_reduction.py): 교사 모델을 가져와 일부 레이어(예: 4개 레이어)만 남깁니다. [`MSELoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#mseloss)로 학습합니다. 레이어를 줄인 학생은 교사의 은닉 크기를 물려받으므로 투영이 필요하지 않으며, 같은 차원에서 그대로 교체해 사용할 수 있습니다.
+1. [model_distillation.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/distillation/model_distillation.py): TinyBERT나 BERT-Small 같은 가벼운 트랜스포머 모델을 사용해 더 큰 교사를 모방합니다. [`EmbedDistillLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#embeddistillloss)로 학습하며, 이 손실에는 선택적인 학습 가능한 투영이 있어 학생과 교사의 임베딩 차원이 같을 필요가 없습니다. 학생은 학습 후에도 원래의 (더 작은) 출력 차원을 유지합니다.
+2. [model_distillation_layer_reduction.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/distillation/model_distillation_layer_reduction.py): 교사 모델을 가져와 일부 레이어(예: 4개 레이어)만 남깁니다. [`MSELoss`](../../../../docs/package_reference/sentence_transformer/losses.md#mseloss)로 학습합니다. 레이어를 줄인 학생은 교사의 은닉 크기를 물려받으므로 투영이 필요하지 않으며, 같은 차원에서 그대로 교체해 사용할 수 있습니다.
 
 방법 2)는 교사의 가중치를 대부분 유지하므로 보통 더 잘 동작합니다. 방법 1에서는 학생의 모든 가중치를 처음부터 조정해야 합니다.
 

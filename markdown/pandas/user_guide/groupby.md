@@ -561,7 +561,7 @@ In [68]: grouped_D = grouped["D"]
 
 ```ipython
 In [69]: df["C"].groupby(df["A"])
-Out[69]: <pandas.api.typing.SeriesGroupBy object at 0x7fd89bf25910>
+Out[69]: <pandas.api.typing.SeriesGroupBy object at 0x7fee64a32c50>
 ```
 
 또한 이 방법은 전달한 키에서 파생된 내부 그룹화 정보를 다시 계산하지 않습니다.
@@ -2520,7 +2520,7 @@ Store_2 Product_1  32.972837  5.237589
 
 ### 여러 열의 인수분해
 
-[`DataFrameGroupBy.ngroup()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.ngroup.html#pandas.api.typing.DataFrameGroupBy.ngroup "(pandasref에서)")을 사용하면 ([재구성 API](reshaping.md#reshaping-factorize)에서 더 자세히 설명한) [`factorize()`](https://pandas.pydata.org/docs/reference/api/pandas.factorize.html#pandas.factorize "(pandasref에서)")와 비슷한 방식으로 그룹에 관한 정보를 추출할 수 있으며, 이는 타입이 섞여 있고 출처가 다른 여러 열에 자연스럽게 적용됩니다. 그룹 행 사이의 관계가 내용보다 중요할 때 처리 과정에서 범주형과 비슷한 중간 단계로, 또는 정수 인코딩만 받는 알고리즘의 입력으로 유용할 수 있습니다. (완전한 범주형 데이터에 대한 pandas의 지원에 관한 자세한 내용은 [범주형 소개](categorical.md#categorical)와 [API 문서](https://pandas.pydata.org/docs/reference/arrays.html#api-arrays-categorical "(pandasref에서)")를 참고하세요.)
+[`DataFrameGroupBy.ngroup()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.ngroup.html#pandas.api.typing.DataFrameGroupBy.ngroup "(pandasref에서)")을 사용하면 ([재구성 API](reshaping.md#reshaping-factorize)에서 더 자세히 설명한) [`factorize()`](https://pandas.pydata.org/docs/reference/api/pandas.factorize.html#pandas.factorize "(pandasref에서)")와 비슷한 방식으로 그룹에 관한 정보를 추출할 수 있으며, 이는 타입이 섞여 있고 출처가 다른 여러 열에 자연스럽게 적용됩니다. 그룹 행 사이의 관계가 내용보다 중요할 때 처리 과정에서 범주형과 비슷한 중간 단계로, 또는 정수 인코딩만 받는 알고리즘의 입력으로 유용할 수 있습니다. (완전한 범주형 데이터에 대한 pandas의 지원에 관한 자세한 내용은 [범주형 소개](categorical.md#categorical)와 [API 문서](../reference/arrays.md#api-arrays-categorical)를 참고하세요.)
 
 ```ipython
 In [270]: dfg = pd.DataFrame({"A": [1, 1, 2, 3, 2], "B": list("aaaba")})

@@ -14,7 +14,7 @@ ORM 쿼리 안내
 
 2.0 API 이전의 SQLAlchemy ORM을 기반으로 만들어진 애플리케이션에서는 일반적으로 [`Query`](#sqlalchemy.orm.Query "sqlalchemy.orm.Query") API가 애플리케이션 내 데이터베이스 접근 코드의 대부분을 차지하므로, [`Query`](#sqlalchemy.orm.Query "sqlalchemy.orm.Query") API의 대부분은 **SQLAlchemy에서 제거되지 않습니다**. [`Query`](#sqlalchemy.orm.Query "sqlalchemy.orm.Query") 객체는 이제 [`Query`](#sqlalchemy.orm.Query "sqlalchemy.orm.Query") 객체가 실행될 때 내부적으로 자신을 2.0 스타일의 [`select()`](../../core/selectable.md#sqlalchemy.sql.expression.select "sqlalchemy.sql.expression.select") 객체로 변환하므로, 이제는 매우 얇은 어댑터 API에 불과합니다.
 
-[`Query`](#sqlalchemy.orm.Query "sqlalchemy.orm.Query") 기반 애플리케이션을 2.0 스타일로 마이그레이션하는 방법은 [2.0 Migration - ORM Usage](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-query-usage)를 참고하세요.
+[`Query`](#sqlalchemy.orm.Query "sqlalchemy.orm.Query") 기반 애플리케이션을 2.0 스타일로 마이그레이션하는 방법은 [2.0 마이그레이션 - ORM 사용법](../../changelog/migration_20.md#migration-20-query-usage)를 참고하세요.
 
 2.0 스타일로 ORM 객체에 대한 SQL을 작성하는 방법에 관한 소개는 [SQLAlchemy 통합 튜토리얼](../../tutorial/index.md#unified-tutorial)부터 시작하세요. 2.0 스타일 쿼리에 관한 추가 레퍼런스는 [ORM 쿼리 안내](https://docs.sqlalchemy.org/en/21/orm/queryguide.html#queryguide-toplevel)에 있습니다.
 
@@ -187,7 +187,7 @@ q = session.query(SomeMappedClass)
     [`Result.scalars()`](../../core/connections.md#sqlalchemy.engine.Result.scalars "sqlalchemy.engine.Result.scalars") - v2에서 이에 상응하는 메서드.
 
   ***method* [`sqlalchemy.orm.Query.`](#sqlalchemy.orm.Query)apply_labels() → Self**
-    버전 2.0부터 폐지됨: [`Query.with_labels()`](#sqlalchemy.orm.Query.with_labels "sqlalchemy.orm.Query.with_labels") 및 [`Query.apply_labels()`](#sqlalchemy.orm.Query.apply_labels "sqlalchemy.orm.Query.apply_labels") 메서드는 SQLAlchemy 1.x 시리즈부터 레거시로 간주되며 2.0에서 레거시 구성 요소가 됩니다. 대신 set_label_style(LABEL_STYLE_TABLENAME_PLUS_COL)을 사용하세요. (SQLAlchemy 2.0에 관한 배경 설명: [SQLAlchemy 2.0 - Major Migration Guide](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel))
+    버전 2.0부터 폐지됨: [`Query.with_labels()`](#sqlalchemy.orm.Query.with_labels "sqlalchemy.orm.Query.with_labels") 및 [`Query.apply_labels()`](#sqlalchemy.orm.Query.apply_labels "sqlalchemy.orm.Query.apply_labels") 메서드는 SQLAlchemy 1.x 시리즈부터 레거시로 간주되며 2.0에서 레거시 구성 요소가 됩니다. 대신 set_label_style(LABEL_STYLE_TABLENAME_PLUS_COL)을 사용하세요. (SQLAlchemy 2.0에 관한 배경 설명: [SQLAlchemy 2.0 - 주요 마이그레이션 가이드](../../changelog/migration_20.md#migration-20-toplevel))
 
   ***method* [`sqlalchemy.orm.Query.`](#sqlalchemy.orm.Query)as_scalar() → [ScalarSelect](../../core/selectable.md#sqlalchemy.sql.expression.ScalarSelect "sqlalchemy.sql.expression.ScalarSelect")[Any]**
     이 [`Query`](#sqlalchemy.orm.Query "sqlalchemy.orm.Query")가 나타내는 전체 SELECT 문을 스칼라 서브쿼리로 변환하여 반환합니다.
@@ -299,7 +299,7 @@ q = session.query(SomeMappedClass)
 
     더 보기
 
-    [2.0 Migration - ORM Usage](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-query-usage)
+    [2.0 마이그레이션 - ORM 사용법](../../changelog/migration_20.md#migration-20-query-usage)
 
   ***method* [`sqlalchemy.orm.Query.`](#sqlalchemy.orm.Query)cte(*name: str | None = None*, *recursive: bool = False*, *nesting: bool = False*) → [CTE](../../core/selectable.md#sqlalchemy.sql.expression.CTE "sqlalchemy.sql.expression.CTE")**
     이 [`Query`](#sqlalchemy.orm.Query "sqlalchemy.orm.Query")가 나타내는 전체 SELECT 문을 공통 테이블 표현식(CTE)으로 표현하여 반환합니다.
@@ -382,7 +382,7 @@ q = session.query(SomeMappedClass)
 
     ORM 수준의 [`distinct()`](#sqlalchemy.orm.Query.distinct "sqlalchemy.orm.Query.distinct") 호출에는 쿼리의 ORDER BY에 있는 열을 SELECT 문의 열 절에 자동으로 추가하는 로직이 포함됩니다. 이는 DISTINCT를 사용할 때 ORDER BY 열이 SELECT 목록에 포함되어야 한다는 데이터베이스 백엔드의 일반적인 요구를 충족하기 위한 것입니다. 그러나 이러한 열은 [`Query`](#sqlalchemy.orm.Query "sqlalchemy.orm.Query")가 실제로 가져오는 열 목록에 추가되지 *않으므로* 결과에는 영향을 주지 않습니다. 다만 [`Query.statement`](#sqlalchemy.orm.Query.statement "sqlalchemy.orm.Query.statement") 접근자를 사용할 때는 이러한 열이 그대로 전달됩니다.
 
-    버전 2.0부터 폐지됨: 이 로직은 사용 중단되었으며 SQLAlchemy 2.0에서 제거될 예정입니다. 2.0에서의 이 사용 사례에 관한 설명은 [Using DISTINCT with additional columns, but only select the entity](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-query-distinct)를 참고하세요.
+    버전 2.0부터 폐지됨: 이 로직은 사용 중단되었으며 SQLAlchemy 2.0에서 제거될 예정입니다. 2.0에서의 이 사용 사례에 관한 설명은 [추가 열과 함께 DISTINCT를 사용하지만 엔터티만 선택하기](../../changelog/migration_20.md#migration-20-query-distinct)를 참고하세요.
 
     더 보기
 
@@ -548,7 +548,7 @@ q = session.query(SomeMappedClass)
 
     참고
 
-    [`Query`](#sqlalchemy.orm.Query "sqlalchemy.orm.Query")는 SQLAlchemy 2.0부터 레거시 구성 요소입니다. 2.0 스타일 [`select()`](../../core/selectable.md#sqlalchemy.sql.expression.select "sqlalchemy.sql.expression.select") 구성 요소에서 이에 상응하는 메서드는 [`Select.filter_by()`](../../core/selectable.md#sqlalchemy.sql.expression.Select.filter_by "sqlalchemy.sql.expression.Select.filter_by")를 참고하세요. 이 메서드의 동작은 버전 2.1에서 모든 FROM 절 엔티티를 검색하도록 개선되었습니다. 배경 설명은 [filter_by() now searches across all FROM clause entities](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-8601)을 참고하세요.
+    [`Query`](#sqlalchemy.orm.Query "sqlalchemy.orm.Query")는 SQLAlchemy 2.0부터 레거시 구성 요소입니다. 2.0 스타일 [`select()`](../../core/selectable.md#sqlalchemy.sql.expression.select "sqlalchemy.sql.expression.select") 구성 요소에서 이에 상응하는 메서드는 [`Select.filter_by()`](../../core/selectable.md#sqlalchemy.sql.expression.Select.filter_by "sqlalchemy.sql.expression.Select.filter_by")를 참고하세요. 이 메서드의 동작은 버전 2.1에서 모든 FROM 절 엔티티를 검색하도록 개선되었습니다. 배경 설명은 [filter_by()가 이제 모든 FROM 절 엔터티를 검색함](../../changelog/migration_21.md#change-8601)을 참고하세요.
 
     더 보기
 
@@ -587,7 +587,7 @@ q = session.query(SomeMappedClass)
   ***method* [`sqlalchemy.orm.Query.`](#sqlalchemy.orm.Query)get(*ident: _PKIdentityArgument*) → _T | None**
     주어진 기본 키 식별자를 바탕으로 인스턴스를 반환하며, 찾지 못하면 `None`을 반환합니다.
 
-    버전 2.0부터 폐지됨: [`Query.get()`](#sqlalchemy.orm.Query.get "sqlalchemy.orm.Query.get") 메서드는 SQLAlchemy 1.x 시리즈부터 레거시로 간주되며 2.0에서 레거시 구성 요소가 됩니다. 이 메서드는 이제 [`Session.get()`](../session_api.md#sqlalchemy.orm.Session.get "sqlalchemy.orm.Session.get")으로 사용할 수 있습니다 (SQLAlchemy 2.0에 관한 배경 설명: [SQLAlchemy 2.0 - Major Migration Guide](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel))
+    버전 2.0부터 폐지됨: [`Query.get()`](#sqlalchemy.orm.Query.get "sqlalchemy.orm.Query.get") 메서드는 SQLAlchemy 1.x 시리즈부터 레거시로 간주되며 2.0에서 레거시 구성 요소가 됩니다. 이 메서드는 이제 [`Session.get()`](../session_api.md#sqlalchemy.orm.Session.get "sqlalchemy.orm.Session.get")으로 사용할 수 있습니다 (SQLAlchemy 2.0에 관한 배경 설명: [SQLAlchemy 2.0 - 주요 마이그레이션 가이드](../../changelog/migration_20.md#migration-20-toplevel))
 
     예를 들면 다음과 같습니다:
 
@@ -910,7 +910,7 @@ q = session.query(SomeMappedClass)
   ***method* [`sqlalchemy.orm.Query.`](#sqlalchemy.orm.Query)merge_result(*iterator: [FrozenResult](../../core/connections.md#sqlalchemy.engine.FrozenResult "sqlalchemy.engine.FrozenResult")[Any] | Iterable[[Sequence](../../core/defaults.md#sqlalchemy.schema.Sequence "sqlalchemy.schema.Sequence")[Any]] | Iterable[object]*, *load: bool = True*) → [FrozenResult](../../core/connections.md#sqlalchemy.engine.FrozenResult "sqlalchemy.engine.FrozenResult")[Any] | Iterable[Any]**
     결과를 이 [`Query`](#sqlalchemy.orm.Query "sqlalchemy.orm.Query") 객체의 Session에 병합합니다.
 
-    버전 2.0부터 폐지됨: [`Query.merge_result()`](#sqlalchemy.orm.Query.merge_result "sqlalchemy.orm.Query.merge_result") 메서드는 SQLAlchemy 1.x 시리즈부터 레거시로 간주되며 2.0에서 레거시 구성 요소가 됩니다. 이 메서드는 [`merge_frozen_result()`](../internals.md#sqlalchemy.orm.merge_frozen_result "sqlalchemy.orm.merge_frozen_result") 함수로 대체되었습니다. (SQLAlchemy 2.0에 관한 배경 설명: [SQLAlchemy 2.0 - Major Migration Guide](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel))
+    버전 2.0부터 폐지됨: [`Query.merge_result()`](#sqlalchemy.orm.Query.merge_result "sqlalchemy.orm.Query.merge_result") 메서드는 SQLAlchemy 1.x 시리즈부터 레거시로 간주되며 2.0에서 레거시 구성 요소가 됩니다. 이 메서드는 [`merge_frozen_result()`](../internals.md#sqlalchemy.orm.merge_frozen_result "sqlalchemy.orm.merge_frozen_result") 함수로 대체되었습니다. (SQLAlchemy 2.0에 관한 배경 설명: [SQLAlchemy 2.0 - 주요 마이그레이션 가이드](../../changelog/migration_20.md#migration-20-toplevel))
 
     이 객체와 구조가 같은 [`Query`](#sqlalchemy.orm.Query "sqlalchemy.orm.Query")가 반환한 이터레이터가 주어지면, [`Session.merge()`](../session_api.md#sqlalchemy.orm.Session.merge "sqlalchemy.orm.Session.merge")를 사용하여 모든 매핑된 인스턴스를 세션에 병합한 동일한 결과 이터레이터를 반환합니다. 이는 최적화된 메서드로, 각 값에 대해 [`Session.merge()`](../session_api.md#sqlalchemy.orm.Session.merge "sqlalchemy.orm.Session.merge")를 명시적으로 호출하는 것보다 적은 메서드 오버헤드로 결과 행의 구조와 매핑되지 않은 열을 보존하면서 모든 매핑된 인스턴스를 병합합니다.
 
@@ -1245,7 +1245,7 @@ q = session.query(SomeMappedClass)
 
     더 보기
 
-    [Row now represents individual column types directly without Tuple](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
+    [Row가 이제 Tuple 없이 개별 열 타입을 직접 나타냄](../../changelog/migration_21.md#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
 
     [`Result.tuples()`](../../core/connections.md#sqlalchemy.engine.Result.tuples "sqlalchemy.engine.Result.tuples") - v2의 동등한 메서드.
 
@@ -1464,12 +1464,12 @@ q = session.query(SomeMappedClass)
     [`Select.prefix_with()`](../../core/selectable.md#sqlalchemy.sql.expression.Select.prefix_with "sqlalchemy.sql.expression.Select.prefix_with") - MySQL이나 Oracle Database 옵티마이저 힌트 같은 일부 데이터베이스별 HINT 구문에도 적합할 수 있는 제네릭 SELECT 접두사 지정
 
   ***method* [`sqlalchemy.orm.Query.`](#sqlalchemy.orm.Query)with_labels() → Self**
-    버전 2.0부터 폐지됨: [`Query.with_labels()`](#sqlalchemy.orm.Query.with_labels "sqlalchemy.orm.Query.with_labels") 및 [`Query.apply_labels()`](#sqlalchemy.orm.Query.apply_labels "sqlalchemy.orm.Query.apply_labels") 메서드는 SQLAlchemy 1.x 시리즈부터 레거시로 간주되며 2.0에서 레거시 구성 요소가 됩니다. 대신 set_label_style(LABEL_STYLE_TABLENAME_PLUS_COL)을 사용하세요. (SQLAlchemy 2.0에 관한 배경 설명: [SQLAlchemy 2.0 - Major Migration Guide](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel))
+    버전 2.0부터 폐지됨: [`Query.with_labels()`](#sqlalchemy.orm.Query.with_labels "sqlalchemy.orm.Query.with_labels") 및 [`Query.apply_labels()`](#sqlalchemy.orm.Query.apply_labels "sqlalchemy.orm.Query.apply_labels") 메서드는 SQLAlchemy 1.x 시리즈부터 레거시로 간주되며 2.0에서 레거시 구성 요소가 됩니다. 대신 set_label_style(LABEL_STYLE_TABLENAME_PLUS_COL)을 사용하세요. (SQLAlchemy 2.0에 관한 배경 설명: [SQLAlchemy 2.0 - 주요 마이그레이션 가이드](../../changelog/migration_20.md#migration-20-toplevel))
 
   ***method* [`sqlalchemy.orm.Query.`](#sqlalchemy.orm.Query)with_parent(*instance: object*, *property: [attributes.QueryableAttribute](../internals.md#sqlalchemy.orm.QueryableAttribute "sqlalchemy.orm.attributes.QueryableAttribute")[Any] | None = None*, *from_entity: _ExternalEntityType[Any] | None = None*) → Self**
     주어진 인스턴스의 어트리뷰트 상태와 이미 설정된 [`relationship()`](../relationship_api.md#sqlalchemy.orm.relationship "sqlalchemy.orm.relationship") 구성을 사용하여, 해당 인스턴스를 자식 객체 또는 컬렉션과 연관시키는 필터링 기준을 추가합니다.
 
-    버전 2.0부터 폐지됨: [`Query.with_parent()`](#sqlalchemy.orm.Query.with_parent "sqlalchemy.orm.Query.with_parent") 메서드는 SQLAlchemy 1.x 시리즈부터 레거시로 간주되며 2.0에서 레거시 구성 요소가 됩니다. 독립형 구성 요소인 [`with_parent()`](api.md#sqlalchemy.orm.with_parent "sqlalchemy.orm.with_parent")를 사용하세요. (SQLAlchemy 2.0에 관한 배경 설명: [SQLAlchemy 2.0 - Major Migration Guide](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel))
+    버전 2.0부터 폐지됨: [`Query.with_parent()`](#sqlalchemy.orm.Query.with_parent "sqlalchemy.orm.Query.with_parent") 메서드는 SQLAlchemy 1.x 시리즈부터 레거시로 간주되며 2.0에서 레거시 구성 요소가 됩니다. 독립형 구성 요소인 [`with_parent()`](api.md#sqlalchemy.orm.with_parent "sqlalchemy.orm.with_parent")를 사용하세요. (SQLAlchemy 2.0에 관한 배경 설명: [SQLAlchemy 2.0 - 주요 마이그레이션 가이드](../../changelog/migration_20.md#migration-20-toplevel))
 
     이 메서드는 [`with_parent()`](api.md#sqlalchemy.orm.with_parent "sqlalchemy.orm.with_parent") 함수를 사용하여 절을 생성하며, 그 결과는 [`Query.filter()`](#sqlalchemy.orm.Query.filter "sqlalchemy.orm.Query.filter")에 전달됩니다.
 

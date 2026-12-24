@@ -300,7 +300,7 @@ SQLite 연결에 관한 자세한 참고 사항은 [SQLite](../dialects/sqlite.m
 
       더 보기
 
-      [Built-in FROM linting will warn for any potential cartesian products in a SELECT statement](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-4737)
+      [내장 FROM 린팅이 SELECT 문의 잠재적 카테시안 곱에 대해 경고함](../changelog/migration_14.md#change-4737)
     - **execution_options** – 모든 연결에 적용할 실행 옵션 딕셔너리입니다. [`Connection.execution_options()`](connections.md#sqlalchemy.engine.Connection.execution_options "sqlalchemy.engine.Connection.execution_options")를 참고하세요.
     - **future** –
 
@@ -316,7 +316,7 @@ SQLite 연결에 관한 자세한 참고 사항은 [SQLite](../dialects/sqlite.m
 
       더 보기
 
-      [SQLAlchemy 2.0 - Major Migration Guide](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel)
+      [SQLAlchemy 2.0 - 주요 마이그레이션 가이드](../changelog/migration_20.md#migration-20-toplevel)
     - **hide_parameters** –
 
       불리언입니다. True로 설정하면 SQL 문 매개변수가 INFO 로깅에 표시되지 않으며, [`StatementError`](exceptions.md#sqlalchemy.exc.StatementError "sqlalchemy.exc.StatementError") 객체의 문자열 표현에도 포함되지 않습니다.
@@ -541,7 +541,7 @@ SQLite 연결에 관한 자세한 참고 사항은 [SQLite](../dialects/sqlite.m
 
   완전한 형식의 URL 문자열과 함께 [`make_url()`](#sqlalchemy.engine.make_url "sqlalchemy.engine.make_url") 함수를 사용하거나, 개별 필드가 주어졌을 때 프로그래밍 방식으로 [`URL`](#sqlalchemy.engine.URL "sqlalchemy.engine.URL")을 생성하기 위해 [`URL.create()`](#sqlalchemy.engine.URL.create "sqlalchemy.engine.URL.create") 생성자를 사용하여 [`URL`](#sqlalchemy.engine.URL "sqlalchemy.engine.URL") 객체를 직접 만들 수도 있습니다. 결과 [`URL`](#sqlalchemy.engine.URL "sqlalchemy.engine.URL") 객체는 문자열 인수 대신 [`create_engine()`](#sqlalchemy.create_engine "sqlalchemy.create_engine")에 직접 전달할 수 있으며, 그러면 엔진의 생성 과정 안에서 [`make_url()`](#sqlalchemy.engine.make_url "sqlalchemy.engine.make_url")의 사용을 건너뜁니다.
 
-  버전 1.4에서 변경: [`URL`](#sqlalchemy.engine.URL "sqlalchemy.engine.URL") 객체는 이제 불변 객체입니다. URL을 만들려면 [`make_url()`](#sqlalchemy.engine.make_url "sqlalchemy.engine.make_url") 함수나 [`URL.create()`](#sqlalchemy.engine.URL.create "sqlalchemy.engine.URL.create") 메서드를 사용하세요. [`URL`](#sqlalchemy.engine.URL "sqlalchemy.engine.URL")을 수정하려면 [`URL.set()`](#sqlalchemy.engine.URL.set "sqlalchemy.engine.URL.set")과 [`URL.update_query_dict()`](#sqlalchemy.engine.URL.update_query_dict "sqlalchemy.engine.URL.update_query_dict") 같은 메서드를 사용하여, 수정 사항이 반영된 새 [`URL`](#sqlalchemy.engine.URL "sqlalchemy.engine.URL") 객체를 반환받으세요. 이 변경에 관한 참고 사항은 [The URL object is now immutable](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-5526)을 참고하세요.
+  버전 1.4에서 변경: [`URL`](#sqlalchemy.engine.URL "sqlalchemy.engine.URL") 객체는 이제 불변 객체입니다. URL을 만들려면 [`make_url()`](#sqlalchemy.engine.make_url "sqlalchemy.engine.make_url") 함수나 [`URL.create()`](#sqlalchemy.engine.URL.create "sqlalchemy.engine.URL.create") 메서드를 사용하세요. [`URL`](#sqlalchemy.engine.URL "sqlalchemy.engine.URL")을 수정하려면 [`URL.set()`](#sqlalchemy.engine.URL.set "sqlalchemy.engine.URL.set")과 [`URL.update_query_dict()`](#sqlalchemy.engine.URL.update_query_dict "sqlalchemy.engine.URL.update_query_dict") 같은 메서드를 사용하여, 수정 사항이 반영된 새 [`URL`](#sqlalchemy.engine.URL "sqlalchemy.engine.URL") 객체를 반환받으세요. 이 변경에 관한 참고 사항은 [URL 객체가 이제 불변임](../changelog/migration_14.md#change-5526)을 참고하세요.
 
   더 보기
 

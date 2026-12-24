@@ -57,7 +57,7 @@ Renovate는 [인라인 스크립트 메타데이터](../scripts.md#declaring-scr
 
 ## 의존성 쿨다운
 
-[`exclude-newer`](https://docs.astral.sh/uv/reference/settings/#exclude-newer) 옵션을 사용한다면, uv가 의존성을 고정할 수 없는
+[`exclude-newer`](../../reference/settings.md#exclude-newer) 옵션을 사용한다면, uv가 의존성을 고정할 수 없는
 풀 리퀘스트가 생기지 않도록 Renovate에서도 이에 해당하는
 [`minimumReleaseAge`](https://docs.renovatebot.com/configuration-options/#minimumreleaseage) 옵션을 설정하는
 것을 권장합니다.

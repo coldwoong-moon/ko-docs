@@ -9,7 +9,7 @@ Docker Compose를 제거하는 방법은 설치 방법에 따라 다릅니다. �
 
 ## Docker Desktop과 함께 Docker Compose 제거하기
 
-Docker Desktop을 설치했고 Docker Compose를 제거하려면 [Docker Desktop 제거하기](https://docs.docker.com/desktop/uninstall/)를 참고하세요.
+Docker Desktop을 설치했고 Docker Compose를 제거하려면 [Docker Desktop 제거하기](../../desktop/uninstall.md)를 참고하세요.
 
 !!! warning "Warning"
 

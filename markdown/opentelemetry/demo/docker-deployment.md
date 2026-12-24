@@ -8,24 +8,24 @@
 - [도커 컴포즈](https://docs.docker.com/compose/install/) v2.0.0 이상
 - Make(선택 사항)
 - 애플리케이션을 위한 6GB의 RAM([최소 모드](#deployment-modes)를 사용하면 약
-  3GB)
+    3GB)
 - 14GB의 디스크 공간
 
 ## 데모를 가져와 실행하기 {#get-and-run-the-demo}
 
-1.  데모 저장소를 복제한다.
+1. 데모 저장소를 복제한다.
 
     ```shell
     git clone https://github.com/open-telemetry/opentelemetry-demo.git
     ```
 
-2.  데모 폴더로 이동한다.
+2. 데모 폴더로 이동한다.
 
     ```shell
     cd opentelemetry-demo/
     ```
 
-3.  데모를 시작한다[^1].
+3. 데모를 시작한다[^1].
 
     === "Make"
 
@@ -219,20 +219,20 @@
 
 - 예를 들어 8081 포트를 사용하려면 다음 명령어를 실행한다[^1].
 
-  === "Make"
+    === "Make"
 
-      ```shell
-      ENVOY_PORT=8081 make start
-      ```
+        ```shell
+        ENVOY_PORT=8081 make start
+        ```
 
-  === "도커"
+    === "도커"
 
-      ```shell
-      ENVOY_PORT=8081 docker compose --env-file .env --env-file .env.override \
+        ```shell
+        ENVOY_PORT=8081 docker compose --env-file .env --env-file .env.override \
         -f compose.yaml -f compose.full.yaml \
         -f compose.observability.yaml -f compose.extras.yaml \
         up --force-recreate --remove-orphans --detach
-      ```
+        ```
 
 
 ## 자체 백엔드 사용하기 {#bring-your-own-backend}
@@ -248,9 +248,9 @@
 
 - `otelcol-config.yml` — 항상 로드되는 기본 구성
 - `otelcol-config-full.yml` — 카프카(Kafka)와 같이 전체 데모에서만 실행되는
-  서비스의 리시버 추가
+    서비스의 리시버 추가
 - `otelcol-config-observability.yml` — 함께 제공되는 백엔드(Jaeger, Prometheus,
-  OpenSearch) 연결
+    OpenSearch) 연결
 - `otelcol-config-extras.yml` — 항상 마지막에 로드되는 사용자 정의 추가 구성
 
 `make start`와 `make start-minimal`은 네 파일을 모두 로드한다. 옵저버빌리티 스택
@@ -262,22 +262,22 @@
 파일을 연다.
 
 - 먼저 새 익스포터를 추가한다. 예를 들어 백엔드가 HTTP를 통한 OTLP를 지원한다면
-  다음을 추가한다.
+    다음을 추가한다.
 
-  ```yaml
-  exporters:
-    otlp_http/example:
-      endpoint: <your-endpoint-url>
-  ```
+    ```yaml
+    exporters:
+      otlp_http/example:
+        endpoint: <your-endpoint-url>
+    ```
 
 - 그런 다음 백엔드에 사용할 텔레메트리 파이프라인의 `exporters`를 재정의한다.
 
-  ```yaml
-  service:
-    pipelines:
-      traces:
-        exporters: [debug, otlp_grpc/jaeger, span_metrics, otlp_http/example]
-  ```
+    ```yaml
+    service:
+      pipelines:
+        traces:
+          exporters: [debug, otlp_grpc/jaeger, span_metrics, otlp_http/example]
+    ```
 
 !!! note
 

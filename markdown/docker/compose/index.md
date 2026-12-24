@@ -23,4 +23,4 @@ Compose는 프로덕션, 스테이징, 개발, 테스트, CI 워크플로 등 �
 - [Compose 파일 레퍼런스 살펴보기](../reference/compose-file/index.md): Docker 애플리케이션의 서비스, 네트워크, 볼륨 정의에 대한 정보를 찾아봅니다.
 - [Compose Bridge 사용하기](bridge/index.md): Compose 구성 파일을 Kubernetes 같은 다른 플랫폼의 구성 파일로 변환합니다.
 - [자주 묻는 질문 둘러보기](support-and-feedback/faq.md): 일반적인 FAQ를 살펴보고 피드백을 보내는 방법을 알아봅니다.
-- [CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/compose/): 다중 컨테이너 애플리케이션을 관리하기 위한 Compose 명령과 옵션을 찾아봅니다.
+- [CLI 레퍼런스](../reference/cli/docker/compose/index.md): 다중 컨테이너 애플리케이션을 관리하기 위한 Compose 명령과 옵션을 찾아봅니다.

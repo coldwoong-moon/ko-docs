@@ -146,7 +146,7 @@
 
     `A().f()`는 실행 시간에 [`TypeError`](../builtins/exceptions.md#TypeError "TypeError")를 발생시키지만, `A.f`는 여전히 메서드와 유사한 함수로 간주됩니다.
 
-    Deprecated since version 3.14, will be removed in version 3.16.
+    버전 3.14부터 폐지됨, 버전 3.16에서 제거 예정.
 
 **class symtable.Symbol**
   소스의 식별자에 해당하는 [`SymbolTable`](#symtable.SymbolTable "symtable.SymbolTable")의 항목. 생성자는 공개되지 않습니다.

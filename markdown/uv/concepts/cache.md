@@ -45,8 +45,8 @@ wheel 간에 동일한 파일을 공유할 수도 있습니다.
 휴리스틱이며, 어떤 경우에는 원하는 것보다 다시 설치하는 횟수가 적을 수 있습니다.
 
 주어진 패키지의 캐시 키에 추가 정보를 포함하려면, 파일 경로와 Git 커밋 해시를 모두 다룰 수 있는
-[`tool.uv.cache-keys`](https://docs.astral.sh/uv/reference/settings/#cache-keys) 아래에 캐시 키 항목을 추가할 수 있습니다.
-[`tool.uv.cache-keys`](https://docs.astral.sh/uv/reference/settings/#cache-keys)를 설정하면 기본값이 대체되므로, (`pyproject.toml` 같은)
+[`tool.uv.cache-keys`](../reference/settings.md#cache-keys) 아래에 캐시 키 항목을 추가할 수 있습니다.
+[`tool.uv.cache-keys`](../reference/settings.md#cache-keys)를 설정하면 기본값이 대체되므로, (`pyproject.toml` 같은)
 필요한 파일은 사용자 정의 캐시 키에도 포함해야 합니다.
 
 예를 들어 프로젝트가 `pyproject.toml`에 의존성을 지정하지만 버전 관리에
@@ -159,7 +159,7 @@ Btrfs의 압축된 익스텐트처럼 항목에 할당된 크기를 측정할 �
 
 uv는 다른 uv 명령이 실행되는 동안 캐시를 수정하는 작업을 차단합니다. 교착 상태를 피하기 위해, 기본적으로 이러한
 `uv cache` 명령에는 다른 uv 프로세스가 종료되기를 기다리는 5분의 타임아웃이 있습니다. 이 타임아웃은
-[`UV_LOCK_TIMEOUT`](https://docs.astral.sh/uv/reference/environment/#uv_lock_timeout)으로 바꿀 수 있습니다. 다른 uv 프로세스가 캐시를
+[`UV_LOCK_TIMEOUT`](../reference/environment.md#uv_lock_timeout)으로 바꿀 수 있습니다. 다른 uv 프로세스가 캐시를
 읽거나 쓰지 않는다는 것을 알고 있다면 `--force`를 사용하여 잠금을 무시할 수 있습니다.
 
 ## 지속적 통합에서의 캐싱
@@ -186,7 +186,7 @@ uv는 다음 순서로 캐시 디렉터리를 결정합니다:
 
 1. `--no-cache`를 요청했다면 임시 캐시 디렉터리.
 2. `--cache-dir`, `UV_CACHE_DIR`,
-   [`tool.uv.cache-dir`](https://docs.astral.sh/uv/reference/settings/#cache-dir)로 지정한 특정 캐시 디렉터리.
+   [`tool.uv.cache-dir`](../reference/settings.md#cache-dir)로 지정한 특정 캐시 디렉터리.
 3. 시스템에 적합한 캐시 디렉터리. 예를 들어 Unix에서는 `$XDG_CACHE_HOME/uv`나 `$HOME/.cache/uv`, Windows에서는
    `%LOCALAPPDATA%\uv\cache`
 

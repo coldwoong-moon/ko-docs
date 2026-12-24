@@ -6,7 +6,7 @@ Docker 플러그인은 Docker Engine에 기능을 추가하는 프로세스 외�
 
 이 문서는 Docker Engine 플러그인 API를 설명합니다. Docker Engine이 관리하는 플러그인에 대한 정보를 보려면 [Docker Engine 플러그인 시스템](index.md)을 참고하세요.
 
-이 페이지는 자체 Docker 플러그인을 개발하려는 사람을 위한 것입니다. Docker 플러그인에 대해 알아보거나 사용하기만 하려면 [여기](https://docs.docker.com/engine/extend/legacy_plugins/)를 보세요.
+이 페이지는 자체 Docker 플러그인을 개발하려는 사람을 위한 것입니다. Docker 플러그인에 대해 알아보거나 사용하기만 하려면 [여기](legacy_plugins.md)를 보세요.
 
 ## 플러그인이란 무엇인가
 
@@ -134,7 +134,7 @@ API의 버전은 Accept 헤더로 지정되며, 현재 이 헤더는 항상 `app
 
 가능한 값은 다음과 같습니다.
 
-* [`authz`](https://docs.docker.com/engine/extend/plugins_authorization/)
+* [`authz`](plugins_authorization.md)
 * [`NetworkDriver`](plugins_network.md)
 * [`VolumeDriver`](plugins_volume.md)
 

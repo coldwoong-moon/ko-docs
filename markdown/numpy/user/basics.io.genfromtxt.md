@@ -355,4 +355,4 @@ array([(0, 2, 3), (4, 0, -999)],
 
 ### `usemask`
 
-데이터가 결측인 곳은 `True`, 그렇지 않은 곳은 `False` 항목으로 된 불리언 마스크를 만들어 결측 데이터의 발생 위치를 추적하고 싶을 수도 있습니다. 그렇게 하려면 선택적 인수 `usemask`를 `True`로 설정하기만 하면 됩니다(기본값은 `False`). 그러면 출력 배열은 [`MaskedArray`](https://numpy.org/doc/2.5/reference/maskedarray.baseclass.html#numpy.ma.MaskedArray "(numpyref에서)")가 됩니다.
+데이터가 결측인 곳은 `True`, 그렇지 않은 곳은 `False` 항목으로 된 불리언 마스크를 만들어 결측 데이터의 발생 위치를 추적하고 싶을 수도 있습니다. 그렇게 하려면 선택적 인수 `usemask`를 `True`로 설정하기만 하면 됩니다(기본값은 `False`). 그러면 출력 배열은 [`MaskedArray`](../reference/maskedarray.baseclass.md#numpy.ma.MaskedArray "numpy.ma.MaskedArray")가 됩니다.

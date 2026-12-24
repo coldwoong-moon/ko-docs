@@ -102,17 +102,17 @@
 | 언어 | 메트릭 |
 | --- | --- |
 | [C++](../../languages/cpp/index.md) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
-| [.NET](https://opentelemetry.io/docs/languages/dotnet/) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
-| [Erlang/Elixir](https://opentelemetry.io/docs/languages/erlang/) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
+| [.NET](../../languages/dotnet/index.md) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
+| [Erlang/Elixir](../../languages/erlang/index.md) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
 | [Go](../../languages/go/index.md) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
-| [Java](https://opentelemetry.io/docs/languages/java/) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
-| [PHP](https://opentelemetry.io/docs/languages/php/) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
+| [Java](../../languages/java/index.md) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
+| [PHP](../../languages/php/index.md) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
 | [Python](../../languages/python/index.md) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
-| [Ruby](https://opentelemetry.io/docs/languages/ruby/) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
-| [JavaScript](https://opentelemetry.io/docs/languages/js/) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
-| [Rust](https://opentelemetry.io/docs/languages/rust/) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
-| [Swift](https://opentelemetry.io/docs/languages/swift/) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
-| [Kotlin](https://opentelemetry.io/docs/languages/kotlin/) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
+| [Ruby](../../languages/ruby/index.md) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
+| [JavaScript](../../languages/js/index.md) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
+| [Rust](../../languages/rust/index.md) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
+| [Swift](../../languages/swift/index.md) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
+| [Kotlin](../../languages/kotlin/index.md) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
 
 ## 명세 {#명세}
 

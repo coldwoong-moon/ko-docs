@@ -9,7 +9,7 @@
 [Tracing](https://tracing.rs/), 오픈텔레메트리(OpenTelemetry) 라이브러리로
 구축되었다. 다른 모든 하위 의존성은 `Cargo.toml`에 포함되어 있다.
 
-사용하는 프레임워크와 런타임에 따라 [Rust 문서](https://opentelemetry.io/docs/languages/rust/)를
+사용하는 프레임워크와 런타임에 따라 [Rust 문서](../../languages/rust/index.md)를
 참고하여 보완할 수 있다. 견적 요청과 추적 ID에서 각각 비동기 스팬과 동기 스팬의
 예제를 확인할 수 있다.
 

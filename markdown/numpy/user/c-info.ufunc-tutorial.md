@@ -648,7 +648,7 @@ C 파일은 아래와 같습니다. 생성되는 ufunc은 두 인수 `A`와 `B`�
 
 ## 구조화된 배열 dtype 인수를 받는 NumPy ufunc 예제
 
-이 예제는 구조화된 배열 dtype에 대한 ufunc을 만드는 방법을 보여 줍니다. 예제로 dtype이 `'u8,u8,u8'`인 두 배열을 더하는 간단한 ufunc을 제시합니다. [`PyUFunc_FromFuncAndData`](https://numpy.org/doc/2.5/reference/c-api/ufunc.html#c.PyUFunc_FromFuncAndData "(numpyref에서)") 호출로는 사용자 정의 dtype과 구조화된 배열 dtype에 대한 ufunc을 등록할 수 없으므로 과정이 다른 예제와 조금 다릅니다. ufunc 설정을 마치려면 [`PyUFunc_RegisterLoopForDescr`](https://numpy.org/doc/2.5/reference/c-api/ufunc.html#c.PyUFunc_RegisterLoopForDescr "(numpyref에서)")도 호출해야 합니다.
+이 예제는 구조화된 배열 dtype에 대한 ufunc을 만드는 방법을 보여 줍니다. 예제로 dtype이 `'u8,u8,u8'`인 두 배열을 더하는 간단한 ufunc을 제시합니다. [`PyUFunc_FromFuncAndData`](../reference/c-api/ufunc.md#c.PyUFunc_FromFuncAndData "PyUFunc_FromFuncAndData") 호출로는 사용자 정의 dtype과 구조화된 배열 dtype에 대한 ufunc을 등록할 수 없으므로 과정이 다른 예제와 조금 다릅니다. ufunc 설정을 마치려면 [`PyUFunc_RegisterLoopForDescr`](../reference/c-api/ufunc.md#c.PyUFunc_RegisterLoopForDescr "PyUFunc_RegisterLoopForDescr")도 호출해야 합니다.
 
 모듈을 만드는 데 필요한 파일은 소스 파일이 이제 `add_triplet.c`라는 점을 제외하면 이번에도 이전과 정확히 같으므로, C 코드만 제시합니다.
 

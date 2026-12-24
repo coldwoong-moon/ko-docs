@@ -12,7 +12,7 @@
 
 ### 오픈텔레메트리 컬렉터의 오픈텔레메트리 로그 {#오픈텔레메트리-컬렉터의-오픈텔레메트리-로그}
 
-[오픈텔레메트리 컬렉터](https://opentelemetry.io/docs/collector/)는 로그를 다루는 여러 도구를 제공한다.
+[오픈텔레메트리 컬렉터](../../collector/index.md)는 로그를 다루는 여러 도구를 제공한다.
 
 - 알려진 특정 로그 데이터 소스의 로그를 파싱하는 여러 리시버
 - 모든 파일에서 로그를 읽고, 다양한 형식에서 파싱하거나 정규 표현식을 사용하는 기능을 제공하는 `filelogreceiver`
@@ -32,17 +32,17 @@
 | 언어 | 로그 |
 | --- | --- |
 | [C++](../../languages/cpp/index.md) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
-| [.NET](https://opentelemetry.io/docs/languages/dotnet/) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
-| [Erlang/Elixir](https://opentelemetry.io/docs/languages/erlang/) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
+| [.NET](../../languages/dotnet/index.md) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
+| [Erlang/Elixir](../../languages/erlang/index.md) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
 | [Go](../../languages/go/index.md) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
-| [Java](https://opentelemetry.io/docs/languages/java/) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
-| [PHP](https://opentelemetry.io/docs/languages/php/) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
+| [Java](../../languages/java/index.md) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
+| [PHP](../../languages/php/index.md) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
 | [Python](../../languages/python/index.md) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
-| [Ruby](https://opentelemetry.io/docs/languages/ruby/) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
-| [JavaScript](https://opentelemetry.io/docs/languages/js/) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
-| [Rust](https://opentelemetry.io/docs/languages/rust/) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
-| [Swift](https://opentelemetry.io/docs/languages/swift/) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
-| [Kotlin](https://opentelemetry.io/docs/languages/kotlin/) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
+| [Ruby](../../languages/ruby/index.md) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
+| [JavaScript](../../languages/js/index.md) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
+| [Rust](../../languages/rust/index.md) | [안정](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#stable) |
+| [Swift](../../languages/swift/index.md) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
+| [Kotlin](../../languages/kotlin/index.md) | [개발 중](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0232-maturity-of-otel.md#development) |
 
 ## 구조화된 로그, 비구조화된 로그, 반구조화된 로그 {#구조화된-로그-비구조화된-로그-반구조화된-로그}
 
@@ -101,7 +101,7 @@
 192.168.1.1 - johndoe [04/Aug/2024:12:34:56 -0400] "POST /api/v1/login HTTP/1.1" 200 1234 "http://example.com" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/104.0.0.0 Safari/537.36" {"transactionId": "abcd-efgh-ijkl-mnop", "responseTime": 150, "requestBody": {"username": "johndoe"}, "responseHeaders": {"Content-Type": "application/json"}}
 ```
 
-이런 경우에는 다운스트림 도구가 일관되게 분석할 수 있도록 필요한 부분을 파싱하거나 추출하여 정규화된 레코드로 만든다. [오픈텔레메트리 컬렉터](https://opentelemetry.io/docs/collector/)의 `filelogreceiver`는 혼합된 형식을 파싱하는 도우미를 제공한다.
+이런 경우에는 다운스트림 도구가 일관되게 분석할 수 있도록 필요한 부분을 파싱하거나 추출하여 정규화된 레코드로 만든다. [오픈텔레메트리 컬렉터](../../collector/index.md)의 `filelogreceiver`는 혼합된 형식을 파싱하는 도우미를 제공한다.
 
 구조화된 로그는 안정적인 스키마 덕분에 검증하고, 파싱하고, 트레이스 및 메트릭과 연관 짓고, 대규모로 분석하기 쉬우므로 프로덕션에서 선호된다.
 

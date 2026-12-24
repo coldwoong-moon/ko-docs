@@ -94,7 +94,7 @@ Python은 스레드 기반 병렬성을 위한 고수준 API로 [`concurrent.fut
 
 ##### CPU 초과 할당 피하기
 
-행렬 곱셈과 선형대수 함수([선형대수](https://numpy.org/doc/2.5/reference/routines.linalg.html#routines-linalg "(numpyref에서)") 참고) 같은 일부 NumPy 연산은 기반 BLAS 라이브러리(예: OpenBLAS, MKL)가 제공하는 여러 스레드를 사용할 수 있습니다.
+행렬 곱셈과 선형대수 함수([선형대수](../reference/routines.linalg.md#routines-linalg) 참고) 같은 일부 NumPy 연산은 기반 BLAS 라이브러리(예: OpenBLAS, MKL)가 제공하는 여러 스레드를 사용할 수 있습니다.
 
 이미 사용 가능한 모든 CPU 코어를 쓰고 있는 다른 스레드 풀에서 이러한 연산을 실행하면 CPU 초과 할당(oversubscription)이 발생할 수 있습니다. 이 상황에서는 바깥쪽 스레드 풀과 BLAS 스레드가 같은 CPU 자원을 두고 경쟁하므로 성능이 떨어질 수 있습니다.
 

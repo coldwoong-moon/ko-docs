@@ -13,7 +13,7 @@ Prometheus는 메이저 버전 안에서 API 안정성을 약속하며, 주요 �
 * 설정 파일 형식(서비스 디스커버리와 원격 읽기/쓰기 제외, 아래 참고)
 * 규칙/경보 파일 형식
 * 콘솔 템플릿 문법과 의미 체계
-* [1.0 명세](https://prometheus.io/docs/specs/prw/remote_write_spec/)에 따른 원격 쓰기 전송과 수신
+* [1.0 명세](../specs/prw/remote_write_spec.md)에 따른 원격 쓰기 전송과 수신
 * 에이전트 모드
 * OTLP 수신기 엔드포인트
 

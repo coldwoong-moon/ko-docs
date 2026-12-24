@@ -8,7 +8,7 @@
 
 기본 빌더는 [`docker` 드라이버](drivers/docker.md)를 사용합니다. 새 `docker` 빌더를 수동으로 만들 수는 없지만, 컨테이너에서 BuildKit 데몬을 실행하는 [`docker-container` 드라이버](drivers/docker-container.md) 같은 다른 드라이버를 사용하는 빌더는 만들 수 있습니다.
 
-빌더를 만들려면 [`docker buildx create`](https://docs.docker.com/reference/cli/docker/buildx/create/) 명령을 사용합니다.
+빌더를 만들려면 [`docker buildx create`](../../reference/cli/docker/buildx/create.md) 명령을 사용합니다.
 
 ```console
 $ docker buildx create --name=<builder-name>
@@ -81,7 +81,7 @@ Total:        2.01GB
 
 ## 빌더 제거하기
 
-빌더를 제거하려면 [`docker buildx rm`](https://docs.docker.com/reference/cli/docker/buildx/rm/) 명령을 사용합니다.
+빌더를 제거하려면 [`docker buildx rm`](../../reference/cli/docker/buildx/rm.md) 명령을 사용합니다.
 
 ```console
 $ docker buildx rm <builder-name>
@@ -97,4 +97,4 @@ $ docker buildx rm <builder-name>
 
 ## Docker Desktop으로 빌더 관리하기
 
-[Docker Desktop Builds 뷰](https://docs.docker.com/desktop/use-desktop/builds/)를 켰다면 [Docker Desktop 설정](https://docs.docker.com/desktop/settings-and-maintenance/settings/#builders)에서 빌더를 검사할 수 있습니다.
+[Docker Desktop Builds 뷰](../../desktop/use-desktop/builds.md)를 켰다면 [Docker Desktop 설정](../../desktop/settings-and-maintenance/settings.md#builders)에서 빌더를 검사할 수 있습니다.

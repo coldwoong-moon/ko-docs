@@ -36,7 +36,7 @@ adler32나 crc32 해시 함수를 원한다면, [`zlib`](zlib.md#module-zlib "zl
 
 버전 3.12에서 변경: 링크된 OpenSSL이 제공하지 않는 MD5, SHA1, SHA2 또는 SHA3 알고리즘에 대해서는 [HACL* project](https://github.com/hacl-star/hacl-star)의 검증된 구현으로 대체합니다.
 
-Deprecated since version 3.15, will be removed in version 3.19: `_hashlib.new()`와 `_md5.md5()`처럼 해시 이름이 붙은 생성자의 문서화되지 않은 `string` 키워드 매개변수가 폐지되었습니다. 이전 버전과의 호환성을 최대화하려면 초기 데이터를 위치 인자로 전달하는 것을 선호하십시오.
+버전 3.15부터 폐지됨, 버전 3.19에서 제거 예정: `_hashlib.new()`와 `_md5.md5()`처럼 해시 이름이 붙은 생성자의 문서화되지 않은 `string` 키워드 매개변수가 폐지되었습니다. 이전 버전과의 호환성을 최대화하려면 초기 데이터를 위치 인자로 전달하는 것을 선호하십시오.
 
 ## 사용법
 

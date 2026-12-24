@@ -487,7 +487,7 @@ $ docker compose exec redis redis-cli GET hits
 
 ## 다음에 볼 내용
 
-- [Compose 명령의 전체 목록 살펴보기](https://docs.docker.com/reference/cli/docker/compose/)
+- [Compose 명령의 전체 목록 살펴보기](../reference/cli/docker/compose/index.md)
 - [Compose 파일 레퍼런스 살펴보기](../reference/compose-file/index.md)
 - [LinkedIn Learning의 Learning Docker Compose 동영상 보기](https://www.linkedin.com/learning/learning-docker-compose/)
 - [Compose에서 환경 변수를 설정하는 방법 알아보기](how-tos/environment-variables/set-environment-variables.md)

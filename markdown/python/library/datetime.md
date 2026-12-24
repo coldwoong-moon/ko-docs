@@ -1968,7 +1968,7 @@ datetime(*(time.strptime(date_string, format)[0:6]))
 
     버전 3.15에서 변경: 연도 없이 `%d`를 사용하면 이제 [`ValueError`](../builtins/exceptions.md#ValueError "ValueError")가 발생합니다.
 
-    Deprecated since version 3.15, will be removed in version 3.17: 연도 없이 `%e`를 포함하는 포맷 문자열을 사용하는 [`strptime()`](#datetime.datetime.strptime "datetime.datetime.strptime") 호출은 이제 [`DeprecationWarning`](../builtins/exceptions.md#DeprecationWarning "DeprecationWarning")을 방출합니다.
+    버전 3.15부터 폐지됨, 버전 3.17에서 제거 예정: 연도 없이 `%e`를 포함하는 포맷 문자열을 사용하는 [`strptime()`](#datetime.datetime.strptime "datetime.datetime.strptime") 호출은 이제 [`DeprecationWarning`](../builtins/exceptions.md#DeprecationWarning "DeprecationWarning")을 방출합니다.
 
 각주
 

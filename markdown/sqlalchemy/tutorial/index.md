@@ -6,7 +6,7 @@
 
 SQLAlchemy 통합 튜토리얼(Unified Tutorial)은 SQLAlchemy의 Core와 ORM 구성 요소를 통합하여 SQLAlchemy 전체에 대한 하나의 소개서 역할을 합니다. SQLAlchemy 1.x 계열 사용자를 위해 설명하면, [2.0 style](../glossary.md#term-2.0-style)로 작업할 때 ORM은 [`select()`](../core/selectable.md#sqlalchemy.sql.expression.select "sqlalchemy.sql.expression.select") 구성 요소를 사용하는 Core 방식의 쿼리를 사용하며, Core 연결과 ORM 세션의 트랜잭션 의미 체계는 동등합니다. 각 섹션의 파란색 테두리 스타일에 주목하세요. 특정 주제가 얼마나 “ORM다운지” 알려 줍니다!
 
-이미 SQLAlchemy에 익숙한 사용자, 특히 1.4 전환 단계에서 기존 애플리케이션을 SQLAlchemy 2.0 계열로 마이그레이션하려는 사용자는 [SQLAlchemy 2.0 - Major Migration Guide](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel) 문서도 확인하세요.
+이미 SQLAlchemy에 익숙한 사용자, 특히 1.4 전환 단계에서 기존 애플리케이션을 SQLAlchemy 2.0 계열로 마이그레이션하려는 사용자는 [SQLAlchemy 2.0 - 주요 마이그레이션 가이드](../changelog/migration_20.md#migration-20-toplevel) 문서도 확인하세요.
 
 이 문서는 처음 접하는 사람에게는 **매우** 상세하지만, 끝까지 읽고 나면 **연금술사(Alchemist)**라고 할 수 있을 것입니다.
 

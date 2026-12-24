@@ -6,7 +6,7 @@
 
 참고
 
-NumPy 2.0은 바이너리 호환성도 깨뜨린다는 점에 유의하세요. NumPy의 C API에 의존하는 Python 패키지의 바이너리를 배포한다면 [NumPy 2.0-specific advice](https://numpy.org/doc/2.5/dev/depending_on_numpy.html#numpy-2-abi-handling "(numpyref에서)")을 참고하세요.
+NumPy 2.0은 바이너리 호환성도 깨뜨린다는 점에 유의하세요. NumPy의 C API에 의존하는 Python 패키지의 바이너리를 배포한다면 [NumPy 2.0 관련 조언](dev/depending_on_numpy.md#numpy-2-abi-handling)을 참고하세요.
 
 ## Ruff 플러그인
 
@@ -91,7 +91,7 @@ Cython 코드는 Cython 3을 사용해야 하며, 이 경우 변경 사항이 �
 
 도움이 필요하거나 제공된 함수로 충분하지 않다면 주저하지 말고 NumPy 이슈를 열어 주세요.
 
-**사용자 정의 DType:** 기존 사용자 정의 dtype은 이제 [`PyArray_DescrProto`](https://numpy.org/doc/2.5/reference/c-api/types-and-structures.html#c.PyArray_DescrProto "(numpyref에서)")를 사용해 dtype을 정의하고 코드를 약간 수정해야 합니다. [`PyArray_RegisterDataType`](https://numpy.org/doc/2.5/reference/c-api/array.html#c.PyArray_RegisterDataType "(numpyref에서)")의 참고 사항을 보세요.
+**사용자 정의 DType:** 기존 사용자 정의 dtype은 이제 [`PyArray_DescrProto`](reference/c-api/types-and-structures.md#c.PyArray_DescrProto "PyArray_DescrProto")를 사용해 dtype을 정의하고 코드를 약간 수정해야 합니다. [`PyArray_RegisterDataType`](reference/c-api/array.md#c.PyArray_RegisterDataType "PyArray_RegisterDataType")의 참고 사항을 보세요.
 
 ### `import_array()`가 필요한 헤더로 옮겨진 기능
 
@@ -246,7 +246,7 @@ NumPy 2.0에서는 불필요하거나 오래된 기능을 제거하고 NumPy의 
 
 ### numpy.strings 네임스페이스
 
-대부분의 문자열 연산이 ufunc으로 구현된 새로운 [`numpy.strings`](https://numpy.org/doc/2.5/reference/routines.strings.html#module-numpy.strings "(numpyref에서)") 네임스페이스가 만들어졌습니다. 이전 [`numpy.char`](https://numpy.org/doc/2.5/reference/routines.char.html#module-numpy.char "(numpyref에서)") 네임스페이스는 여전히 사용할 수 있으며, 가능한 곳에서는 더 나은 성능을 위해 새 ufunc을 사용합니다. 앞으로는 [`strings`](https://numpy.org/doc/2.5/reference/routines.strings.html#module-numpy.strings "(numpyref에서)") 함수를 사용하는 것이 좋습니다. [`char`](https://numpy.org/doc/2.5/reference/routines.char.html#module-numpy.char "(numpyref에서)") 네임스페이스는 향후 사용 중단될 수 있습니다.
+대부분의 문자열 연산이 ufunc으로 구현된 새로운 [`numpy.strings`](reference/routines.strings.md#module-numpy.strings "numpy.strings") 네임스페이스가 만들어졌습니다. 이전 [`numpy.char`](reference/routines.char.md#module-numpy.char "numpy.char") 네임스페이스는 여전히 사용할 수 있으며, 가능한 곳에서는 더 나은 성능을 위해 새 ufunc을 사용합니다. 앞으로는 [`strings`](reference/routines.strings.md#module-numpy.strings "numpy.strings") 함수를 사용하는 것이 좋습니다. [`char`](reference/routines.char.md#module-numpy.char "numpy.char") 네임스페이스는 향후 사용 중단될 수 있습니다.
 
 ## 기타 변경 사항
 
@@ -256,7 +256,7 @@ NumPy 2.0은 NumPy 1.26으로 만든 피클 파일을 불러올 수 있도록 �
 
 ### `copy` 키워드의 변경 사항에 적응하기
 
-[`asarray`](https://numpy.org/doc/2.5/reference/generated/numpy.asarray.html#numpy.asarray "(numpyref에서)"), [`array`](https://numpy.org/doc/2.5/reference/generated/numpy.array.html#numpy.array "(numpyref에서)"), [`ndarray.__array__`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.__array__.html#numpy.ndarray.__array__ "(numpyref에서)")의 copy 키워드 동작 변경으로 다음과 같은 변경이 필요할 수 있습니다.
+[`asarray`](https://numpy.org/doc/2.5/reference/generated/numpy.asarray.html#numpy.asarray "(numpyref에서)"), [`array`](https://numpy.org/doc/2.5/reference/generated/numpy.array.html#numpy.array "(numpyref에서)"), [`ndarray.__array__`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.__array__.html#numpy.ndarray.__array__ "(numpyref에서)")의 [copy 키워드 동작 변경](release/2.0.0-notes.md#copy-keyword-changes-2-0)으로 다음과 같은 변경이 필요할 수 있습니다.
 
 - `np.array(..., copy=False)`를 사용하는 코드는 대부분 `np.asarray(...)`로 바꿀 수 있습니다. 오래된 코드에서는 기본 `np.asarray`의 필요 시 복사 동작보다 오버헤드가 적었기 때문에 `np.array`를 이렇게 사용하는 경향이 있었습니다. 이는 더 이상 사실이 아니며 `np.asarray`가 권장되는 함수입니다.
 - NumPy 1.x 및 2.x와 호환되는 방식으로 “필요하면 복사”를 의미하는 `None`/`False`를 명시적으로 전달해야 하는 코드의 경우, 방법의 예로 [scipy#20172](https://github.com/scipy/scipy/pull/20172)를 참고하세요.

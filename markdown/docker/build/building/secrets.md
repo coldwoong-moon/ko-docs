@@ -16,7 +16,7 @@
 
 시크릿 마운트와 SSH 마운트에서 빌드 시크릿을 사용하는 과정은 두 단계입니다. 먼저 시크릿을 `docker build` 명령에 전달하고, 그다음 Dockerfile에서 시크릿을 사용해야 합니다.
 
-빌드에 시크릿을 전달하려면 [`docker build --secret` 플래그](https://docs.docker.com/reference/cli/docker/buildx/build/#secret)나 [Bake](../bake/reference.md#targetsecret)의 동등한 옵션을 사용합니다.
+빌드에 시크릿을 전달하려면 [`docker build --secret` 플래그](../../reference/cli/docker/buildx/build.md#secret)나 [Bake](../bake/reference.md#targetsecret)의 동등한 옵션을 사용합니다.
 
 === "CLI"
 
@@ -52,7 +52,7 @@ RUN --mount=type=secret,id=aws \
 
 ### 소스
 
-시크릿의 소스는 [파일](https://docs.docker.com/reference/cli/docker/buildx/build/#file)이나 [환경 변수](https://docs.docker.com/reference/cli/docker/buildx/build/#typeenv)일 수 있습니다. CLI나 Bake를 사용하면 유형이 자동으로 감지될 수 있습니다. `type=file`이나 `type=env`로 명시적으로 지정할 수도 있습니다.
+시크릿의 소스는 [파일](../../reference/cli/docker/buildx/build.md#file)이나 [환경 변수](../../reference/cli/docker/buildx/build.md#typeenv)일 수 있습니다. CLI나 Bake를 사용하면 유형이 자동으로 감지될 수 있습니다. `type=file`이나 `type=env`로 명시적으로 지정할 수도 있습니다.
 
 다음 예는 환경 변수 `KUBECONFIG`를 시크릿 ID `kube`에, 빌드 컨테이너의 `/run/secrets/kube` 파일로 마운트합니다.
 
@@ -108,7 +108,7 @@ FROM alpine
 ADD git@github.com:me/myprivaterepo.git /src/
 ```
 
-빌드에 SSH 소켓을 전달하려면 [`docker build --ssh` 플래그](https://docs.docker.com/reference/cli/docker/buildx/build/#ssh)나 [Bake](../bake/reference.md#targetssh)의 동등한 옵션을 사용합니다.
+빌드에 SSH 소켓을 전달하려면 [`docker build --ssh` 플래그](../../reference/cli/docker/buildx/build.md#ssh)나 [Bake](../bake/reference.md#targetssh)의 동등한 옵션을 사용합니다.
 
 ```console
 $ docker buildx build --ssh default .

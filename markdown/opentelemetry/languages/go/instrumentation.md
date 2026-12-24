@@ -101,8 +101,8 @@ func main() {
 
 !!! warning
 
-    [OBI](https://opentelemetry.io/docs/zero-code/obi/)처럼 eBPF 기반의
-    [Go 제로코드 계측](https://opentelemetry.io/docs/zero-code/go/)과 함께 수동 스팬을 추가한다면, 전역
+    [OBI](../../zero-code/obi/index.md)처럼 eBPF 기반의
+    [Go 제로코드 계측](../../zero-code/go/index.md)과 함께 수동 스팬을 추가한다면, 전역
     트레이서 프로바이더를 설정하지 않는다. 자세한 내용은
     [Auto SDK](https://opentelemetry.io/docs/zero-code/go/autosdk) 문서를 참고한다.
 
@@ -314,11 +314,11 @@ otel.SetTextMapPropagator(propagation.TraceContext{})
 - Counter: 음수가 아닌 증가량을 지원하는 동기 인스트루먼트
 - Asynchronous Counter: 음수가 아닌 증가량을 지원하는 비동기 인스트루먼트
 - Histogram: 히스토그램, 요약, 백분위수처럼 통계적으로 의미 있는 임의의 값을
-  지원하는 동기 인스트루먼트
+    지원하는 동기 인스트루먼트
 - Synchronous Gauge: 실내 온도처럼 합산할 수 없는 값을 지원하는 동기
-  인스트루먼트
+    인스트루먼트
 - Asynchronous Gauge: 실내 온도처럼 합산할 수 없는 값을 지원하는 비동기
-  인스트루먼트
+    인스트루먼트
 - UpDownCounter: 활성 요청 수처럼 증가와 감소를 지원하는 동기 인스트루먼트
 - Asynchronous UpDownCounter: 증가와 감소를 지원하는 비동기 인스트루먼트
 
@@ -332,8 +332,8 @@ otel.SetTextMapPropagator(propagation.TraceContext{})
 
 다음에서 더 자세한 패키지 문서를 확인할 수 있다.
 
-- 메트릭 API: [`go.opentelemetry.io/otel/metric`][]
-- 메트릭 SDK: [`go.opentelemetry.io/otel/sdk/metric`][]
+- 메트릭 API: [`go.opentelemetry.io/otel/metric`](https://pkg.go.dev/go.opentelemetry.io/otel/metric)
+- 메트릭 SDK: [`go.opentelemetry.io/otel/sdk/metric`](https://pkg.go.dev/go.opentelemetry.io/otel/sdk/metric)
 
 ### 메트릭 초기화 {#initialize-metrics}
 
@@ -349,10 +349,10 @@ otel.SetTextMapPropagator(propagation.TraceContext{})
 않는 구현체를 사용하므로 데이터를 생성하지 못한다. 따라서 다음 패키지를 사용하는
 SDK 초기화 코드를 포함하도록 소스 코드를 수정해야 한다.
 
-- [`go.opentelemetry.io/otel`][]
-- [`go.opentelemetry.io/otel/sdk/metric`][]
-- [`go.opentelemetry.io/otel/sdk/resource`][]
-- [`go.opentelemetry.io/otel/exporters/stdout/stdoutmetric`][]
+- [`go.opentelemetry.io/otel`](https://pkg.go.dev/go.opentelemetry.io/otel)
+- [`go.opentelemetry.io/otel/sdk/metric`](https://pkg.go.dev/go.opentelemetry.io/otel/sdk/metric)
+- [`go.opentelemetry.io/otel/sdk/resource`](https://pkg.go.dev/go.opentelemetry.io/otel/sdk/resource)
+- [`go.opentelemetry.io/otel/exporters/stdout/stdoutmetric`](https://pkg.go.dev/go.opentelemetry.io/otel/exporters/stdout/stdoutmetric)
 
 필요한 Go 모듈이 설치되어 있는지 확인한다.
 
@@ -468,9 +468,9 @@ var meter = otel.Meter("example.io/package/name")
 비동기 인스트루먼트는 다음과 같은 여러 상황에서 유용하다.
 
 - 카운터 갱신에 계산 비용이 많이 들고, 현재 실행 중인 스레드가 측정을 기다리지
-  않도록 하고 싶은 경우
+    않도록 하고 싶은 경우
 - 프로그램 실행과 무관한 빈도로 관측해야 하는 경우(즉, 요청 수명 주기에 묶으면
-  정확하게 측정할 수 없는 경우)
+    정확하게 측정할 수 없는 경우)
 - 측정값의 타임스탬프를 알 수 없는 경우
 
 이러한 경우에는 후처리에서 일련의 델타를 집계하는 방식(동기 예시)보다 누적값을
@@ -987,7 +987,7 @@ meterProvider := metric.NewMeterProvider(
 이 워크플로를 사용하려면 다음과 같이 한다.
 
 - 로그 레코드를 원하는 대상([컬렉터][opentelemetry collector] 등)으로 내보내도록
-  오픈텔레메트리 [로그 SDK](#logs-sdk)를 구성한다.
+    오픈텔레메트리 [로그 SDK](#logs-sdk)를 구성한다.
 - 적절한 [로그 브리지(log bridge)](#log-bridge)를 사용한다.
 
 #### 로그 SDK {#logs-sdk}
@@ -998,7 +998,7 @@ meterProvider := metric.NewMeterProvider(
 
 일반적인 로그 SDK 구성에서는 OTLP 익스포터와 함께 배치 로그 레코드 프로세서를
 설치한다.
-[Go OTLP 로그 익스포터](https://opentelemetry.io/docs/languages/go/exporters/#otlp-logs-over-http-experimental)는 실험
+[Go OTLP 로그 익스포터](exporters.md#otlp-logs-over-http-experimental)는 실험
 단계다.
 
 앱에서 [로그](../../concepts/signals/logs.md)를 활성화하려면
@@ -1009,10 +1009,10 @@ meterProvider := metric.NewMeterProvider(
 않는 구현체를 사용하므로 데이터를 생성하지 못한다. 따라서 다음 패키지를 사용하는
 SDK 초기화 코드를 포함하도록 소스 코드를 수정해야 한다.
 
-- [`go.opentelemetry.io/otel`][]
-- [`go.opentelemetry.io/otel/sdk/log`][]
-- [`go.opentelemetry.io/otel/sdk/resource`][]
-- [`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`][]
+- [`go.opentelemetry.io/otel`](https://pkg.go.dev/go.opentelemetry.io/otel)
+- [`go.opentelemetry.io/otel/sdk/log`](https://pkg.go.dev/go.opentelemetry.io/otel/sdk/log)
+- [`go.opentelemetry.io/otel/sdk/resource`](https://pkg.go.dev/go.opentelemetry.io/otel/sdk/resource)
+- [`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`](https://pkg.go.dev/go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp)
 
 필요한 Go 모듈이 설치되어 있는지 확인한다.
 
@@ -1123,7 +1123,7 @@ Go contrib의 로그 브리지(`otelslog`, `otellogrus`, `otelzap`, `otellogr`)�
 ## 다음 단계 {#next-steps}
 
 하나 이상의 텔레메트리 백엔드로
-[텔레메트리 데이터를 내보내려면](https://opentelemetry.io/docs/languages/go/exporters/) 적절한 익스포터도
+[텔레메트리 데이터를 내보내려면](exporters.md) 적절한 익스포터도
 구성해야 한다.
 
 [opentelemetry specification]: https://opentelemetry.io/docs/specs/otel/

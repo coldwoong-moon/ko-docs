@@ -6,21 +6,21 @@ Sentence Transformers는 [PEFT](https://huggingface.co/docs/peft/en/index)(매�
 
 ## 호환 메서드
 
-[`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)는 PEFT 어댑터를 다루는 다음 메서드를 지원합니다.
+[`MultiVectorEncoder`](../../../../docs/package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)는 PEFT 어댑터를 다루는 다음 메서드를 지원합니다.
 
-> - [`add_adapter()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.add_adapter): 학습을 위해 현재 모델에 새 어댑터를 추가합니다.
-> - [`load_adapter()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.load_adapter): 파일이나 Hugging Face Hub 저장소에서 어댑터 가중치를 불러옵니다.
-> - [`active_adapters()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.active_adapters): 현재 활성화된 어댑터를 가져옵니다.
-> - [`set_adapter()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.set_adapter): 모델이 특정 어댑터를 사용하고 다른 어댑터는 모두 비활성화하도록 합니다.
-> - [`enable_adapters()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.enable_adapters): 모든 어댑터를 활성화합니다.
-> - [`disable_adapters()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.disable_adapters): 모든 어댑터를 비활성화합니다.
-> - [`get_adapter_state_dict()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.get_adapter_state_dict): 가중치가 있는 어댑터 상태 딕셔너리를 가져옵니다.
-> - [`delete_adapter()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.delete_adapter): 모델에서 어댑터를 삭제합니다.
+> - [`add_adapter()`](../../../../docs/package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.add_adapter): 학습을 위해 현재 모델에 새 어댑터를 추가합니다.
+> - [`load_adapter()`](../../../../docs/package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.load_adapter): 파일이나 Hugging Face Hub 저장소에서 어댑터 가중치를 불러옵니다.
+> - [`active_adapters()`](../../../../docs/package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.active_adapters): 현재 활성화된 어댑터를 가져옵니다.
+> - [`set_adapter()`](../../../../docs/package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.set_adapter): 모델이 특정 어댑터를 사용하고 다른 어댑터는 모두 비활성화하도록 합니다.
+> - [`enable_adapters()`](../../../../docs/package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.enable_adapters): 모든 어댑터를 활성화합니다.
+> - [`disable_adapters()`](../../../../docs/package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.disable_adapters): 모든 어댑터를 비활성화합니다.
+> - [`get_adapter_state_dict()`](../../../../docs/package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.get_adapter_state_dict): 가중치가 있는 어댑터 상태 딕셔너리를 가져옵니다.
+> - [`delete_adapter()`](../../../../docs/package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.delete_adapter): 모델에서 어댑터를 삭제합니다.
 
 
 ## 새 어댑터 추가하기
 
-모델에 새 어댑터를 추가하려면 초기화된 Multi-Vector Encoder 모델에서 `PeftConfig`(의 서브클래스)로 [`add_adapter()`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.add_adapter)를 호출하기만 하면 됩니다. 다음 예제에서는 `LoraConfig` 인스턴스를 사용합니다.
+모델에 새 어댑터를 추가하려면 초기화된 Multi-Vector Encoder 모델에서 `PeftConfig`(의 서브클래스)로 [`add_adapter()`](../../../../docs/package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder.add_adapter)를 호출하기만 하면 됩니다. 다음 예제에서는 `LoraConfig` 인스턴스를 사용합니다.
 
 어댑터는 Transformer 백본에만 적용됩니다. 토큰 임베딩을 다중 벡터 차원으로 매핑하는 투영 레이어는 백본 바깥에 있어 전부 학습할 수 있는 상태로 남습니다. `answerdotai/ModernBERT-base` 같은 일반 백본에서 시작하면 이 레이어가 무작위로 초기화되므로 편리합니다.
 

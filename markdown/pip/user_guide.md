@@ -942,12 +942,12 @@ Pip 20.3에는 새로운 의존성 해결기가 있으며, Python 3 사용자에
 - 제약은 기존 요구 사항을 재정의하지 않습니다. 해결기의 입력으로 보이는 버전을 제한할 뿐입니다([#9020](https://github.com/pypa/pip/issues/9020) 참고)
 - 편집 가능한 요구 사항(`-e .`)을 제공해도 pip은 버전 지정자나 제약을 무시하지 않으며([#8076](https://github.com/pypa/pip/issues/8076) 참고), 고정된 요구 사항과 로컬 디렉터리가 충돌하면 pip은 둘 다 충족하는 버전을 찾을 수 없다고 알립니다([#8307](https://github.com/pypa/pip/issues/8307) 참고)
 - 해시 검사 모드에서는 모든 요구 사항을 버전에 대한 `==` 일치로 지정해야 하며, 제약과 함께 사용하면 잘 작동하지 않을 수 있습니다([#9020](https://github.com/pypa/pip/issues/9020)과 [#8792](https://github.com/pypa/pip/issues/8792) 참고)
-- 제약을 충족하는 데 필요하면 pip은 추가 명령줄 옵션 없이도 업그레이드하거나 다운그레이드하면서 패키지를 기꺼이 다시 설치합니다([#8115](https://github.com/pypa/pip/issues/8115)와 [Options that control the installation process](https://pip.pypa.io/en/stable/development/architecture/upgrade-options.html) 참고)
+- 제약을 충족하는 데 필요하면 pip은 추가 명령줄 옵션 없이도 업그레이드하거나 다운그레이드하면서 패키지를 기꺼이 다시 설치합니다([#8115](https://github.com/pypa/pip/issues/8115)와 [설치 과정을 제어하는 옵션](development/architecture/upgrade-options.md) 참고)
 - 이름 없는 요구 사항은 제약으로 허용되지 않습니다([#6628](https://github.com/pypa/pip/issues/6628)과 [#8210](https://github.com/pypa/pip/issues/8210) 참고)
 - 링크는 제약으로 허용되지 않습니다([#8253](https://github.com/pypa/pip/issues/8253) 참고)
 - 제약에는 extras가 있을 수 없습니다([#6628](https://github.com/pypa/pip/issues/6628) 참고)
 
-[Python 2 Support](https://pip.pypa.io/en/stable/development/release-process.html#python-2-support) 정책에 따라 Python 2를 사용하는 pip 20.3 사용자는 기본적으로 레거시 해결기를 사용합니다. 2021년 1월의 pip 21.0에서 Python 2 지원이 완전히 중단되었으므로, Python 2 사용자는 가능한 한 빨리 Python 3으로 업그레이드해야 합니다.
+[Python 2 지원](development/release-process.md#python-2-support) 정책에 따라 Python 2를 사용하는 pip 20.3 사용자는 기본적으로 레거시 해결기를 사용합니다. 2021년 1월의 pip 21.0에서 Python 2 지원이 완전히 중단되었으므로, Python 2 사용자는 가능한 한 빨리 Python 3으로 업그레이드해야 합니다.
 
 ### 업그레이드하고 마이그레이션하는 방법
 
@@ -1019,14 +1019,14 @@ Pip 20.3에는 새로운 의존성 해결기가 있으며, Python 3 사용자에
 
 ### 사용 중단 일정
 
-[Feature Flags](https://pip.pypa.io/en/stable/development/release-process.html#feature-flags)를 사용하고 [Release Cadence](https://pip.pypa.io/en/stable/development/release-process.html#release-cadence)를 따라 해결기 전환을 다음과 같이 진행할 계획입니다.
+[기능 플래그](development/release-process.md#feature-flags)를 사용하고 [릴리스 주기](development/release-process.md#release-cadence)를 따라 해결기 전환을 다음과 같이 진행할 계획입니다.
 
 - pip 20.1: 새 해결기의 알파 버전을 선택적 플래그 `--unstable-feature=resolver`로 직접 활성화하여 사용할 수 있었습니다. pip은 기본적으로 레거시 동작을 사용했습니다.
 - pip 20.2: 새 해결기의 베타 버전을 `--use-feature=2020-resolver` 플래그로 직접 활성화하여 사용할 수 있었습니다. pip은 기본적으로 레거시 동작을 사용했습니다. pip이 기본적으로 새 해결기를 사용하기를 원하는 pip 20.2 사용자는 `pip config set global.use-feature 2020-resolver`를 실행할 수 있습니다(이에 대한 자세한 내용과 대안인 `PIP_USE_FEATURE` 환경 변수 옵션은 [이슈 8661](https://github.com/pypa/pip/issues/8661) 참고).
 - pip 20.3: Python 3 환경에서 pip은 기본적으로 새 해결기를 사용하지만, 사용자는 `--use-deprecated=legacy-resolver` 플래그를 사용하여 이전 해결기 동작을 선택할 수 있습니다. Python 2 환경에서 pip은 기본적으로 이전 해결기를 사용하며, 새 해결기는 `--use-feature=2020-resolver` 플래그로 사용할 수 있습니다.
-- pip 21.0: pip은 기본적으로 새 해결기를 사용하며 이전 해결기는 더 이상 지원되지 않습니다. 제거는 pip의 자원봉사 유지 관리자의 가용성에 달려 있으므로, 현재 정해지지 않은 시간이 지난 후 제거됩니다. [Python 2 Support](https://pip.pypa.io/en/stable/development/release-process.html#python-2-support) 정책에 따라 Python 2 지원이 제거됩니다.
+- pip 21.0: pip은 기본적으로 새 해결기를 사용하며 이전 해결기는 더 이상 지원되지 않습니다. 제거는 pip의 자원봉사 유지 관리자의 가용성에 달려 있으므로, 현재 정해지지 않은 시간이 지난 후 제거됩니다. [Python 2 지원](development/release-process.md#python-2-support) 정책에 따라 Python 2 지원이 제거됩니다.
 
-이 작업은 pip 문서에 설명된 사용자에게 보이는 동작을 변경하지 않으므로, 이 변경은 [Deprecation Policy](https://pip.pypa.io/en/stable/development/release-process.html#deprecation-policy)의 적용을 받지 않습니다.
+이 작업은 pip 문서에 설명된 사용자에게 보이는 동작을 변경하지 않으므로, 이 변경은 [사용 중단 정책](development/release-process.md#deprecation-policy)의 적용을 받지 않습니다.
 
 주의
 

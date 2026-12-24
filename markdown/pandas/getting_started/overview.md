@@ -68,7 +68,7 @@ pandas에 관한 문제와 아이디어가 있을 때 가장 먼저 찾을 곳�
 
 오늘날 pandas는 귀중한 시간과 에너지를 들여 오픈 소스 pandas를 가능하게 하는 전 세계의 뜻을 같이하는 사람들의 커뮤니티가 활발히 지원합니다. [모든 기여자](https://github.com/pandas-dev/pandas/graphs/contributors)에게 감사드립니다.
 
-기여하는 데 관심이 있다면 [기여 안내서](https://pandas.pydata.org/docs/development/contributing.html#contributing)를 방문하세요.
+기여하는 데 관심이 있다면 [기여 안내서](../development/contributing.md#contributing)를 방문하세요.
 
 pandas는 [NumFOCUS](https://numfocus.org/sponsored-projects) 후원 프로젝트입니다. 이는 pandas가 세계적 수준의 오픈 소스 프로젝트로 성공적으로 개발되도록 돕고, 프로젝트에 [기부](https://opencollective.com/pandas)할 수 있게 합니다.
 

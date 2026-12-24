@@ -2,7 +2,7 @@
 
 # 익스포터 개요
 
-익스포터는 빌드 결과를 지정한 출력 유형으로 저장합니다. 사용할 익스포터는 [`--output` CLI 옵션](https://docs.docker.com/reference/cli/docker/buildx/build/#output)으로 지정합니다. Buildx는 다음 익스포터를 지원합니다.
+익스포터는 빌드 결과를 지정한 출력 유형으로 저장합니다. 사용할 익스포터는 [`--output` CLI 옵션](../../reference/cli/docker/buildx/build.md#output)으로 지정합니다. Buildx는 다음 익스포터를 지원합니다.
 
 - `image`: 빌드 결과를 컨테이너 이미지로 내보냅니다.
 - `registry`: 빌드 결과를 컨테이너 이미지로 내보내고 지정한 레지스트리로 푸시합니다.

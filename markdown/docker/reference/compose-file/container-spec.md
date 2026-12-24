@@ -1220,7 +1220,7 @@ security_opt:
   - label=role:ROLE
 ```
 
-재정의할 수 있는 추가 기본 레이블 지정 체계는 [보안 구성](https://docs.docker.com/reference/cli/docker/container/run/#security-opt)을 참고하세요.
+재정의할 수 있는 추가 기본 레이블 지정 체계는 [보안 구성](../cli/docker/container/run.md#security-opt)을 참고하세요.
 
 ### `shm_size`
 
@@ -1270,7 +1270,7 @@ sysctls:
   - net.ipv4.tcp_syncookies=0
 ```
 
-커널에서 네임스페이스로 분리된 sysctl만 사용할 수 있습니다. Docker는 호스트 시스템까지 수정하는 sysctl을 컨테이너 안에서 변경하는 것을 지원하지 않습니다. 지원되는 sysctl의 개요는 [런타임에 네임스페이스가 있는 커널 매개변수(sysctl) 구성하기](https://docs.docker.com/reference/cli/docker/container/run/#sysctl)를 참고하세요.
+커널에서 네임스페이스로 분리된 sysctl만 사용할 수 있습니다. Docker는 호스트 시스템까지 수정하는 sysctl을 컨테이너 안에서 변경하는 것을 지원하지 않습니다. 지원되는 sysctl의 개요는 [런타임에 네임스페이스가 있는 커널 매개변수(sysctl) 구성하기](../cli/docker/container/run.md#sysctl)를 참고하세요.
 
 ### `tmpfs`
 
@@ -1423,7 +1423,7 @@ volumes:
 
 !!! tip "Tip"
 
-    대규모 저장소나 모노레포, 또는 코드베이스 규모를 더 이상 감당하지 못하는 가상 파일 시스템을 사용하고 있나요? 이제 Compose는 [동기화된 파일 공유](https://docs.docker.com/desktop/features/synchronized-file-sharing/)를 활용해 바인드 마운트에 대한 파일 공유를 자동으로 만듭니다. 유료 구독으로 Docker에 로그인했는지, Docker Desktop의 설정에서 **Access experimental features**와 **Manage Synchronized file shares with Compose**를 모두 활성화했는지 확인하세요.
+    대규모 저장소나 모노레포, 또는 코드베이스 규모를 더 이상 감당하지 못하는 가상 파일 시스템을 사용하고 있나요? 이제 Compose는 [동기화된 파일 공유](../../desktop/features/synchronized-file-sharing.md)를 활용해 바인드 마운트에 대한 파일 공유를 자동으로 만듭니다. 유료 구독으로 Docker에 로그인했는지, Docker Desktop의 설정에서 **Access experimental features**와 **Manage Synchronized file shares with Compose**를 모두 활성화했는지 확인하세요.
 
 ### `volumes_from`
 

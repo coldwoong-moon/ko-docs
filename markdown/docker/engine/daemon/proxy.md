@@ -10,7 +10,7 @@
 
 !!! important "Important"
 
-    Docker Desktop은 `daemon.json`에 지정된 프록시 구성을 무시합니다. Docker Desktop을 사용한다면 [Docker Desktop 설정](https://docs.docker.com/desktop/settings-and-maintenance/settings/#proxies)에서 프록시를 구성할 수 있습니다.
+    Docker Desktop은 `daemon.json`에 지정된 프록시 구성을 무시합니다. Docker Desktop을 사용한다면 [Docker Desktop 설정](../../desktop/settings-and-maintenance/settings.md#proxies)에서 프록시를 구성할 수 있습니다.
 
 이 설정을 구성하는 방법은 두 가지입니다.
 

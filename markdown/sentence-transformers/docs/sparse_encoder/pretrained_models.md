@@ -8,7 +8,7 @@
 
 !!! note
 
-    `sentence-transformers` 라이브러리 태그는 네 가지 모델 유형이 모두 공유하므로, [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)로 불러오는 모델만 찾으려면 `sparse` 태그와 함께 사용하세요. Cross Encoder와 Multi-Vector Encoder 모델에는 `cross-encoder`와 `multi-vector`가 이에 해당하며, 라이브러리 태그만 사용했을 때 반환되는 모델의 대부분은 밀집 Sentence Transformer 모델입니다.
+    `sentence-transformers` 라이브러리 태그는 네 가지 모델 유형이 모두 공유하므로, [`SparseEncoder`](../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)로 불러오는 모델만 찾으려면 `sparse` 태그와 함께 사용하세요. Cross Encoder와 Multi-Vector Encoder 모델에는 `cross-encoder`와 `multi-vector`가 이에 해당하며, 라이브러리 태그만 사용했을 때 반환되는 모델의 대부분은 밀집 Sentence Transformer 모델입니다.
 
 모델은 다음의 간단한 인터페이스로 매끄럽게 사용할 수 있습니다.
 
@@ -78,7 +78,7 @@ print(similarities)
 
 ## 추론이 필요 없는 SPLADE 모델
 
-추론이 필요 없는 Splade는 문서 부분에는 전통적인 Splade 아키텍처를 사용하고, 쿼리 부분에는 쿼리의 모든 토큰에 대해 미리 계산된 점수를 반환하기만 하는 [`SparseStaticEmbedding`](https://www.sbert.net/docs/package_reference/sparse_encoder/modules.html#sentence_transformers.sparse_encoder.modules.SparseStaticEmbedding) 모듈을 사용합니다. 따라서 이 모델들은 쿼리 확장을 잃지만 쿼리 추론이 거의 즉시 이루어지므로 속도 최적화에 매우 유용합니다.
+추론이 필요 없는 Splade는 문서 부분에는 전통적인 Splade 아키텍처를 사용하고, 쿼리 부분에는 쿼리의 모든 토큰에 대해 미리 계산된 점수를 반환하기만 하는 [`SparseStaticEmbedding`](../package_reference/sparse_encoder/modules.md#sentence_transformers.sparse_encoder.modules.SparseStaticEmbedding) 모듈을 사용합니다. 따라서 이 모델들은 쿼리 확장을 잃지만 쿼리 추론이 거의 즉시 이루어지므로 속도 최적화에 매우 유용합니다.
 
 
 | 모델 이름 | BEIR-13 평균 nDCG@10 | 매개변수 |

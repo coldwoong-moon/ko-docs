@@ -44,7 +44,7 @@ csv 파일에 저장된 것과 같은 표 형식 데이터를 조작하려는 �
 
 ### 구조화된 데이터 타입 생성
 
-구조화된 데이터 타입은 `numpy.dtype` 함수를 사용해 만들 수 있습니다. 유연성과 간결함이 서로 다른 4가지 지정 형식이 있습니다. 이들은 [데이터 타입 객체](https://numpy.org/doc/2.5/reference/arrays.dtypes.html#arrays-dtypes-constructing "(numpyref에서)") 레퍼런스 페이지에 더 자세히 문서화되어 있으며, 요약하면 다음과 같습니다.
+구조화된 데이터 타입은 `numpy.dtype` 함수를 사용해 만들 수 있습니다. 유연성과 간결함이 서로 다른 4가지 지정 형식이 있습니다. 이들은 [데이터 타입 객체](../reference/arrays.dtypes.md#arrays-dtypes-constructing) 레퍼런스 페이지에 더 자세히 문서화되어 있으며, 요약하면 다음과 같습니다.
 
 1. 튜플의 리스트, 필드마다 튜플 하나
 
@@ -65,7 +65,7 @@ csv 파일에 저장된 것과 같은 표 형식 데이터를 조작하려는 �
    구조체 내 필드의 바이트 오프셋과 구조체 전체의 itemsize는 자동으로 결정됩니다.
 2. 쉼표로 구분된 dtype 지정의 문자열
 
-   이 축약 표기에서는 [문자열 dtype 지정](https://numpy.org/doc/2.5/reference/arrays.dtypes.html#arrays-dtypes-constructing "(numpyref에서)") 중 무엇이든 쉼표로 구분하여 문자열에 사용할 수 있습니다. itemsize와 필드의 바이트 오프셋은 자동으로 결정되며, 필드 이름에는 기본 이름 `f0`, `f1` 등이 주어집니다.
+   이 축약 표기에서는 [문자열 dtype 지정](../reference/arrays.dtypes.md#arrays-dtypes-constructing) 중 무엇이든 쉼표로 구분하여 문자열에 사용할 수 있습니다. itemsize와 필드의 바이트 오프셋은 자동으로 결정되며, 필드 이름에는 기본 이름 `f0`, `f1` 등이 주어집니다.
 
    ```python
    >>> np.dtype('i8, f4, S3')
@@ -89,7 +89,7 @@ csv 파일에 저장된 것과 같은 표 형식 데이터를 조작하려는 �
    dtype({'names': ['col1', 'col2'], 'formats': ['<i4', '<f4'], 'offsets': [0, 4], 'itemsize': 12})
    ```
 
-   필드가 겹치도록 오프셋을 선택할 수도 있지만, 그러면 한 필드에 대입할 때 겹치는 다른 필드의 데이터가 훼손될 수 있습니다. 예외로 [`numpy.object_`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.object_ "(numpyref에서)") 타입의 필드는 다른 필드와 겹칠 수 없습니다. 내부 객체 포인터를 훼손한 다음 그것을 역참조할 위험이 있기 때문입니다.
+   필드가 겹치도록 오프셋을 선택할 수도 있지만, 그러면 한 필드에 대입할 때 겹치는 다른 필드의 데이터가 훼손될 수 있습니다. 예외로 [`numpy.object_`](../reference/arrays.scalars.md#numpy.object_ "numpy.object_") 타입의 필드는 다른 필드와 겹칠 수 없습니다. 내부 객체 포인터를 훼손한 다음 그것을 역참조할 위험이 있기 때문입니다.
 
    선택적인 ‘aligned’ 값을 `True`로 설정하면, `numpy.dtype`의 ‘align’ 키워드 인수를 True로 설정한 것처럼 자동 오프셋 계산에서 정렬된 오프셋을 사용합니다([자동 바이트 오프셋과 정렬](#offsets-and-alignment) 참고).
 
@@ -150,7 +150,7 @@ offsets: [0, 1, 2, 6, 7, 15]
 itemsize: 17
 ```
 
-`align=True`를 설정하면 numpy는 많은 C 컴파일러가 C 구조체에 패딩을 넣는 것과 같은 방식으로 구조체에 패딩을 넣습니다. 정렬된 구조체는 데이터 타입 크기가 커지는 대신 경우에 따라 성능을 향상시킬 수 있습니다. 각 필드의 바이트 오프셋이 그 필드의 정렬 값의 배수가 되도록 필드 사이에 패딩 바이트를 삽입합니다. 정렬 값은 단순한 데이터 타입의 경우 보통 필드의 바이트 크기와 같습니다. `PyArray_Descr.alignment`를 참고하세요. 또한 itemsize가 가장 큰 필드의 정렬 값의 배수가 되도록 구조체 끝에도 패딩이 추가됩니다.
+`align=True`를 설정하면 numpy는 많은 C 컴파일러가 C 구조체에 패딩을 넣는 것과 같은 방식으로 구조체에 패딩을 넣습니다. 정렬된 구조체는 데이터 타입 크기가 커지는 대신 경우에 따라 성능을 향상시킬 수 있습니다. 각 필드의 바이트 오프셋이 그 필드의 정렬 값의 배수가 되도록 필드 사이에 패딩 바이트를 삽입합니다. 정렬 값은 단순한 데이터 타입의 경우 보통 필드의 바이트 크기와 같습니다. [`PyArray_Descr.alignment`](../reference/c-api/types-and-structures.md#c.PyArray_Descr.alignment "PyArray_Descr.alignment")를 참고하세요. 또한 itemsize가 가장 큰 필드의 정렬 값의 배수가 되도록 구조체 끝에도 패딩이 추가됩니다.
 
 ```python
 >>> print_offsets(np.dtype('u1, u1, i4, u1, i8, u2', align=True))
@@ -195,7 +195,7 @@ dtype([(('my title', 'name'), '<i4')])
 
 ### 공용체 타입
 
-구조화된 데이터 타입은 numpy에서 기본적으로 기반 타입이 [`numpy.void`](https://numpy.org/doc/2.5/reference/arrays.scalars.html#numpy.void "(numpyref에서)")가 되도록 구현되어 있지만, [데이터 타입 객체](https://numpy.org/doc/2.5/reference/arrays.dtypes.html#arrays-dtypes-constructing "(numpyref에서)")에 설명된 dtype 지정의 `(base_dtype, dtype)` 형식을 사용하여 다른 numpy 타입을 구조화된 타입으로 해석할 수 있습니다. 여기서 `base_dtype`은 원하는 기반 dtype이며, 필드와 플래그는 `dtype`에서 복사됩니다. 이 dtype은 C의 ‘공용체(union)’와 비슷합니다.
+구조화된 데이터 타입은 numpy에서 기본적으로 기반 타입이 [`numpy.void`](../reference/arrays.scalars.md#numpy.void "numpy.void")가 되도록 구현되어 있지만, [데이터 타입 객체](../reference/arrays.dtypes.md#arrays-dtypes-constructing)에 설명된 dtype 지정의 `(base_dtype, dtype)` 형식을 사용하여 다른 numpy 타입을 구조화된 타입으로 해석할 수 있습니다. 여기서 `base_dtype`은 원하는 기반 dtype이며, 필드와 플래그는 `dtype`에서 복사됩니다. 이 dtype은 C의 ‘공용체(union)’와 비슷합니다.
 
 ## 구조화된 배열의 인덱싱과 대입
 
@@ -516,7 +516,7 @@ b'World'
 >>> recordarr = np.rec.array(arr)
 ```
 
-`numpy.rec` 모듈은 레코드 배열을 만드는 다른 여러 편의 함수를 제공합니다. [레코드 배열 생성 루틴](https://numpy.org/doc/2.5/reference/routines.array-creation.html#routines-array-creation-rec "(numpyref에서)")을 참고하세요.
+`numpy.rec` 모듈은 레코드 배열을 만드는 다른 여러 편의 함수를 제공합니다. [레코드 배열 생성 루틴](../reference/routines.array-creation.md#routines-array-creation-rec)을 참고하세요.
 
 적절한 [`뷰`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.view.html#numpy.ndarray.view "(numpyref에서)")를 사용하여 구조화된 배열의 레코드 배열 표현을 얻을 수 있습니다:
 

@@ -58,7 +58,7 @@ $ uv build --build-constraint constraints.txt --require-hashes
 ### 프로젝트 빌드 의존성 해시
 
 예를 들어 프로젝트를 해결하고 설치하는 동안 빌드 의존성을 검증하려면, 워크스페이스의 `pyproject.toml`에 있는
-[`build-constraint-dependencies`](https://docs.astral.sh/uv/reference/settings/#build-constraint-dependencies)에 해시를
+[`build-constraint-dependencies`](../../reference/settings.md#build-constraint-dependencies)에 해시를
 추가하세요:
 
 ```toml
@@ -71,7 +71,7 @@ build-constraint-dependencies = [
 
 uv는 고정된 빌드 의존성을 다운로드할 때 제공된 해시를 확인합니다. `wheel<1`처럼 해시가 없는 제약 조건도 허용됩니다.
 전이 의존성을 포함한 모든 빌드 의존성에 해시를 요구하려면 `[tool.uv]` 아래에
-[`require-build-hashes = true`](https://docs.astral.sh/uv/reference/settings/#require-build-hashes)를 설정하거나
+[`require-build-hashes = true`](../../reference/settings.md#require-build-hashes)를 설정하거나
 `--require-build-hashes`를 전달하세요.
 
 각 빌드 의존성을 정확한 버전으로 고정하고(또는 직접 URL을 사용하고) 해시를 제공해야 합니다. 해시는

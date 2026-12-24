@@ -4,7 +4,7 @@
 
 더 보기
 
-[배열 생성 루틴](https://numpy.org/doc/2.5/reference/routines.array-creation.html#routines-array-creation "(numpyref에서)")
+[배열 생성 루틴](../reference/routines.array-creation.md#routines-array-creation)
 
 ## 소개
 
@@ -64,7 +64,7 @@ NumPy의 기본 동작은 32비트 또는 64비트 부호 있는 정수(플랫�
 
 ## 2) NumPy의 내장 배열 생성 함수
 
-NumPy에는 [배열 생성 루틴](https://numpy.org/doc/2.5/reference/routines.array-creation.html#routines-array-creation "(numpyref에서)")에 정리된 대로 배열을 만드는 내장 함수가 40개 넘게 있습니다. 이 함수들은 생성하는 배열의 차원에 따라 대략 세 가지 범주로 나눌 수 있습니다.
+NumPy에는 [배열 생성 루틴](../reference/routines.array-creation.md#routines-array-creation)에 정리된 대로 배열을 만드는 내장 함수가 40개 넘게 있습니다. 이 함수들은 생성하는 배열의 차원에 따라 대략 세 가지 범주로 나눌 수 있습니다.
 
 1. 1차원 배열
 2. 2차원 배열
@@ -194,7 +194,7 @@ array([[[1., 1.],
         [1., 1.]]])
 ```
 
-`default_rng`의 결과가 가진 `random` 메서드는 0과 1 사이의 무작위 값으로 채워진 배열을 만듭니다. 이 메서드는 `numpy.random` 라이브러리에 포함되어 있습니다. 아래에서는 형상이 각각 (2,3)과 (2,3,2)인 두 배열을 만듭니다. 이 의사 난수를 재현할 수 있도록 시드를 42로 설정했습니다:
+`default_rng`의 결과가 가진 `random` 메서드는 0과 1 사이의 무작위 값으로 채워진 배열을 만듭니다. 이 메서드는 [`numpy.random`](../reference/random/index.md#module-numpy.random "numpy.random") 라이브러리에 포함되어 있습니다. 아래에서는 형상이 각각 (2,3)과 (2,3,2)인 두 배열을 만듭니다. 이 의사 난수를 재현할 수 있도록 시드를 42로 설정했습니다:
 
 ```python
 >>> import numpy as np

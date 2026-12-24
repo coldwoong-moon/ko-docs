@@ -47,7 +47,7 @@ uv로 프로젝트 작업을 하면 uv가 필요에 따라 가상 환경을 만�
 
 !!! tip
 
-    uv가 프로젝트 환경을 관리하지 않게 하려면 [`managed = false`](https://docs.astral.sh/uv/reference/settings/#managed)를 설정하여
+    uv가 프로젝트 환경을 관리하지 않게 하려면 [`managed = false`](../../reference/settings.md#managed)를 설정하여
     프로젝트의 자동 고정과 동기화를 비활성화하세요. 예:
 
     ```toml title="pyproject.toml"

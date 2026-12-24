@@ -2,12 +2,12 @@
 
 # 패러프레이즈 데이터
 
-[Making Monolingual Sentence Embeddings Multilingual using Knowledge Distillation](https://huggingface.co/papers/2004.09813) 논문에서 저희는 패러프레이즈 데이터와 [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)의 결합이 문장 임베딩 모델을 학습하는 강력한 조합임을 보였습니다. 이 손실 함수에 관한 자세한 내용은 [NLI > MultipleNegativesRankingLoss](../nli/README.md#multiplenegativesrankingloss)를 읽어 보세요.
+[Making Monolingual Sentence Embeddings Multilingual using Knowledge Distillation](https://huggingface.co/papers/2004.09813) 논문에서 저희는 패러프레이즈 데이터와 [`MultipleNegativesRankingLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#sentence_transformers.sentence_transformer.losses.MultipleNegativesRankingLoss)의 결합이 문장 임베딩 모델을 학습하는 강력한 조합임을 보였습니다. 이 손실 함수에 관한 자세한 내용은 [NLI > MultipleNegativesRankingLoss](../nli/README.md#multiplenegativesrankingloss)를 읽어 보세요.
 
 
 [training.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/paraphrases/training.py) 스크립트는 [데이터세트 개요](../../../../docs/sentence_transformer/dataset_overview.md#pre-existing-datasets)의 다양한 데이터세트를 불러옵니다. 각 데이터세트에서 예를 샘플링해 배치를 구성합니다. 지금까지는 데이터세트 간에 예를 섞지 않습니다. 즉, 한 배치는 단일 데이터세트의 예로만 이루어집니다.
 
-데이터세트의 크기가 서로 크게 다르므로, [`MultiDatasetBatchSamplers`](https://www.sbert.net/docs/package_reference/base/sampler.html#sentence_transformers.base.sampler.MultiDatasetBatchSamplers)를 통해 라운드 로빈 샘플링을 수행해 각 데이터세트에서 같은 수의 배치로 학습합니다.
+데이터세트의 크기가 서로 크게 다르므로, [`MultiDatasetBatchSamplers`](../../../../docs/package_reference/base/sampler.md#sentence_transformers.base.sampler.MultiDatasetBatchSamplers)를 통해 라운드 로빈 샘플링을 수행해 각 데이터세트에서 같은 수의 배치로 학습합니다.
 
 
 ## 사전 학습된 모델

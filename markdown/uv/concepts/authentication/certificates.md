@@ -30,18 +30,18 @@ macOS와 Windows에서 uv는 기본적으로 시스템 인증서 저장소를 �
     [`system-certs-default`](../preview.md#system-certs-default) 미리 보기 기능을 사용하세요.
 
 uv가 신뢰할 저장소를 선택하려면
-[`--tls-ca-store`](https://docs.astral.sh/uv/reference/cli/#uv-sync--tls-ca-store)를 사용하거나,
-[`UV_TLS_CA_STORE`](https://docs.astral.sh/uv/reference/environment/#uv_tls_ca_store)를 설정하거나, `uv.toml`에서
-[`tls-ca-store`](https://docs.astral.sh/uv/reference/settings/#tls-ca-store)를 구성하세요.
+[`--tls-ca-store`](../../reference/cli.md#uv-sync--tls-ca-store)를 사용하거나,
+[`UV_TLS_CA_STORE`](../../reference/environment.md#uv_tls_ca_store)를 설정하거나, `uv.toml`에서
+[`tls-ca-store`](../../reference/settings.md#tls-ca-store)를 구성하세요.
 
 운영 체제의 저장소를 신뢰하려면 `system`을, Mozilla의 루트를 신뢰하려면 `bundled`를, 둘 다 신뢰하려면
 `system,bundled`를 사용하세요. `uv.toml`에서는 저장소가 하나이면 문자열(`tls-ca-store = "system"`)을, 둘 다이면
 목록(`tls-ca-store = ["system", "bundled"]`)을 사용하세요. 저장소의 순서는 상관없습니다.
 
 예를 들어 조직에서 회사 프록시용 비공개 CA를 시스템 저장소에 설치한다면 `uv sync --tls-ca-store system`을
-실행하세요. [`--system-certs`](https://docs.astral.sh/uv/reference/cli/#uv-sync--system-certs),
-[`UV_SYSTEM_CERTS=true`](https://docs.astral.sh/uv/reference/environment/#uv_system_certs), 또는 `uv.toml`의
-[`system-certs = true`](https://docs.astral.sh/uv/reference/settings/#system-certs)로도 시스템 저장소를 선택할 수 있습니다.
+실행하세요. [`--system-certs`](../../reference/cli.md#uv-sync--system-certs),
+[`UV_SYSTEM_CERTS=true`](../../reference/environment.md#uv_system_certs), 또는 `uv.toml`의
+[`system-certs = true`](../../reference/settings.md#system-certs)로도 시스템 저장소를 선택할 수 있습니다.
 
 !!! warning
 
@@ -70,16 +70,16 @@ Windows에서는 인증서 확인을 운영 체제에 위임합니다. Linux에�
 
 ## 사용자 정의 인증서
 
-사용자 정의 CA 인증서를 사용하려면 [`SSL_CERT_FILE`](https://docs.astral.sh/uv/reference/environment/#ssl_cert_file) 환경 변수를
+사용자 정의 CA 인증서를 사용하려면 [`SSL_CERT_FILE`](../../reference/environment.md#ssl_cert_file) 환경 변수를
 PEM으로 인코딩된 인증서 번들(예: `certs.pem`, `ca-bundle.crt`)의 경로로 설정하거나,
-[`SSL_CERT_DIR`](https://docs.astral.sh/uv/reference/environment/#ssl_cert_dir)을 PEM으로 인코딩된 인증서 파일이 있는 하나 이상의
+[`SSL_CERT_DIR`](../../reference/environment.md#ssl_cert_dir)을 PEM으로 인코딩된 인증서 파일이 있는 하나 이상의
 디렉터리로 설정하세요. 플랫폼별 구분 기호(Unix에서는 `:`, Windows에서는 `;`)로 구분하여 여러 항목을 지정할 수
 있습니다.
 
 !!! note
 
     `uv pip`을 한 번 호출할 때만 적용하려면 PEM으로 인코딩된 인증서 번들의 경로와 함께
-    [`--cert`](https://docs.astral.sh/uv/reference/cli/#uv-pip)를 전달하세요. 그 호출에서는 이 번들이 uv의 기본 인증서 소스를
+    [`--cert`](../../reference/cli.md#uv-pip)를 전달하세요. 그 호출에서는 이 번들이 uv의 기본 인증서 소스를
     대체합니다.
 
 인증서는 보통 `.pem`, `.crt`, `.cer` 확장자로 저장되지만, uv는 제공된 `SSL_CERT_DIR`에 있는 모든 일반 파일에서
@@ -96,13 +96,13 @@ DER로 인코딩된 파일은 지원되지 않습니다.
 uv는 기본 루트로 대체하지 않습니다.
 
 클라이언트 인증서 인증(mTLS)을 사용하려면
-[`SSL_CLIENT_CERT`](https://docs.astral.sh/uv/reference/environment/#ssl_client_cert) 환경 변수를 인증서와 그 뒤에 개인 키가 들어 있는
+[`SSL_CLIENT_CERT`](../../reference/environment.md#ssl_client_cert) 환경 변수를 인증서와 그 뒤에 개인 키가 들어 있는
 PEM 형식 파일의 경로로 설정하세요.
 
 ## 안전하지 않은 호스트
 
 자체 서명된 인증서를 신뢰하거나 인증서 확인을 비활성화하려는 환경이라면,
-[`allow-insecure-host`](https://docs.astral.sh/uv/reference/settings/#allow-insecure-host) 구성 옵션으로 지정한 호스트에 대한
+[`allow-insecure-host`](../../reference/settings.md#allow-insecure-host) 구성 옵션으로 지정한 호스트에 대한
 안전하지 않은 연결을 허용하도록 uv에 지시할 수 있습니다. 예를 들어 `pyproject.toml`에 다음을 추가하면
 `example.com`에 대한 안전하지 않은 연결이 허용됩니다:
 

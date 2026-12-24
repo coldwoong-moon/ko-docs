@@ -332,6 +332,6 @@ results = production_metric.batch_score(production_samples)
 
 ## 함께 보기
 
-- [옵티마이저 API 레퍼런스](https://docs.ragas.io/en/stable/references/optimizers/) - 전체 API 문서입니다
+- [옵티마이저 API 레퍼런스](../../../references/optimizers.md) - 전체 API 문서입니다
 - [지표 사용자 지정](https://docs.ragas.io/en/stable/howtos/metrics/custom-metrics/) - 사용자 지정 지표를 만드는 방법입니다
 - [DSPy 문서](https://dspy-docs.vercel.app/) - DSPy에 대해 더 알아봅니다

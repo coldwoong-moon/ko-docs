@@ -46,7 +46,7 @@ $ docker buildx build \
     --output 'type=image,"name=registry.example.com/myapp:1.0,registry.example.com/myapp:latest",push=true' .
 ```
 
-대신 CLI 플래그로 여러 이름을 할당하려면 [`--tag` 플래그](https://docs.docker.com/reference/cli/docker/buildx/build/#tag)를 반복합니다.
+대신 CLI 플래그로 여러 이름을 할당하려면 [`--tag` 플래그](../../reference/cli/docker/buildx/build.md#tag)를 반복합니다.
 
 ## 애너테이션
 

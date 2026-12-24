@@ -6,9 +6,9 @@ Sentence Transformers를 [설치](../../../../docs/installation.md)했다면 Sen
 
 !!! info "문서"
 
-    1. [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)
-    2. [`SentenceTransformer.encode`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)
-    3. [`SentenceTransformer.similarity`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity)
+    1. [`SentenceTransformer`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)
+    2. [`SentenceTransformer.encode`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)
+    3. [`SentenceTransformer.similarity`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity)
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -42,7 +42,7 @@ print(similarities)
 
 ## Sentence Transformer 모델 초기화하기
 
-첫 단계는 사전 학습된 Sentence Transformer 모델을 불러오는 것입니다. [사전 학습 모델](../../../../docs/sentence_transformer/pretrained_models.md)의 모델이나 로컬 모델을 사용할 수 있습니다. 매개변수에 관한 정보는 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)도 참고하세요.
+첫 단계는 사전 학습된 Sentence Transformer 모델을 불러오는 것입니다. [사전 학습 모델](../../../../docs/sentence_transformer/pretrained_models.md)의 모델이나 로컬 모델을 사용할 수 있습니다. 매개변수에 관한 정보는 [`SentenceTransformer`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)도 참고하세요.
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -60,7 +60,7 @@ model = SentenceTransformer("sentence-transformers/all-mpnet-base-v2", device="c
 
 ## 임베딩 계산
 
-임베딩을 계산하는 메서드는 [`SentenceTransformer.encode`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)입니다.
+임베딩을 계산하는 메서드는 [`SentenceTransformer.encode`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)입니다.
 
 ## 프롬프트 템플릿
 
@@ -153,7 +153,7 @@ print("Max Sequence Length:", model.max_seq_length)
 
 둘 이상의 GPU(또는 CPU 머신의 여러 프로세스)로 입력 텍스트를 인코딩할 수 있습니다. 큰 데이터세트에는 크게 도움이 되는 편이지만, 작은 데이터세트에서는 여러 프로세스를 시작하는 오버헤드가 클 수 있습니다. 예제는 [computing_embeddings_multi_gpu.py](https://github.com/huggingface/sentence-transformers/blob/main/examples/sentence_transformer/applications/computing-embeddings/computing_embeddings_multi_gpu.py)를 참고하세요.
 
-[`SentenceTransformer.encode()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)(또는 [`SentenceTransformer.encode_query()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)나 [`SentenceTransformer.encode_document()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document))를 다음 중 하나와 함께 사용할 수 있습니다.
+[`SentenceTransformer.encode()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)(또는 [`SentenceTransformer.encode_query()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)나 [`SentenceTransformer.encode_document()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document))를 다음 중 하나와 함께 사용할 수 있습니다.
 
 - `device` 매개변수. 단일 프로세스 계산에는 `"cuda:0"`이나 `"cpu"` 등으로 설정하고, 다중 프로세스나 다중 GPU 계산에는 `["cuda:0", "cuda:1"]`이나 `["cpu", "cpu", "cpu", "cpu"]` 같은 디바이스 리스트로 설정할 수 있습니다.
 
@@ -172,7 +172,7 @@ print("Max Sequence Length:", model.max_seq_length)
         main()
     ```
 
-- `pool` 매개변수. `["cuda:0", "cuda:1"]`이나 `["cpu", "cpu", "cpu", "cpu"]` 같은 디바이스 리스트로 [`SentenceTransformer.start_multi_process_pool()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.start_multi_process_pool)을 호출한 다음 제공할 수 있습니다. 이 방법의 장점은 여러 번의 [`SentenceTransformer.encode()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode) 호출에 풀을 재사용할 수 있다는 것이며, 호출할 때마다 새 풀을 시작하는 것보다 훨씬 효율적입니다.
+- `pool` 매개변수. `["cuda:0", "cuda:1"]`이나 `["cpu", "cpu", "cpu", "cpu"]` 같은 디바이스 리스트로 [`SentenceTransformer.start_multi_process_pool()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.start_multi_process_pool)을 호출한 다음 제공할 수 있습니다. 이 방법의 장점은 여러 번의 [`SentenceTransformer.encode()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode) 호출에 풀을 재사용할 수 있다는 것이며, 호출할 때마다 새 풀을 시작하는 것보다 훨씬 효율적입니다.
 
     ```python
     from sentence_transformers import SentenceTransformer

@@ -378,7 +378,7 @@ e.execute(
 
 ### Expected FROM clause, got Select. To create a FROM clause, use the .subquery() method
 
-이는 SQLAlchemy 1.4에서 이루어진 변경을 가리킵니다. 이제 [`select()`](core/selectable.md#sqlalchemy.sql.expression.select "sqlalchemy.sql.expression.select") 같은 함수가 생성한 SELECT 문은 물론, union과 텍스트 SELECT 표현식 등도 더 이상 [`FromClause`](core/selectable.md#sqlalchemy.sql.expression.FromClause "sqlalchemy.sql.expression.FromClause") 객체로 간주되지 않으며, 먼저 [`Subquery`](core/selectable.md#sqlalchemy.sql.expression.Subquery "sqlalchemy.sql.expression.Subquery")로 감싸지 않고는 다른 SELECT 문의 FROM 절에 직접 놓을 수 없습니다. 이는 Core의 중대한 개념적 변경이며 전체 근거는 [A SELECT statement is no longer implicitly considered to be a FROM clause](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-4617)에서 설명합니다.
+이는 SQLAlchemy 1.4에서 이루어진 변경을 가리킵니다. 이제 [`select()`](core/selectable.md#sqlalchemy.sql.expression.select "sqlalchemy.sql.expression.select") 같은 함수가 생성한 SELECT 문은 물론, union과 텍스트 SELECT 표현식 등도 더 이상 [`FromClause`](core/selectable.md#sqlalchemy.sql.expression.FromClause "sqlalchemy.sql.expression.FromClause") 객체로 간주되지 않으며, 먼저 [`Subquery`](core/selectable.md#sqlalchemy.sql.expression.Subquery "sqlalchemy.sql.expression.Subquery")로 감싸지 않고는 다른 SELECT 문의 FROM 절에 직접 놓을 수 없습니다. 이는 Core의 중대한 개념적 변경이며 전체 근거는 [SELECT 문은 더 이상 암묵적으로 FROM 절로 간주되지 않음](changelog/migration_14.md#change-4617)에서 설명합니다.
 
 다음과 같은 예가 있다고 합시다:
 
@@ -414,7 +414,7 @@ new_stmt_2 = select(some_table).select_from(some_table.join(subq))
 
 더 보기
 
-[A SELECT statement is no longer implicitly considered to be a FROM clause](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-4617)
+[SELECT 문은 더 이상 암묵적으로 FROM 절로 간주되지 않음](changelog/migration_14.md#change-4617)
 
 ### An alias is being generated automatically for raw clauseelement
 
@@ -557,7 +557,7 @@ ON manager_1.id = employee.manager_id
 
 ### IllegalStateChangeError와 동시성 예외
 
-SQLAlchemy 2.0에서는 [Session raises proactively when illegal concurrent or reentrant access is detected](https://docs.sqlalchemy.org/en/21/changelog/whatsnew_20.html#change-7433)에서 설명하는 새 시스템을 도입했습니다. 이 시스템은 [`Session`](orm/session_api.md#sqlalchemy.orm.Session "sqlalchemy.orm.Session") 객체의 개별 인스턴스, 나아가 [`AsyncSession`](orm/extensions/asyncio.md#sqlalchemy.ext.asyncio.AsyncSession "sqlalchemy.ext.asyncio.AsyncSession") 프록시 객체에 대해 동시에 메서드가 호출되는 것을 사전에 감지합니다. 이러한 동시 접근 호출은 전적으로는 아니지만 보통, 접근을 동기화하지 않고 [`Session`](orm/session_api.md#sqlalchemy.orm.Session "sqlalchemy.orm.Session")의 인스턴스 하나를 여러 동시 스레드 사이에서 공유하거나, 비슷하게 [`AsyncSession`](orm/extensions/asyncio.md#sqlalchemy.ext.asyncio.AsyncSession "sqlalchemy.ext.asyncio.AsyncSession")의 인스턴스 하나를 여러 동시 작업 사이에서 공유할 때(`asyncio.gather()` 같은 함수를 사용하는 경우 등) 발생합니다. 이러한 사용 패턴은 이 객체들의 적절한 사용법이 아닙니다. SQLAlchemy가 구현하는 사전 경고 시스템이 없더라도 객체 안에 유효하지 않은 상태가 만들어져, 데이터베이스 연결 자체의 드라이버 수준 오류를 포함한 디버깅하기 어려운 오류가 발생합니다.
+SQLAlchemy 2.0에서는 [잘못된 동시 접근이나 재진입 접근이 감지되면 Session이 선제적으로 예외를 발생시킴](changelog/whatsnew_20.md#change-7433)에서 설명하는 새 시스템을 도입했습니다. 이 시스템은 [`Session`](orm/session_api.md#sqlalchemy.orm.Session "sqlalchemy.orm.Session") 객체의 개별 인스턴스, 나아가 [`AsyncSession`](orm/extensions/asyncio.md#sqlalchemy.ext.asyncio.AsyncSession "sqlalchemy.ext.asyncio.AsyncSession") 프록시 객체에 대해 동시에 메서드가 호출되는 것을 사전에 감지합니다. 이러한 동시 접근 호출은 전적으로는 아니지만 보통, 접근을 동기화하지 않고 [`Session`](orm/session_api.md#sqlalchemy.orm.Session "sqlalchemy.orm.Session")의 인스턴스 하나를 여러 동시 스레드 사이에서 공유하거나, 비슷하게 [`AsyncSession`](orm/extensions/asyncio.md#sqlalchemy.ext.asyncio.AsyncSession "sqlalchemy.ext.asyncio.AsyncSession")의 인스턴스 하나를 여러 동시 작업 사이에서 공유할 때(`asyncio.gather()` 같은 함수를 사용하는 경우 등) 발생합니다. 이러한 사용 패턴은 이 객체들의 적절한 사용법이 아닙니다. SQLAlchemy가 구현하는 사전 경고 시스템이 없더라도 객체 안에 유효하지 않은 상태가 만들어져, 데이터베이스 연결 자체의 드라이버 수준 오류를 포함한 디버깅하기 어려운 오류가 발생합니다.
 
 [`Session`](orm/session_api.md#sqlalchemy.orm.Session "sqlalchemy.orm.Session")과 [`AsyncSession`](orm/extensions/asyncio.md#sqlalchemy.ext.asyncio.AsyncSession "sqlalchemy.ext.asyncio.AsyncSession")의 인스턴스는 메서드 호출에 대한 **내장 동기화가 없는 가변 상태 저장 객체**이며, 객체가 바인딩된 특정 [`Engine`](core/connections.md#sqlalchemy.engine.Engine "sqlalchemy.engine.Engine")이나 [`AsyncEngine`](orm/extensions/asyncio.md#sqlalchemy.ext.asyncio.AsyncEngine "sqlalchemy.ext.asyncio.AsyncEngine")에 대해 한 번에 하나의 데이터베이스 연결에서 **진행 중인 하나의 데이터베이스 트랜잭션**을 나타냅니다(이 객체들은 모두 한 번에 여러 엔진에 바인딩되는 것을 지원하지만, 이 경우에도 트랜잭션의 범위 안에서는 엔진마다 하나의 연결만 사용된다는 점에 유의하세요). 하나의 데이터베이스 트랜잭션은 동시 SQL 명령의 적절한 대상이 아닙니다. 대신 동시 데이터베이스 작업을 실행하는 애플리케이션은 동시 트랜잭션을 사용해야 합니다. 따라서 이 객체들에 대해서는 스레드마다 [`Session`](orm/session_api.md#sqlalchemy.orm.Session "sqlalchemy.orm.Session"), 또는 작업마다 [`AsyncSession`](orm/extensions/asyncio.md#sqlalchemy.ext.asyncio.AsyncSession "sqlalchemy.ext.asyncio.AsyncSession")을 사용하는 것이 적절한 패턴입니다.
 
@@ -881,11 +881,11 @@ assert inspect(user).session is None
 
 SQLAlchemy 2.0에서는 런타임에 클래스 정의 안의 [**PEP 484**](https://peps.python.org/pep-0484/) 애너테이션에서 ORM 매핑된 어트리뷰트 정보를 파생하는 새로운 [애너테이션이 지정된 선언적 테이블](orm/declarative_tables.md#orm-declarative-mapped-column) 선언적 시스템을 도입했습니다. 이 형식의 요구 사항은, 모든 ORM 애너테이션이 제대로 지정되려면 [`Mapped`](orm/internals.md#sqlalchemy.orm.Mapped "sqlalchemy.orm.Mapped")라는 제네릭 컨테이너를 사용해야 한다는 것입니다. 타이핑 지원을 위해 레거시 Mypy 확장을 사용하는 것처럼 명시적인 [**PEP 484**](https://peps.python.org/pep-0484/) 타이핑 애너테이션을 포함하는 레거시 SQLAlchemy 매핑에는, 이 제네릭을 포함하지 않는 [`relationship()`](orm/relationship_api.md#sqlalchemy.orm.relationship "sqlalchemy.orm.relationship") 등의 지시가 포함되어 있을 수 있습니다.
 
-이를 해결하려면 클래스를 2.0 구문으로 완전히 이전할 수 있을 때까지 `__allow_unmapped__` 불리언 어트리뷰트로 표시할 수 있습니다. 예는 [Migration to 2.0 Step Six - Add __allow_unmapped__ to explicitly typed ORM models](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-step-six)의 마이그레이션 참고 사항을 참고하세요.
+이를 해결하려면 클래스를 2.0 구문으로 완전히 이전할 수 있을 때까지 `__allow_unmapped__` 불리언 어트리뷰트로 표시할 수 있습니다. 예는 [2.0으로의 마이그레이션 6단계 - 명시적으로 타입이 지정된 ORM 모델에 __allow_unmapped__ 추가](changelog/migration_20.md#migration-20-step-six)의 마이그레이션 참고 사항을 참고하세요.
 
 더 보기
 
-[Migration to 2.0 Step Six - Add __allow_unmapped__ to explicitly typed ORM models](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-step-six) - [SQLAlchemy 2.0 - Major Migration Guide](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel) 문서에 있습니다.
+[2.0으로의 마이그레이션 6단계 - 명시적으로 타입이 지정된 ORM 모델에 __allow_unmapped__ 추가](changelog/migration_20.md#migration-20-step-six) - [SQLAlchemy 2.0 - 주요 마이그레이션 가이드](changelog/migration_20.md#migration-20-toplevel) 문서에 있습니다.
 
 ### When transforming <cls> to a dataclass, attribute(s) originate from superclass <cls> which is not a dataclass.
 
@@ -1105,13 +1105,13 @@ ORM 예외 클래스는 [ORM 예외](orm/exceptions.md#orm-exceptions-toplevel)�
 
 SQLAlchemy 2.0은 Core 구성 요소와 ORM 구성 요소 모두에서 매우 다양한 주요 SQLAlchemy 사용 패턴에 관한 큰 변화를 나타냅니다. 2.0 릴리스의 목표는 초기부터 이어진 SQLAlchemy의 가장 근본적인 가정 일부를 약간 재조정하고, Core 구성 요소와 ORM 구성 요소 사이에서 훨씬 더 최소한이고 일관되며 기능도 더 뛰어나기를 바라는, 새롭게 간소화한 사용 모델을 제공하는 것입니다.
 
-[SQLAlchemy 2.0 - Major Migration Guide](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel)에서 소개한 SQLAlchemy 2.0 프로젝트에는 SQLAlchemy 1.4 계열에 통합된 포괄적인 향후 호환성 시스템이 포함되어 있습니다. 이를 통해 애플리케이션은 2.0과 완전히 호환되도록 이전하기 위한 명확하고 모호하지 않으며 점진적인 업그레이드 경로를 갖게 됩니다. `RemovedIn20Warning` 사용 중단 경고는 이 시스템의 기반에 있으며, 기존 코드베이스에서 어떤 동작을 수정해야 하는지 안내합니다. 이 경고를 활성화하는 방법의 개요는 [SQLAlchemy 2.0 Deprecations Mode](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#deprecation-20-mode)에 있습니다.
+[SQLAlchemy 2.0 - 주요 마이그레이션 가이드](changelog/migration_20.md#migration-20-toplevel)에서 소개한 SQLAlchemy 2.0 프로젝트에는 SQLAlchemy 1.4 계열에 통합된 포괄적인 향후 호환성 시스템이 포함되어 있습니다. 이를 통해 애플리케이션은 2.0과 완전히 호환되도록 이전하기 위한 명확하고 모호하지 않으며 점진적인 업그레이드 경로를 갖게 됩니다. `RemovedIn20Warning` 사용 중단 경고는 이 시스템의 기반에 있으며, 기존 코드베이스에서 어떤 동작을 수정해야 하는지 안내합니다. 이 경고를 활성화하는 방법의 개요는 [SQLAlchemy 2.0 사용 중단 모드](changelog/migration_14.md#deprecation-20-mode)에 있습니다.
 
 더 보기
 
-[SQLAlchemy 2.0 - Major Migration Guide](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel) - 1.x 계열에서 업그레이드하는 과정의 개요와 SQLAlchemy 2.0의 현재 목표 및 진행 상황
+[SQLAlchemy 2.0 - 주요 마이그레이션 가이드](changelog/migration_20.md#migration-20-toplevel) - 1.x 계열에서 업그레이드하는 과정의 개요와 SQLAlchemy 2.0의 현재 목표 및 진행 상황
 
-[SQLAlchemy 2.0 Deprecations Mode](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#deprecation-20-mode) - SQLAlchemy 1.4에서 “2.0 사용 중단 모드”를 사용하는 방법에 관한 구체적인 지침
+[SQLAlchemy 2.0 사용 중단 모드](changelog/migration_14.md#deprecation-20-mode) - SQLAlchemy 1.4에서 “2.0 사용 중단 모드”를 사용하는 방법에 관한 구체적인 지침
 
 ### Object is being merged into a Session along the backref cascade
 
@@ -1123,7 +1123,7 @@ SQLAlchemy 2.0은 Core 구성 요소와 ORM 구성 요소 모두에서 매우 �
 
 더 보기
 
-[cascade_backrefs behavior deprecated for removal in 2.0](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-5150) - SQLAlchemy 2.0의 변경에 관한 배경 설명
+[cascade_backrefs 동작이 사용 중단되어 2.0에서 제거될 예정임](changelog/migration_14.md#change-5150) - SQLAlchemy 2.0의 변경에 관한 배경 설명
 
 ### select() construct created in “legacy” mode; keyword arguments, etc.
 
@@ -1159,13 +1159,13 @@ stmt = select([table1.c.myid], table1.c.myid == table2.c.otherid)
 stmt = select([table1.c.myid]).where(table1.c.myid == table2.c.otherid)
 ```
 
-[select() no longer accepts varied constructor arguments, columns are passed positionally](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-5284)의 문서에서는 이 변경을 [2.0 마이그레이션](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel)의 관점에서 설명합니다.
+[select()가 더 이상 다양한 생성자 인수를 받지 않으며, 열은 위치 인수로 전달됨](changelog/migration_20.md#migration-20-5284)의 문서에서는 이 변경을 [2.0 마이그레이션](changelog/migration_20.md#migration-20-toplevel)의 관점에서 설명합니다.
 
 더 보기
 
-[select() no longer accepts varied constructor arguments, columns are passed positionally](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-5284)
+[select()가 더 이상 다양한 생성자 인수를 받지 않으며, 열은 위치 인수로 전달됨](changelog/migration_20.md#migration-20-5284)
 
-[SQLAlchemy 2.0 - Major Migration Guide](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel)
+[SQLAlchemy 2.0 - 주요 마이그레이션 가이드](changelog/migration_20.md#migration-20-toplevel)
 
 ### A bind was located via legacy bound metadata, but since future=True is set on this Session, this bind is ignored.
 

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NumPy의 메모리 관리 | NumPy 2.5.5 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="numpy/reference/c-api/data_memory.html" data-col="numpy">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>NumPy 2.5.5</span><span class="st ok">완료</span><a href="https://numpy.org/doc/stable/reference/c-api/data_memory.html" rel="noopener">영어 원문</a><a href="../../../markdown/numpy/reference/c-api/data_memory.md">Markdown</a></div>
+<article><div><section id="memory-management-in-numpy">
+<span id="data-memory"></span><h1>NumPy의 메모리 관리</h1>
+<p><a class="reference external" href="https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(numpyref에서)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">numpy.ndarray</span></code></a>는 Python 클래스입니다. <a class="reference external" href="https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.strides.html#numpy.ndarray.strides" title="(numpyref에서)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">numpy.ndarray.strides</span></code></a>, <a class="reference external" href="https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.shape.html#numpy.ndarray.shape" title="(numpyref에서)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">numpy.ndarray.shape</span></code></a>, <a class="reference external" href="https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.data.html#numpy.ndarray.data" title="(numpyref에서)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">numpy.ndarray.data</span></code></a> 어트리뷰트를 담으려면 추가 메모리 할당이 필요합니다. 이 어트리뷰트들은 <a class="reference external" href="../../../python/reference/datamodel.html#object.__new__" title="(in Python v3.15)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">__new__</span></code></a>에서 Python 객체를 만든 뒤 특별히 할당됩니다. <code class="docutils literal notranslate"><span class="pre">strides</span></code>와 <code class="docutils literal notranslate"><span class="pre">shape</span></code>는 내부적으로 할당된 메모리에 저장됩니다.</p>
+<p>실제 배열 값(<code class="docutils literal notranslate"><span class="pre">object</span></code> 배열의 경우 포인터일 수 있음)을 저장하는 데 사용하는 <code class="docutils literal notranslate"><span class="pre">data</span></code> 할당은 매우 클 수 있으므로, NumPy는 그 할당과 해제를 관리하는 인터페이스를 제공합니다. 이 문서는 그 인터페이스가 어떻게 동작하는지 자세히 설명합니다.</p>
+<section id="historical-overview">
+<h2>역사적 개요<a class="anchor" href="#historical-overview" aria-label="이 절의 링크">#</a></h2>
+<p>버전 1.7.0부터 NumPy는 각각 <em class="xref py py-obj">alloc</em>, <em class="xref py py-obj">free</em>, <em class="xref py py-obj">realloc</em>이 뒷받침하는 <code class="docutils literal notranslate"><span class="pre">PyDataMem_*</span></code> 함수 모음(<a class="reference internal" href="array.html#c.PyDataMem_NEW" title="PyDataMem_NEW"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDataMem_NEW</span></code></a>, <a class="reference internal" href="array.html#c.PyDataMem_FREE" title="PyDataMem_FREE"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDataMem_FREE</span></code></a>, <a class="reference internal" href="array.html#c.PyDataMem_RENEW" title="PyDataMem_RENEW"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDataMem_RENEW</span></code></a>)을 노출해 왔습니다.</p>
+<p>그 초창기 이후 Python도 메모리 관리 기능을 개선했으며, 버전 3.4부터 다양한 <a class="reference external" href="https://docs.python.org/3.15/c-api/memory.html#memoryoverview" title="(in Python v3.15)"><span class="xref std std-ref">관리 정책</span></a>을 제공하기 시작했습니다. 이 루틴들은 여러 도메인으로 나뉘며, 각 도메인에는 메모리 관리 루틴의 <code class="xref c c-type docutils literal notranslate"><span class="pre">PyMemAllocatorEx</span></code> 구조체가 있습니다. Python은 또한 다양한 루틴의 호출을 추적하는 <a class="reference external" href="../../../python/library/tracemalloc.html#module-tracemalloc" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tracemalloc</span></code></a> 모듈을 추가했습니다. 이 추적 훅이 NumPy <code class="docutils literal notranslate"><span class="pre">PyDataMem_*</span></code> 루틴에 추가되었습니다.</p>
+<p>NumPy는 내부 함수 <code class="docutils literal notranslate"><span class="pre">npy_alloc_cache</span></code>, <code class="docutils literal notranslate"><span class="pre">npy_alloc_cache_zero</span></code>, <code class="docutils literal notranslate"><span class="pre">npy_free_cache</span></code>에 할당된 메모리의 작은 캐시를 추가했습니다. 이들은 각각 <code class="docutils literal notranslate"><span class="pre">alloc</span></code>, <code class="docutils literal notranslate"><span class="pre">alloc-and-memset(0)</span></code>, <code class="docutils literal notranslate"><span class="pre">free</span></code>를 감싸지만, <code class="docutils literal notranslate"><span class="pre">npy_free_cache</span></code>가 호출되면 크기별로 표시된 사용 가능한 블록의 짧은 목록에 포인터를 추가합니다. 이 블록들은 이후의 <code class="docutils literal notranslate"><span class="pre">npy_alloc*</span></code> 호출에서 재사용할 수 있어 메모리 스래싱을 피할 수 있습니다.</p>
+</section>
+<section id="configurable-memory-routines-in-numpy-nep-49">
+<h2>NumPy의 구성 가능한 메모리 루틴(NEP 49)<a class="anchor" href="#configurable-memory-routines-in-numpy-nep-49" aria-label="이 절의 링크">#</a></h2>
+<p>사용자는 내부 데이터 메모리 루틴을 자신의 것으로 재정의하고 싶을 수 있습니다. NumPy는 데이터 메모리를 관리하는 데 Python 도메인 전략을 사용하지 않으므로, 메모리 루틴을 변경하는 별도의 C-API 모음을 제공합니다. 큰 객체 데이터 덩어리에 대한 Python 도메인 전체의 전략은 없으므로, 그 전략들은 NumPy의 요구에 덜 적합합니다. NumPy 데이터 메모리 관리 루틴을 변경하려는 사용자는 <a class="reference internal" href="#c.PyDataMem_SetHandler" title="PyDataMem_SetHandler"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDataMem_SetHandler</span></code></a>를 사용할 수 있습니다. 이 함수는 <a class="reference internal" href="#c.PyDataMem_Handler" title="PyDataMem_Handler"><code class="xref c c-type docutils literal notranslate"><span class="pre">PyDataMem_Handler</span></code></a> 구조체를 사용하여 데이터 메모리를 관리하는 함수에 대한 포인터를 담습니다. 호출은 여전히 내부 루틴으로 감싸져 <code class="xref c c-func docutils literal notranslate"><span class="pre">PyTraceMalloc_Track</span></code>, <code class="xref c c-func docutils literal notranslate"><span class="pre">PyTraceMalloc_Untrack</span></code>을 호출합니다. 프로세스 수명 동안 함수가 바뀔 수 있으므로, 각 <code class="docutils literal notranslate"><span class="pre">ndarray</span></code>는 인스턴스화 시점에 사용된 함수를 지니고 있으며, 이 함수들이 인스턴스의 데이터 메모리를 재할당하거나 해제하는 데 사용됩니다.</p>
+<dl class="c type">
+<dt class="sig sig-object c" id="c.PyDataMem_Handler">
+<span class="k"><span class="pre">type</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">PyDataMem_Handler</span></span></span><br></dt>
+<dd><p>메모리를 조작하는 데 사용하는 함수 포인터를 담는 구조체입니다.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">name</span><span class="p">[</span><span class="mi">127</span><span class="p">];</span><span class="w">  </span><span class="cm">/* multiple of 64 to keep the struct aligned */</span>
+<span class="w">    </span><span class="kt">uint8_t</span><span class="w"> </span><span class="n">version</span><span class="p">;</span><span class="w"> </span><span class="cm">/* currently 1 */</span>
+<span class="w">    </span><span class="n">PyDataMemAllocator</span><span class="w"> </span><span class="n">allocator</span><span class="p">;</span>
+<span class="p">}</span><span class="w"> </span><span class="n">PyDataMem_Handler</span><span class="p">;</span>
+</pre></div>
+</div>
+<p>여기서 할당자 구조체는 다음과 같습니다.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cm">/* The declaration of free differs from PyMemAllocatorEx */</span>
+<span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">ctx</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">void</span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">malloc</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">size</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">void</span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">calloc</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">nelem</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">elsize</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">void</span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">realloc</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">ptr</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">new_size</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">free</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">ptr</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">size</span><span class="p">);</span>
+<span class="p">}</span><span class="w"> </span><span class="n">PyDataMemAllocator</span><span class="p">;</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.PyDataMem_SetHandler">
+<span class="n"><span class="pre">PyObject</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">PyDataMem_SetHandler</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">PyObject</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">handler</span></span><span class="sig-paren">)</span><br></dt>
+<dd><p>새 할당 정책을 설정합니다. 입력 값이 <code class="docutils literal notranslate"><span class="pre">NULL</span></code>이면 정책을 기본값으로 재설정합니다. 이전 정책을 반환하며, 오류가 발생하면 <code class="docutils literal notranslate"><span class="pre">NULL</span></code>을 반환합니다. 사용자가 제공한 함수를 감싸므로 Python과 numpy의 메모리 관리 콜백 훅은 여전히 호출됩니다.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.PyDataMem_GetHandler">
+<span class="n"><span class="pre">PyObject</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">PyDataMem_GetHandler</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><br></dt>
+<dd><p>다음 <code class="docutils literal notranslate"><span class="pre">PyArrayObject</span></code>의 데이터를 할당하는 데 사용할 현재 정책을 반환합니다. 실패하면 <code class="docutils literal notranslate"><span class="pre">NULL</span></code>을 반환합니다.</p>
+</dd></dl>
+
+<p>PyDataMem_Handler를 설정하고 사용하는 예는 <code class="file docutils literal notranslate"><span class="pre">numpy/_core/tests/test_mem_policy.py</span></code>의 테스트를 참고하세요.</p>
+</section>
+<section id="what-happens-when-deallocating-if-there-is-no-policy-set">
+<h2>설정된 정책이 없을 때 할당을 해제하면 일어나는 일<a class="anchor" href="#what-happens-when-deallocating-if-there-is-no-policy-set" aria-label="이 절의 링크">#</a></h2>
+<p>드물지만 유용한 기법으로, NumPy 외부에서 버퍼를 할당하고 <a class="reference internal" href="array.html#c.PyArray_NewFromDescr" title="PyArray_NewFromDescr"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyArray_NewFromDescr</span></code></a>를 사용하여 버퍼를 <code class="docutils literal notranslate"><span class="pre">ndarray</span></code>로 감싼 다음 <code class="docutils literal notranslate"><span class="pre">OWNDATA</span></code> 플래그를 참으로 바꾸는 방법이 있습니다. <code class="docutils literal notranslate"><span class="pre">ndarray</span></code>가 해제될 때 버퍼를 해제하려면 <code class="docutils literal notranslate"><span class="pre">ndarray</span></code>의 <code class="docutils literal notranslate"><span class="pre">PyDataMem_Handler</span></code>에 있는 적절한 함수가 호출되어야 합니다. 그러나 <code class="docutils literal notranslate"><span class="pre">PyDataMem_Handler</span></code> 필드가 설정된 적이 없으므로 <code class="docutils literal notranslate"><span class="pre">NULL</span></code>입니다. 하위 호환성을 위해 NumPy는 <code class="docutils literal notranslate"><span class="pre">free()</span></code>를 호출하여 버퍼를 해제합니다. <code class="docutils literal notranslate"><span class="pre">NUMPY_WARN_IF_NO_MEM_POLICY</span></code>가 <code class="docutils literal notranslate"><span class="pre">1</span></code>로 설정되어 있으면 경고가 표시됩니다. 현재 기본값은 경고를 표시하지 않는 것이며, 이는 NumPy의 향후 버전에서 바뀔 수 있습니다.</p>
+<p>더 나은 기법은 <code class="docutils literal notranslate"><span class="pre">PyCapsule</span></code>을 기본 객체로 사용하는 것입니다.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cm">/* define a PyCapsule_Destructor, using the correct deallocator for buff */</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">free_wrap</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">capsule</span><span class="p">){</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">obj</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyCapsule_GetPointer</span><span class="p">(</span><span class="n">capsule</span><span class="p">,</span><span class="w"> </span><span class="n">PyCapsule_GetName</span><span class="p">(</span><span class="n">capsule</span><span class="p">));</span>
+<span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">obj</span><span class="p">);</span>
+<span class="p">};</span>
+
+<span class="cm">/* then inside the function that creates arr from buff */</span>
+<span class="p">...</span>
+<span class="n">arr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyArray_NewFromDescr</span><span class="p">(...</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="p">...);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">arr</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="n">capsule</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyCapsule_New</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"my_wrapped_buffer"</span><span class="p">,</span>
+<span class="w">                        </span><span class="p">(</span><span class="n">PyCapsule_Destructor</span><span class="p">)</span><span class="o">&amp;</span><span class="n">free_wrap</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">PyArray_SetBaseObject</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span><span class="w"> </span><span class="n">capsule</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Py_DECREF</span><span class="p">(</span><span class="n">arr</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="p">...</span>
+</pre></div>
+</div>
+</section>
+<section id="example-of-memory-tracing-with-np-lib-tracemalloc-domain">
+<h2><code class="docutils literal notranslate"><span class="pre">np.lib.tracemalloc_domain</span></code>을 사용한 메모리 추적 예제<a class="anchor" href="#example-of-memory-tracing-with-np-lib-tracemalloc-domain" aria-label="이 절의 링크">#</a></h2>
+<p>내장 모듈 <code class="docutils literal notranslate"><span class="pre">tracemalloc</span></code>을 사용하여 NumPy 내부의 할당을 추적할 수 있습니다. NumPy는 CPU 메모리 할당을 <code class="docutils literal notranslate"><span class="pre">np.lib.tracemalloc_domain</span></code> 도메인에 배치합니다. 추가 정보는 <a class="reference external" href="https://docs.python.org/3/library/tracemalloc.html">https://docs.python.org/3/library/tracemalloc.html</a> 을 확인하세요.</p>
+<p>다음은 <code class="docutils literal notranslate"><span class="pre">np.lib.tracemalloc_domain</span></code>을 사용하는 방법을 보여 주는 예입니다.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""</span>
+<span class="sd">   The goal of this example is to show how to trace memory</span>
+<span class="sd">   from an application that has NumPy and non-NumPy sections.</span>
+<span class="sd">   We only select the sections using NumPy related calls.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">tracemalloc</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1"># Flag to determine if we select NumPy domain</span>
+<span class="n">use_np_domain</span> <span class="o">=</span> <span class="kc">True</span>
+
+<span class="n">nx</span> <span class="o">=</span> <span class="mi">300</span>
+<span class="n">ny</span> <span class="o">=</span> <span class="mi">500</span>
+
+<span class="c1"># Start to trace memory</span>
+<span class="n">tracemalloc</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+
+<span class="c1"># Section 1</span>
+<span class="c1"># ---------</span>
+
+<span class="c1"># NumPy related call</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">nx</span><span class="p">,</span><span class="n">ny</span><span class="p">))</span>
+
+<span class="c1"># non-NumPy related call</span>
+<span class="n">b</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span><span class="o">**</span><span class="mi">2</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">nx</span><span class="o">*</span><span class="n">ny</span><span class="p">)]</span>
+
+<span class="n">snapshot1</span> <span class="o">=</span> <span class="n">tracemalloc</span><span class="o">.</span><span class="n">take_snapshot</span><span class="p">()</span>
+<span class="c1"># We filter the snapshot to only select NumPy related calls</span>
+<span class="n">np_domain</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">lib</span><span class="o">.</span><span class="n">tracemalloc_domain</span>
+<span class="n">dom_filter</span> <span class="o">=</span> <span class="n">tracemalloc</span><span class="o">.</span><span class="n">DomainFilter</span><span class="p">(</span><span class="n">inclusive</span><span class="o">=</span><span class="n">use_np_domain</span><span class="p">,</span>
+                                      <span class="n">domain</span><span class="o">=</span><span class="n">np_domain</span><span class="p">)</span>
+<span class="n">snapshot1</span> <span class="o">=</span> <span class="n">snapshot1</span><span class="o">.</span><span class="n">filter_traces</span><span class="p">([</span><span class="n">dom_filter</span><span class="p">])</span>
+<span class="n">top_stats1</span> <span class="o">=</span> <span class="n">snapshot1</span><span class="o">.</span><span class="n">statistics</span><span class="p">(</span><span class="s1">'traceback'</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"================ SNAPSHOT 1 ================="</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">stat</span> <span class="ow">in</span> <span class="n">top_stats1</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">stat</span><span class="o">.</span><span class="n">count</span><span class="si">}</span><span class="s2"> memory blocks: </span><span class="si">{</span><span class="n">stat</span><span class="o">.</span><span class="n">size</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1024</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> KiB"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">stat</span><span class="o">.</span><span class="n">traceback</span><span class="o">.</span><span class="n">format</span><span class="p">()[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+
+<span class="c1"># Clear traces of memory blocks allocated by Python</span>
+<span class="c1"># before moving to the next section.</span>
+<span class="n">tracemalloc</span><span class="o">.</span><span class="n">clear_traces</span><span class="p">()</span>
+
+<span class="c1"># Section 2</span>
+<span class="c1">#----------</span>
+
+<span class="c1"># We are only using NumPy</span>
+<span class="n">c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">a</span><span class="o">*</span><span class="n">a</span><span class="p">)</span>
+
+<span class="n">snapshot2</span> <span class="o">=</span> <span class="n">tracemalloc</span><span class="o">.</span><span class="n">take_snapshot</span><span class="p">()</span>
+<span class="n">top_stats2</span> <span class="o">=</span> <span class="n">snapshot2</span><span class="o">.</span><span class="n">statistics</span><span class="p">(</span><span class="s1">'traceback'</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"================ SNAPSHOT 2 ================="</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">stat</span> <span class="ow">in</span> <span class="n">top_stats2</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">stat</span><span class="o">.</span><span class="n">count</span><span class="si">}</span><span class="s2"> memory blocks: </span><span class="si">{</span><span class="n">stat</span><span class="o">.</span><span class="n">size</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1024</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> KiB"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">stat</span><span class="o">.</span><span class="n">traceback</span><span class="o">.</span><span class="n">format</span><span class="p">()[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+
+<span class="n">tracemalloc</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"============================================"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Tracing Status : "</span><span class="p">,</span> <span class="n">tracemalloc</span><span class="o">.</span><span class="n">is_tracing</span><span class="p">())</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Trying to Take Snapshot After Tracing is Stopped."</span><span class="p">)</span>
+    <span class="n">snap</span> <span class="o">=</span> <span class="n">tracemalloc</span><span class="o">.</span><span class="n">take_snapshot</span><span class="p">()</span>
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Exception : "</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+</section>
+</div></article>
+<div id="pn"></div><footer>원문: <a href="https://numpy.org/doc/stable/reference/c-api/data_memory.html" rel="noopener">https://numpy.org/doc/stable/reference/c-api/data_memory.html</a><br>라이선스: BSD-3-Clause (<a href="../../../numpy/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#historical-overview">역사적 개요</a><a class="h2" href="#configurable-memory-routines-in-numpy-nep-49">NumPy의 구성 가능한 메모리 루틴(NEP 49)</a><a class="h2" href="#what-happens-when-deallocating-if-there-is-no-policy-set">설정된 정책이 없을 때 할당을 해제하면 일어나는 일</a><a class="h2" href="#example-of-memory-tracing-with-np-lib-tracemalloc-domain">np.lib.tracemalloc_domain을 사용한 메모리 추적 예제</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

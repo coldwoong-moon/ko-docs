@@ -88,7 +88,7 @@ proxy:
 
 ### Docker 데몬 구성하기
 
-`dockerd`를 수동으로 시작할 때 `--registry-mirror` 옵션을 전달하거나, [`/etc/docker/daemon.json`](https://docs.docker.com/reference/cli/dockerd/#daemon-configuration-file)을 편집해 `registry-mirrors` 키와 값을 추가하여 변경 사항을 영구적으로 만듭니다.
+`dockerd`를 수동으로 시작할 때 `--registry-mirror` 옵션을 전달하거나, [`/etc/docker/daemon.json`](../../reference/cli/dockerd.md#daemon-configuration-file)을 편집해 `registry-mirrors` 키와 값을 추가하여 변경 사항을 영구적으로 만듭니다.
 
 ```json
 {

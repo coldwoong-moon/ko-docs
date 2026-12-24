@@ -8,9 +8,9 @@
 
 !!! note
 
-    `sentence-transformers` 라이브러리 태그는 네 가지 모델 유형이 모두 공유하므로, [`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)로 불러오는 모델만 찾으려면 `multi-vector` 태그와 함께 사용하세요. Cross Encoder와 Sparse Encoder 모델에는 `cross-encoder`와 `sparse`가 이에 해당하며, 라이브러리 태그만 사용했을 때 반환되는 모델의 대부분은 밀집 Sentence Transformer 모델입니다.
+    `sentence-transformers` 라이브러리 태그는 네 가지 모델 유형이 모두 공유하므로, [`MultiVectorEncoder`](../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)로 불러오는 모델만 찾으려면 `multi-vector` 태그와 함께 사용하세요. Cross Encoder와 Sparse Encoder 모델에는 `cross-encoder`와 `sparse`가 이에 해당하며, 라이브러리 태그만 사용했을 때 반환되는 모델의 대부분은 밀집 Sentence Transformer 모델입니다.
 
-최신 상태로 유지되는 것은 이 커뮤니티 목록이며, [`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)와 함께 동작하는 모든 모델에 `multi-vector` 태그를 붙이는 작업을 진행하고 있습니다. 아래 표는 직접 테스트하는 모델이므로 전체 목록이 아니라 출발점으로 삼으세요. 특히 텍스트 검색에서는 아직 태그가 없더라도 모든 PyLate 또는 Stanford-NLP ColBERT 체크포인트를 불러올 수 있습니다.
+최신 상태로 유지되는 것은 이 커뮤니티 목록이며, [`MultiVectorEncoder`](../package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder)와 함께 동작하는 모든 모델에 `multi-vector` 태그를 붙이는 작업을 진행하고 있습니다. 아래 표는 직접 테스트하는 모델이므로 전체 목록이 아니라 출발점으로 삼으세요. 특히 텍스트 검색에서는 아직 태그가 없더라도 모든 PyLate 또는 Stanford-NLP ColBERT 체크포인트를 불러올 수 있습니다.
 
 모델은 다음의 간단한 인터페이스로 매끄럽게 사용할 수 있습니다.
 

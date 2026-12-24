@@ -74,5 +74,5 @@ This node joined a swarm as a manager.
 
 ## 더 알아보기
 
-* `swarm join` [명령줄 레퍼런스](https://docs.docker.com/reference/cli/docker/swarm/join/)
+* `swarm join` [명령줄 레퍼런스](../../reference/cli/docker/swarm/join.md)
 * [Swarm 모드 튜토리얼](swarm-tutorial/index.md)

@@ -767,7 +767,7 @@ result = collect(Bucket())  # Passes type check
       return "hi there!" if cond else b"greetings!"
   ```
 
-  Deprecated since version 3.13, will be removed in version 3.18: 새로운 [형 매개 변수 문법](../reference/compound_stmts.md#type-params)을 위해 폐지되었습니다. `AnyStr`을 임포트 하는 대신 `class A[T: (str, bytes)]: ...`를 사용하세요. 자세한 내용은 [**PEP 695**](https://peps.python.org/pep-0695/)를 참조하세요.
+  버전 3.13부터 폐지됨, 버전 3.18에서 제거 예정: 새로운 [형 매개 변수 문법](../reference/compound_stmts.md#type-params)을 위해 폐지되었습니다. `AnyStr`을 임포트 하는 대신 `class A[T: (str, bytes)]: ...`를 사용하세요. 자세한 내용은 [**PEP 695**](https://peps.python.org/pep-0695/)를 참조하세요.
 
   파이썬 3.16에서, `AnyStr`은 `typing.__all__`에서 제거되며, 액세스하거나 `typing`에서 임포트 하면 실행 시간에 폐지 경고가 발생합니다. `AnyStr`은 파이썬 3.18에서 `typing`에서 제거됩니다.
 
@@ -2167,7 +2167,7 @@ result = collect(Bucket())  # Passes type check
 
   버전 3.8에 추가.
 
-  Deprecated since version 3.15, will be removed in version 3.20: `runtime_checkable()`로 명시적으로 데코레이트 되지 않았지만 런타임 검사 가능한 프로토콜 클래스를 상속하는 프로토콜 클래스에 대해 [`isinstance()`](../builtins/functions.md#isinstance "isinstance")와 [`issubclass()`](../builtins/functions.md#issubclass "issubclass") 검사를 호출하는 것은 폐지되었습니다. 파이썬 3.20에서는 [`TypeError`](../builtins/exceptions.md#TypeError "TypeError")가 발생합니다.
+  버전 3.15부터 폐지됨, 버전 3.20에서 제거 예정: `runtime_checkable()`로 명시적으로 데코레이트 되지 않았지만 런타임 검사 가능한 프로토콜 클래스를 상속하는 프로토콜 클래스에 대해 [`isinstance()`](../builtins/functions.md#isinstance "isinstance")와 [`issubclass()`](../builtins/functions.md#issubclass "issubclass") 검사를 호출하는 것은 폐지되었습니다. 파이썬 3.20에서는 [`TypeError`](../builtins/exceptions.md#TypeError "TypeError")가 발생합니다.
 
 **@typing.runtime_checkable**
   프로토콜 클래스를 실행 시간 프로토콜로 표시합니다.
@@ -2218,7 +2218,7 @@ result = collect(Bucket())  # Passes type check
 
   버전 3.12에서 변경: 런타임 검사 가능한 프로토콜의 멤버는 이제 클래스가 만들어지자마자 실행 시간에 “동결된” 것으로 간주합니다. 런타임 검사 가능한 프로토콜에 어트리뷰트를 몽키 패치하는 것은 여전히 작동하지만, 객체를 프로토콜과 비교하는 [`isinstance()`](../builtins/functions.md#isinstance "isinstance") 검사에는 영향을 미치지 않습니다. 자세한 내용은 [파이썬 3.12의 새로운 기능](https://docs.python.org/3.15/whatsnew/3.12.html#whatsnew-typing-py312)을 참조하세요.
 
-  Deprecated since version 3.15, will be removed in version 3.20: `runtime_checkable()`로 명시적으로 데코레이트 되지 않았지만 런타임 검사 가능한 프로토콜 클래스를 상속하는 프로토콜 클래스에 대해 [`isinstance()`](../builtins/functions.md#isinstance "isinstance")와 [`issubclass()`](../builtins/functions.md#issubclass "issubclass") 검사를 호출하는 것은 폐지되었습니다. 파이썬 3.20에서는 [`TypeError`](../builtins/exceptions.md#TypeError "TypeError")가 발생합니다.
+  버전 3.15부터 폐지됨, 버전 3.20에서 제거 예정: `runtime_checkable()`로 명시적으로 데코레이트 되지 않았지만 런타임 검사 가능한 프로토콜 클래스를 상속하는 프로토콜 클래스에 대해 [`isinstance()`](../builtins/functions.md#isinstance "isinstance")와 [`issubclass()`](../builtins/functions.md#issubclass "issubclass") 검사를 호출하는 것은 폐지되었습니다. 파이썬 3.20에서는 [`TypeError`](../builtins/exceptions.md#TypeError "TypeError")가 발생합니다.
 
 **class typing.TypedDict(*dict*)**
   딕셔너리에 형 힌트를 추가하는 특수 구조. 실행 시간에 “`TypedDict` 인스턴스”는 단순히 [`dicts`](../builtins/stdtypes.md#dict "dict")입니다.
@@ -3170,7 +3170,7 @@ def read_config(stream: Iterable[str]):
 
   자세한 내용은 [**PEP 688**](https://peps.python.org/pep-0688/#current-options)을 참조하세요.
 
-  Deprecated since version 3.9, will be removed in version 3.17.
+  버전 3.9부터 폐지됨, 버전 3.17에서 제거 예정.
 
 **class typing.Collection(*Sized, Iterable[T_co], Container[T_co]*)**
   [`collections.abc.Collection`](collections.abc.md#collections.abc.Collection "collections.abc.Collection")의 폐지된 에일리어스.

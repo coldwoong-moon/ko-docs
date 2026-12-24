@@ -25,16 +25,16 @@
 
 ## 풀 귀속
 
-인증된 사용자의 풀은 개인 네임스페이스나 [조직 네임스페이스](https://docs.docker.com/faqs/accounts/#whats-an-organization-name-or-namespace)에 귀속될 수 있습니다.
+인증된 사용자의 풀은 개인 네임스페이스나 [조직 네임스페이스](../../faqs/accounts.md#whats-an-organization-name-or-namespace)에 귀속될 수 있습니다.
 
 귀속은 다음을 기준으로 합니다.
 
 - 비공개 풀: 비공개 저장소의 풀은 저장소의 네임스페이스 소유자에게 귀속됩니다.
 - 공개 풀: 공개 저장소에서 이미지를 가져올 때 귀속은 도메인 소속과 조직 구성원 자격을 기준으로 결정됩니다.
-- 검증된 도메인 소유권: 검증된 도메인에 연결된 계정으로 이미지를 가져오면 해당 [도메인](https://docs.docker.com/faqs/security/)의 소유자에게 귀속됩니다.
+- 검증된 도메인 소유권: 검증된 도메인에 연결된 계정으로 이미지를 가져오면 해당 [도메인](../../faqs/security.md)의 소유자에게 귀속됩니다.
 - 단일 조직 구성원:
 
-    - 검증된 도메인의 소유자가 회사이고 사용자가 그 [회사](https://docs.docker.com/faqs/accounts/) 안의 조직 하나에만 속하면, 풀은 그 특정 조직에 귀속됩니다.
+    - 검증된 도메인의 소유자가 회사이고 사용자가 그 [회사](../../faqs/accounts.md) 안의 조직 하나에만 속하면, 풀은 그 특정 조직에 귀속됩니다.
     - 사용자가 조직 하나에만 속하면 풀은 그 특정 조직에 귀속됩니다.
 
 - 여러 조직 구성원: 사용자가 회사 아래의 여러 조직에 속하면 풀은 사용자의 개인 네임스페이스에 귀속됩니다.
@@ -51,11 +51,11 @@ Docker Desktop 메뉴에서 **Sign in / Create Docker ID**를 선택하고 화�
 
 #### Docker Engine
 
-독립 실행형 버전의 Docker Engine을 사용한다면 터미널에서 `docker login` 명령을 실행해 Docker Hub에 인증합니다. 이 명령을 사용하는 방법은 [docker login](https://docs.docker.com/reference/cli/docker/login/)을 참고하세요.
+독립 실행형 버전의 Docker Engine을 사용한다면 터미널에서 `docker login` 명령을 실행해 Docker Hub에 인증합니다. 이 명령을 사용하는 방법은 [docker login](../../reference/cli/docker/login.md)을 참고하세요.
 
 #### Docker Swarm
 
-Docker Swarm을 실행한다면 `--with-registry-auth` 플래그를 사용해 Docker Hub에 인증해야 합니다. 자세한 내용은 [서비스 만들기](https://docs.docker.com/reference/cli/docker/service/create/#with-registry-auth)를 참고하세요. Docker Compose 파일을 사용해 애플리케이션 스택을 배포한다면 [docker stack deploy](https://docs.docker.com/reference/cli/docker/stack/deploy/)를 참고하세요.
+Docker Swarm을 실행한다면 `--with-registry-auth` 플래그를 사용해 Docker Hub에 인증해야 합니다. 자세한 내용은 [서비스 만들기](../../reference/cli/docker/service/create.md#with-registry-auth)를 참고하세요. Docker Compose 파일을 사용해 애플리케이션 스택을 배포한다면 [docker stack deploy](../../reference/cli/docker/stack/deploy.md)를 참고하세요.
 
 #### GitHub Actions
 

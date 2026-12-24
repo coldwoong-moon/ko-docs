@@ -7,7 +7,7 @@
 - [**소개**](../Introduction/index.md): BGE가 처음인가요? 바로 써 볼 수 있는 정보를 빠르게 얻으세요.
 - [**BGE 모델**](../bge/index.md): BGE 임베딩 모델과 리랭커를 알아보세요.
 - [**튜토리얼**](../tutorial/index.md): 안내가 필요하다면 시작하기 좋은 유용한 튜토리얼을 찾아보세요.
-- [**API**](https://bge-model.com/API/index.html): FlagEmbedding의 클래스와 함수 API를 확인하세요.
+- [**API**](../API/index.md): FlagEmbedding의 클래스와 함수 API를 확인하세요.
 - [**FAQ**](../FAQ/index.md): 자주 묻는 질문을 살펴보세요.
 - [**커뮤니티**](../community/index.md): BGE 커뮤니티에 참여하세요!
 

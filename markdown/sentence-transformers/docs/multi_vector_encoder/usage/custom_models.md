@@ -4,12 +4,12 @@
 
 ## 모듈식 아키텍처
 
-MultiVectorEncoder는 다른 모델 계열과 마찬가지로 순서대로 실행되는 모듈로 구성됩니다. 모든 계열이 공유하는 내용은 [Sentence Transformers > 사용자 정의 모델 만들기](../../sentence_transformer/usage/custom_models.md) 문서 한곳에서 설명합니다. 일반 모듈 API, 저장 형식, [`Module`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module)이나 [`InputModule`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule)을 직접 작성하는 방법, 사용자 정의 모듈에 키워드 인수를 전달하는 방법, Hub로 배포하는 방법이 여기에 해당합니다. 이 문서는 다중 벡터 모델에만 해당하는 내용을 다룹니다. 기본 다중 벡터 파이프라인은 다음과 같습니다.
+MultiVectorEncoder는 다른 모델 계열과 마찬가지로 순서대로 실행되는 모듈로 구성됩니다. 모든 계열이 공유하는 내용은 [Sentence Transformers > 사용자 정의 모델 만들기](../../sentence_transformer/usage/custom_models.md) 문서 한곳에서 설명합니다. 일반 모듈 API, 저장 형식, [`Module`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module)이나 [`InputModule`](../../package_reference/base/modules.md#sentence_transformers.base.modules.InputModule)을 직접 작성하는 방법, 사용자 정의 모듈에 키워드 인수를 전달하는 방법, Hub로 배포하는 방법이 여기에 해당합니다. 이 문서는 다중 벡터 모델에만 해당하는 내용을 다룹니다. 기본 다중 벡터 파이프라인은 다음과 같습니다.
 
-- [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer): 입력을 처리하고 문맥화된 토큰 임베딩을 생성합니다. 다중 벡터 설정(`query_length`, `document_length`, `query_expansion`)은 여기에 있으며 처음에는 모두 설정되어 있지 않습니다. 입력은 토크나이저 자체의 최대 길이로만 제한되고 쿼리는 확장되지 않습니다. ColBERT 방식의 쿼리 확장(`query_expansion={"strategy": "min", "length": 32}`, 쿼리를 `[MASK]` 토큰으로 32개까지 패딩하며, 전통적인 `"fixed"` 전략이 잘라 내는 더 긴 쿼리를 `"min"`은 그대로 통과시킴)은 MS MARCO 예제에서처럼 명시적으로 선택하는 방식입니다.
-- [`Dense`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Dense)(토큰 수준): `module_input_name="token_embeddings"`를 통해 각 토큰 임베딩을 다중 벡터 차원으로 투영합니다. 기본값은 편향과 활성화 함수가 없는 128 출력 차원으로, 전통적인 ColBERT 투영입니다. 체크포인트에 포함되어 있지 않으면 무작위로 초기화되므로, 새 모델을 쓸모 있게 만들려면 먼저 학습해야 합니다.
-- [`MultiVectorMask`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/modules.html#sentence_transformers.multi_vector_encoder.modules.MultiVectorMask): `attention_mask`를 행별 점수 계산 마스크로 덮어씁니다(쿼리 확장 위치는 강제로 포함하고 문서 스킵리스트 토큰은 제외함). 스킵리스트는 처음에 비어 있으므로 모든 실제 토큰의 점수를 계산합니다. 기존 PyLate와 Stanford-NLP 체크포인트는 대신 구두점으로 미리 채웁니다.
-- [`Normalize`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Normalize)(토큰 수준): 각 토큰 임베딩을 L2 정규화하므로 각 MaxSim 항은 코사인 유사도가 됩니다. 설정이 없습니다.
+- [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer): 입력을 처리하고 문맥화된 토큰 임베딩을 생성합니다. 다중 벡터 설정(`query_length`, `document_length`, `query_expansion`)은 여기에 있으며 처음에는 모두 설정되어 있지 않습니다. 입력은 토크나이저 자체의 최대 길이로만 제한되고 쿼리는 확장되지 않습니다. ColBERT 방식의 쿼리 확장(`query_expansion={"strategy": "min", "length": 32}`, 쿼리를 `[MASK]` 토큰으로 32개까지 패딩하며, 전통적인 `"fixed"` 전략이 잘라 내는 더 긴 쿼리를 `"min"`은 그대로 통과시킴)은 MS MARCO 예제에서처럼 명시적으로 선택하는 방식입니다.
+- [`Dense`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Dense)(토큰 수준): `module_input_name="token_embeddings"`를 통해 각 토큰 임베딩을 다중 벡터 차원으로 투영합니다. 기본값은 편향과 활성화 함수가 없는 128 출력 차원으로, 전통적인 ColBERT 투영입니다. 체크포인트에 포함되어 있지 않으면 무작위로 초기화되므로, 새 모델을 쓸모 있게 만들려면 먼저 학습해야 합니다.
+- [`MultiVectorMask`](../../package_reference/multi_vector_encoder/modules.md#sentence_transformers.multi_vector_encoder.modules.MultiVectorMask): `attention_mask`를 행별 점수 계산 마스크로 덮어씁니다(쿼리 확장 위치는 강제로 포함하고 문서 스킵리스트 토큰은 제외함). 스킵리스트는 처음에 비어 있으므로 모든 실제 토큰의 점수를 계산합니다. 기존 PyLate와 Stanford-NLP 체크포인트는 대신 구두점으로 미리 채웁니다.
+- [`Normalize`](../../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Normalize)(토큰 수준): 각 토큰 임베딩을 L2 정규화하므로 각 MaxSim 항은 코사인 유사도가 됩니다. 설정이 없습니다.
 
 모듈 외에, 새 모델은 MaxSim으로 점수를 계산하고 `prompts`가 비어 있습니다. 전통적인 ColBERT 방식은 `[MASK]` 패딩으로 쿼리를 32개 토큰으로 확장하고, "[Q] "와 "[D] " 표시 토큰을 앞에 붙이고, 문서 길이를 제한하고, 문서 점수 계산에서 구두점 토큰을 건너뛰기도 합니다. 공개된 체크포인트는 이를 스스로 설정하지만 순수 백본은 그렇지 않습니다. 전통적인 방식을 그대로 재현하려면 모듈을 명시적으로 초기화하세요.
 
@@ -44,7 +44,7 @@ model = MultiVectorEncoder(
 )
 ```
 
-문서 토큰 풀링을 체크포인트에 내장하려면 선택적 [`HierarchicalTokenPooling`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/modules.html#sentence_transformers.multi_vector_encoder.modules.HierarchicalTokenPooling) 모듈을 `Normalize` 뒤에 추가할 수 있습니다.
+문서 토큰 풀링을 체크포인트에 내장하려면 선택적 [`HierarchicalTokenPooling`](../../package_reference/multi_vector_encoder/modules.md#sentence_transformers.multi_vector_encoder.modules.HierarchicalTokenPooling) 모듈을 `Normalize` 뒤에 추가할 수 있습니다.
 
 ## 공개된 체크포인트가 설정하는 것
 
@@ -68,7 +68,7 @@ print(model.prompts)
 
 ### 네이티브 및 PyLate 체크포인트
 
-이 라이브러리로 저장한 체크포인트에는 스택을 직접 정의하는 `modules.json`이 있으므로 아무것도 추론하지 않습니다. PyLate는 같은 스키마를 기반으로 하지만 일부 설정을 최상위 설정 필드로 저장했으며, 이들은 불러올 때 변환됩니다. `query_prefix` / `document_prefix`는 `prompts` 딕셔너리가 되고, `do_query_expansion` / `attend_to_expansion_tokens` / `query_length`는 Transformer의 `query_expansion` 설정으로 합쳐지며, `skiplist_words`는 [`MultiVectorMask`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/modules.html#sentence_transformers.multi_vector_encoder.modules.MultiVectorMask)를 채웁니다(PyLate로 저장한 경우 기본값은 구두점). PyLate에서는 마스킹과 정규화가 코드 안에 직접 들어 있어 PyLate `modules.json`에는 `[Transformer, Dense]`만 나열되어 있으므로, 점수 계산 마스크와 토큰 수준 Normalize는 불러올 때 추가됩니다. 구체적인 예로 `lightonai/GTE-ModernColBERT-v1`은 네 개의 기본 모듈로 불러오며, 프롬프트는 `"[Q] "` / `"[D] "`이고, 쿼리 확장은 없으며(LightOn이 비활성화함), 쿼리 길이 상한은 48, 문서 길이 상한은 300이고, 구두점 스킵리스트가 있습니다.
+이 라이브러리로 저장한 체크포인트에는 스택을 직접 정의하는 `modules.json`이 있으므로 아무것도 추론하지 않습니다. PyLate는 같은 스키마를 기반으로 하지만 일부 설정을 최상위 설정 필드로 저장했으며, 이들은 불러올 때 변환됩니다. `query_prefix` / `document_prefix`는 `prompts` 딕셔너리가 되고, `do_query_expansion` / `attend_to_expansion_tokens` / `query_length`는 Transformer의 `query_expansion` 설정으로 합쳐지며, `skiplist_words`는 [`MultiVectorMask`](../../package_reference/multi_vector_encoder/modules.md#sentence_transformers.multi_vector_encoder.modules.MultiVectorMask)를 채웁니다(PyLate로 저장한 경우 기본값은 구두점). PyLate에서는 마스킹과 정규화가 코드 안에 직접 들어 있어 PyLate `modules.json`에는 `[Transformer, Dense]`만 나열되어 있으므로, 점수 계산 마스크와 토큰 수준 Normalize는 불러올 때 추가됩니다. 구체적인 예로 `lightonai/GTE-ModernColBERT-v1`은 네 개의 기본 모듈로 불러오며, 프롬프트는 `"[Q] "` / `"[D] "`이고, 쿼리 확장은 없으며(LightOn이 비활성화함), 쿼리 길이 상한은 48, 문서 길이 상한은 300이고, 구두점 스킵리스트가 있습니다.
 
 ### Stanford-NLP ColBERT 체크포인트
 

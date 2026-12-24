@@ -83,7 +83,7 @@ Docker의 `btrfs` 스토리지 드라이버는 이미지와 컨테이너 관리�
     }
     ```
 
-    각 스토리지 드라이버의 모든 스토리지 옵션은 [데몬 레퍼런스 문서](https://docs.docker.com/reference/cli/dockerd/#options-per-storage-driver)를 참고하세요.
+    각 스토리지 드라이버의 모든 스토리지 옵션은 [데몬 레퍼런스 문서](../../../reference/cli/dockerd.md#options-per-storage-driver)를 참고하세요.
 
 7. Docker를 시작합니다. 실행되면 `btrfs`가 스토리지 드라이버로 사용되고 있는지 확인합니다.
 

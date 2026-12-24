@@ -8,7 +8,7 @@ Buildx는 빌드에 사용할 이미지를 가져오고 빌드 결과를 푸시�
 $ docker login registry.example.com
 ```
 
-자격 증명 저장소와 인증 방법은 [`docker login` 레퍼런스](https://docs.docker.com/reference/cli/docker/login/)를 참고하세요.
+자격 증명 저장소와 인증 방법은 [`docker login` 레퍼런스](../../reference/cli/docker/login.md)를 참고하세요.
 
 ## 저장소와 범위별로 자격 증명 선택하기
 

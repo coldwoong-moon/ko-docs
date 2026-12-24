@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>다중 서비스 Compose 시작 시간 측정하기 | Docker, Docker Compose Engine 29.10.2, Compose 5.6.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../assets/code.css"></head>
+<body data-up="../../../../../" data-key="docker/desktop/features/vmm/performance-checks/compose-startup.html" data-col="docker">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Docker, Docker Compose Engine 29.10.2, Compose 5.6.0</span><span class="st ok">완료</span><a href="https://docs.docker.com/desktop/features/vmm/performance-checks/compose-startup/" rel="noopener">영어 원문</a><a href="../../../../../markdown/docker/desktop/features/vmm/performance-checks/compose-startup.md">Markdown</a></div>
+<article><div><h1 id="time-a-multi-service-compose-startup">다중 서비스 Compose 시작 시간 측정하기</h1>
+<p>이 점검은 프로젝트로 돌아와 전체 로컬 환경을 다시 시작할 때의 대기 시간을 측정합니다. 컨테이너는 사라졌지만 디스크의 데이터베이스는 남아 있는 상태입니다. 특정 커밋에 고정된 Supabase의 자체 호스팅 Compose 설정을 사용하며, PostgreSQL과 게이트웨이를 포함한 11개의 서비스로 구성됩니다.</p>
+<p>이미지 다운로드, 데이터베이스 초기화, 알려진 행 하나 쓰기, 데이터를 유지한 채 스택 중지하기와 같은 느린 준비 작업은 시간 측정 전에 이루어집니다. 시간을 측정하는 부분에서는 스택을 다시 올리며, 게이트웨이를 통한 HTTP 요청이 해당 행을 반환하면 끝납니다. 스택이 정상(healthy) 상태인 것만으로는 충분하지 않습니다. 타이머는 데이터가 돌아올 때까지 실행됩니다.</p>
+<p>결과는 머신에서의 실제 경과 시간입니다. 매번 실행하기 전에 전체 준비 과정을 반복하세요. 같은 스택을 두 번째로 시작하면 워밍된 캐시를 측정하게 됩니다.</p>
+<p>소요 시간을 측정하는 방법과 점검을 반복하는 방법은 <a href="index.html">성능 점검</a>을 참고하세요.</p>
+<h2 id="additional-prerequisites">추가 사전 요구 사항<a class="anchor" href="#additional-prerequisites" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>Docker Compose v2.24.4 이상</li>
+<li><code>curl</code>이 설치되어 있어야 합니다.</li>
+<li>이미지를 위한 약 12 GB의 여유 디스크 공간</li>
+<li>localhost의 포트 <code>18000</code>이 비어 있어야 합니다. 이 점검은 자체 컨테이너 이름과
+    Compose 프로젝트 이름을 사용하므로 기존 Supabase 스택에 영향을 주지 않습니다.
+    해당 이름이나 포트를 사용하는 것이 있으면 모두 중지하세요.</li>
+</ul>
+<h2 id="run-the-check">점검 실행하기<a class="anchor" href="#run-the-check" aria-label="이 절의 링크">#</a></h2>
+<ol>
+<li>
+<p>고정된 Compose 설정을 가져옵니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>mkdir<span class="w"> </span>-p<span class="w"> </span>~/perfcheck/compose-startup<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>~/perfcheck/compose-startup
+
+<span class="gp">$ </span>rm<span class="w"> </span>-rf<span class="w"> </span>fixture<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mkdir<span class="w"> </span>fixture
+<span class="gp">$ </span>git<span class="w"> </span>init<span class="w"> </span>-q<span class="w"> </span>fixture/repo
+<span class="gp">$ </span>git<span class="w"> </span>-C<span class="w"> </span>fixture/repo<span class="w"> </span>remote<span class="w"> </span>add<span class="w"> </span>origin<span class="w"> </span>https://github.com/supabase/supabase.git
+<span class="gp">$ </span>git<span class="w"> </span>-C<span class="w"> </span>fixture/repo<span class="w"> </span>fetch<span class="w"> </span>-q<span class="w"> </span>--depth<span class="o">=</span><span class="m">1</span><span class="w"> </span>origin<span class="w"> </span>86854671e95be31e24fa0785cded0579fe692fcb
+<span class="gp">$ </span>git<span class="w"> </span>-C<span class="w"> </span>fixture/repo<span class="w"> </span>checkout<span class="w"> </span>-q<span class="w"> </span>--detach<span class="w"> </span>FETCH_HEAD
+</code></pre></div>
+</li>
+<li>
+<p>재정의 파일을 추가합니다. 이 파일은 컨테이너의 이름을 바꾸고, 게이트웨이를 포트
+    18000으로 옮기고, 한 서비스가 포트를 게시하지 않게 하고, 데이터베이스를 명명된
+    볼륨에 둡니다. <code>!override</code> 표시를 사용하려면 Compose 2.24.4 이상이 필요합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>cat<span class="w"> </span>&gt;<span class="w"> </span>fixture/repo/docker/docker-compose.perfcheck.yml<span class="w"> </span>&lt;&lt;<span class="s1">'EOF'</span>
+<span class="go">services:</span>
+<span class="go">  studio:</span>
+<span class="go">    container_name: perfcheck-supabase-studio</span>
+<span class="go">  kong:</span>
+<span class="go">    container_name: perfcheck-supabase-kong</span>
+<span class="go">    ports: !override</span>
+<span class="go">      - "127.0.0.1:18000:8000/tcp"</span>
+<span class="go">  auth:</span>
+<span class="go">    container_name: perfcheck-supabase-auth</span>
+<span class="go">  rest:</span>
+<span class="go">    container_name: perfcheck-supabase-rest</span>
+<span class="go">  realtime:</span>
+<span class="go">    container_name: perfcheck-supabase-realtime</span>
+<span class="go">  storage:</span>
+<span class="go">    container_name: perfcheck-supabase-storage</span>
+<span class="go">  imgproxy:</span>
+<span class="go">    container_name: perfcheck-supabase-imgproxy</span>
+<span class="go">  meta:</span>
+<span class="go">    container_name: perfcheck-supabase-meta</span>
+<span class="go">  functions:</span>
+<span class="go">    container_name: perfcheck-supabase-functions</span>
+<span class="go">  db:</span>
+<span class="go">    container_name: perfcheck-supabase-db</span>
+<span class="go">    volumes:</span>
+<span class="go">      - perfcheck-db-data:/var/lib/postgresql/data</span>
+<span class="go">  supavisor:</span>
+<span class="go">    container_name: perfcheck-supabase-supavisor</span>
+<span class="go">    ports: !override []</span>
+<span class="go">volumes:</span>
+<span class="go">  perfcheck-db-data:</span>
+<span class="go">EOF</span>
+</code></pre></div>
+</li>
+<li>
+<p>환경 파일을 작성합니다. 키는 Supabase가 공개한 데모 API 키입니다.
+    만료일이 먼 미래이므로 결과는 점검을 실행하는 시점에 영향을 받지
+    않습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>fixture/repo/docker
+
+<span class="gp">$ </span><span class="nv">ANON</span><span class="o">=</span>eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWRlbW8iLCJpYXQiOjE2NDE3NjkyMDAsImV4cCI6NDEwMjQ0NDgwMH0.ls8OqwV1EwDuvR9mnGLHB6UF60bOS8KI7Eb9oPaGl9M
+<span class="gp">$ </span><span class="nv">SERVICE</span><span class="o">=</span>eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtZGVtbyIsImlhdCI6MTY0MTc2OTIwMCwiZXhwIjo0MTAyNDQ0ODAwfQ.MoxRoj5EjPmaLLdlpy5y7JhpP5IwLMDhHodKE58usYk
+
+<span class="gp">$ </span>sed<span class="w"> </span>-e<span class="w"> </span><span class="s2">"s|^ANON_KEY=.*|ANON_KEY=</span><span class="nv">$ANON</span><span class="s2">|"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">      </span>-e<span class="w"> </span><span class="s2">"s|^SERVICE_ROLE_KEY=.*|SERVICE_ROLE_KEY=</span><span class="nv">$SERVICE</span><span class="s2">|"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">      </span>.env.example<span class="w"> </span>&gt;<span class="w"> </span>.env
+</code></pre></div>
+</li>
+<li>
+<p>Compose 명령을 위한 헬퍼를 정의합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>compose<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span>docker<span class="w"> </span>compose<span class="w"> </span>--project-name<span class="w"> </span>perfcheck-supabase<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--file<span class="w"> </span>docker-compose.yml<span class="w"> </span>--file<span class="w"> </span>docker-compose.perfcheck.yml<span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span>
+<span class="o">}</span>
+</code></pre></div>
+</li>
+<li>
+<p>이전 시도에서 남은 것을 모두 제거하고, 이미지를 다운로드하고, 데이터베이스가
+    초기화되도록 스택을 한 번 시작합니다. 이 단계는 시간을 측정하지 않습니다. 가장
+    느린 단계이며 처음에는 약 12 GB를 다운로드합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>compose<span class="w"> </span>down<span class="w"> </span>--volumes<span class="w"> </span>--remove-orphans
+<span class="gp">$ </span>compose<span class="w"> </span>pull
+<span class="gp">$ </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--wait<span class="w"> </span>--no-build
+</code></pre></div>
+</li>
+<li>
+<p>데이터베이스에 알려진 행 하나를 씁니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-T<span class="w"> </span>db<span class="w"> </span>psql<span class="w"> </span>-v<span class="w"> </span><span class="nv">ON_ERROR_STOP</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>-U<span class="w"> </span>postgres<span class="w"> </span>-d<span class="w"> </span>postgres<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-c<span class="w"> </span><span class="s2">"CREATE TABLE public.perfcheck (value text PRIMARY KEY); INSERT INTO public.perfcheck (value) VALUES ('ready'); GRANT SELECT ON public.perfcheck TO service_role; NOTIFY pgrst, 'reload schema';"</span>
+</code></pre></div>
+</li>
+<li>
+<p>HTTP로 해당 행을 읽을 수 있는지 확인합니다. 이 단계는 시간을 측정하지 않습니다. API
+    계층이 새 테이블을 감지하는 동안 처음 몇 번의 시도는 404를 반환할 수 있습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nv">attempt</span><span class="o">=</span><span class="m">0</span>
+<span class="gp">$ </span><span class="k">until</span><span class="w"> </span>curl<span class="w"> </span>-fsS<span class="w"> </span>--connect-timeout<span class="w"> </span><span class="m">1</span><span class="w"> </span>--max-time<span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-H<span class="w"> </span><span class="s2">"apikey: </span><span class="nv">$SERVICE</span><span class="s2">"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$SERVICE</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="s1">'http://127.0.0.1:18000/rest/v1/perfcheck?select=value'</span><span class="w"> </span>&gt;<span class="w"> </span>response.json<span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="go">    [ "$(tr -d '\r\n' &lt; response.json)" = '[{"value":"ready"}]' ]; do</span>
+<span class="go">  attempt=$((attempt + 1)); [ "$attempt" -lt 30 ] ||</span>
+<span class="go">    { echo "PREPARATION FAILED - clean up and start this run again"; break; }</span>
+<span class="go">  sleep 1</span>
+<span class="go">done</span>
+</code></pre></div>
+</li>
+<li>
+<p>데이터를 유지한 채 스택을 중지합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>compose<span class="w"> </span>down<span class="w"> </span>--remove-orphans
+</code></pre></div>
+</li>
+<li>
+<p>시간을 측정할 명령을 실행합니다. 모든 서비스를 시작하고 행이 돌아올 때까지
+    기다립니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">time</span><span class="w"> </span><span class="o">(</span>
+<span class="go">  compose up -d --wait --no-build &amp;&amp;</span>
+<span class="go">  attempt=0 &amp;&amp;</span>
+<span class="go">  until curl -fsS --connect-timeout 1 --max-time 2 \</span>
+<span class="go">      -H "apikey: $SERVICE" -H "Authorization: Bearer $SERVICE" \</span>
+<span class="go">      'http://127.0.0.1:18000/rest/v1/perfcheck?select=value' &gt; response.json &amp;&amp;</span>
+<span class="go">      [ "$(tr -d '\r\n' &lt; response.json)" = '[{"value":"ready"}]' ]; do</span>
+<span class="go">    attempt=$((attempt + 1)); [ "$attempt" -lt 30 ] || exit 1; sleep 1</span>
+<span class="go">  done</span>
+<span class="go">)</span>
+</code></pre></div>
+<p>경과 시간을 기록합니다.</p>
+</li>
+<li>
+<p>실행이 유효한지 확인합니다. 시간을 측정한 블록은 오류 없이 끝나야 하며,
+    <code>response.json</code>에는 정확히 다음 내용이 있어야 합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>[{"value":"ready"}]
+</code></pre></div>
+</li>
+<li>
+<p>정리합니다. 실행이 실패했더라도 정리하세요. 실행 중인 채로 남은 스택은 이후의
+    모든 측정에 영향을 줍니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>compose<span class="w"> </span>down<span class="w"> </span>--volumes<span class="w"> </span>--remove-orphans
+<span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>../../..
+<span class="gp">$ </span>rm<span class="w"> </span>-rf<span class="w"> </span>fixture
+</code></pre></div>
+<p>Linux에서는 데이터베이스가 <code>fixture/repo/docker/volumes</code>에 root 소유의 파일을 씁니다. <code>rm -rf</code>로 제거할 수 없으면 먼저 권한을 변경하세요. 컨테이너가 사라진 후 <code>fixture/repo/docker</code>에서 다음을 실행합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--user<span class="w"> </span><span class="m">0</span>:0<span class="w"> </span>--entrypoint<span class="w"> </span>sh<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--volume<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/volumes:/cleanup"</span><span class="w"> </span>supabase/postgres:17.6.1.136<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-c<span class="w"> </span><span class="s1">'chmod -R a+rwX /cleanup'</span>
+</code></pre></div>
+</li>
+</ol></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.docker.com/desktop/features/vmm/performance-checks/compose-startup/" rel="noopener">https://docs.docker.com/desktop/features/vmm/performance-checks/compose-startup/</a><br>라이선스: Apache-2.0 (<a href="../../../../../docker/LICENSE.txt">전문</a>, <a href="../../../../../docker/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#additional-prerequisites">추가 사전 요구 사항</a><a class="h2" href="#run-the-check">점검 실행하기</a></nav></div>
+<script src="../../../../../assets/app.js"></script><script src="../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -142,6 +142,6 @@ $ uv python upgrade
 ## 다음 단계
 
 `uv python`에 대해 더 알아보려면 [Python 버전 개념](../concepts/python-versions.md) 페이지와
-[명령 레퍼런스](https://docs.astral.sh/uv/reference/cli/#uv-python)를 참조하세요.
+[명령 레퍼런스](../reference/cli.md#uv-python)를 참조하세요.
 
 또는 계속 읽어 uv로 [스크립트를 실행](scripts.md)하고 Python을 호출하는 방법을 알아보세요.

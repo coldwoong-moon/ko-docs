@@ -13,11 +13,11 @@ Sentence Transformers를 [설치](../../installation.md)하고 나면 Sentence T
 
 !!! info "문서"
 
-    1. [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)
-    2. [`SentenceTransformer.encode`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)
-    3. [`SentenceTransformer.encode_query`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)
-    4. [`SentenceTransformer.encode_document`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document)
-    5. [`SentenceTransformer.similarity`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity)
+    1. [`SentenceTransformer`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)
+    2. [`SentenceTransformer.encode`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)
+    3. [`SentenceTransformer.encode_query`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)
+    4. [`SentenceTransformer.encode_document`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document)
+    5. [`SentenceTransformer.similarity`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity)
     6. [추론 속도 높이기](efficiency.md)
 
     !!! tip
@@ -50,7 +50,7 @@ print(similarities)
 #         [0.1046, 0.1411, 1.0000]])
 ```
 
-일부 Sentence Transformer 모델은 텍스트 외에 이미지, 오디오, 비디오 같은 입력도 지원합니다. [`model.modalities`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.modalities)와 [`model.supports()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.supports)로 모달리티 지원 여부를 확인하세요. 허용되는 표현, 메타데이터, 배치 처리는 [입력 형식](../../input_formats.md)을 참고하세요.
+일부 Sentence Transformer 모델은 텍스트 외에 이미지, 오디오, 비디오 같은 입력도 지원합니다. [`model.modalities`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.modalities)와 [`model.supports()`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.supports)로 모달리티 지원 여부를 확인하세요. 허용되는 표현, 메타데이터, 배치 처리는 [입력 형식](../../input_formats.md)을 참고하세요.
 
 다음 예제는 멀티모달 모델을 불러와 텍스트 임베딩과 이미지 임베딩의 유사도를 계산합니다.
 
@@ -101,12 +101,12 @@ print(similarities)
 #         [0.1283, 0.2704]])
 ```
 
-검색 작업에는 [`encode_query()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)와 [`encode_document()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document) 메서드를 권장합니다. 많은 임베딩 모델은 쿼리와 문서에 서로 다른 프롬프트나 지시문을 사용하며, 이 메서드가 이를 자동으로 처리합니다.
+검색 작업에는 [`encode_query()`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)와 [`encode_document()`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document) 메서드를 권장합니다. 많은 임베딩 모델은 쿼리와 문서에 서로 다른 프롬프트나 지시문을 사용하며, 이 메서드가 이를 자동으로 처리합니다.
 
-- [`encode_query()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)는 모델의 `"query"` 프롬프트를 (있으면) 사용하고 `task="query"`로 설정합니다.
-- [`encode_document()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document)는 `"document"`, `"passage"`, `"corpus"` 중 사용 가능한 첫 번째 프롬프트를 사용하고 `task="document"`로 설정합니다.
+- [`encode_query()`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_query)는 모델의 `"query"` 프롬프트를 (있으면) 사용하고 `task="query"`로 설정합니다.
+- [`encode_document()`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode_document)는 `"document"`, `"passage"`, `"corpus"` 중 사용 가능한 첫 번째 프롬프트를 사용하고 `task="document"`로 설정합니다.
 
-이 메서드는 [`encode()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)와 같은 입력 유형(텍스트, 이미지, URL, 멀티모달 딕셔너리 등)을 모두 받으며 같은 매개변수를 모두 그대로 전달합니다. 쿼리/문서 전용 프롬프트가 없는 모델에서는 [`encode()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)와 똑같이 동작합니다.
+이 메서드는 [`encode()`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)와 같은 입력 유형(텍스트, 이미지, URL, 멀티모달 딕셔너리 등)을 모두 받으며 같은 매개변수를 모두 그대로 전달합니다. 쿼리/문서 전용 프롬프트가 없는 모델에서는 [`encode()`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)와 똑같이 동작합니다.
 
 ```python
 from sentence_transformers import SentenceTransformer

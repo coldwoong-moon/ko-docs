@@ -13,6 +13,3 @@
 - [문자열과 바이트 배열 다루기](basics.strings.md)
 - [구조화된 배열](basics.rec.md)
 - [유니버설 함수(`ufunc`) 기초](basics.ufuncs.md)
-- [사용자 정의 배열 컨테이너 작성하기](basics.dispatch.md)
-- [ndarray 서브클래싱](basics.subclassing.md)
-- [바이트 스와핑](byteswapping.md)

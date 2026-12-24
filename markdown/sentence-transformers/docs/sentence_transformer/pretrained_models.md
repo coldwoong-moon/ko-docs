@@ -75,9 +75,9 @@ for index in scores.argsort(descending=True):
 !!! info "문서"
 
     1. [sentence-transformers/multi-qa-mpnet-base-cos-v1](https://huggingface.co/sentence-transformers/multi-qa-mpnet-base-cos-v1)
-    2. [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)
-    3. [`SentenceTransformer.encode`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)
-    4. [`SentenceTransformer.similarity`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity)
+    2. [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)
+    3. [`SentenceTransformer.encode`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)
+    4. [`SentenceTransformer.similarity`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.similarity)
 
 
 ```python
@@ -174,7 +174,7 @@ Sentence Transformers는 텍스트를 이미지, 오디오, 비디오와 함께 
 
     멀티모달 모델에는 추가 의존성이 필요합니다. 예를 들어 이미지 지원은 `pip install -U "sentence-transformers[image]"`로 설치합니다. 모든 옵션은 [설치](../installation.md)를 참고하세요.
 
-모델이 지원하는 모달리티는 [`modalities`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.modalities) 프로퍼티와 [`supports()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.supports) 메서드로 확인할 수 있습니다.
+모델이 지원하는 모달리티는 [`modalities`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.modalities) 프로퍼티와 [`supports()`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.supports) 메서드로 확인할 수 있습니다.
 
 
 ```python
@@ -207,12 +207,12 @@ print(model.supports("audio"))
 
 - **[sentence-transformers/clip-ViT-B-32-multilingual-v1](https://huggingface.co/sentence-transformers/clip-ViT-B-32-multilingual-v1)** - [다국어 지식 증류](https://huggingface.co/papers/2004.09813)를 사용한 [sentence-transformers/clip-ViT-B-32](https://huggingface.co/sentence-transformers/clip-ViT-B-32) 모델용 다국어 텍스트 인코더. 이 모델은 [sentence-transformers/clip-ViT-B-32](https://huggingface.co/sentence-transformers/clip-ViT-B-32) 모델의 이미지 벡터와 맞도록 50개 이상의 언어로 된 텍스트를 인코딩할 수 있습니다.
 
-최신 멀티모달 모델은 내부 모델과 프로세서에서 지원되는 모달리티를 자동으로 감지하는 통합 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 모듈을 사용합니다. 이 모델들은 일반적으로 채팅 메시지를 통한 이미지-텍스트 혼합 입력을 비롯해 더 풍부한 입력 형식을 지원합니다. 대표적인 예는 다음과 같습니다.
+최신 멀티모달 모델은 내부 모델과 프로세서에서 지원되는 모달리티를 자동으로 감지하는 통합 [`Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 모듈을 사용합니다. 이 모델들은 일반적으로 채팅 메시지를 통한 이미지-텍스트 혼합 입력을 비롯해 더 풍부한 입력 형식을 지원합니다. 대표적인 예는 다음과 같습니다.
 
 
 - **[Qwen/Qwen3-VL-Embedding-2B](https://huggingface.co/Qwen/Qwen3-VL-Embedding-2B)** - 텍스트, 이미지, 그리고 메시지 형식을 통한 이미지-텍스트 혼합 입력을 지원하는 Qwen3-VL 기반 임베딩 모델입니다. 문서 스크린샷 임베딩과 교차 모달 검색에 유용합니다. 파인튜닝 예제는 [학습 예제 > 멀티모달](../../examples/sentence_transformer/training/multimodal/README.md)을 참고하세요.
 
-VLM 기반 모델은 CLIP 모델보다 더 많은 모달리티와 입력 형식을 지원합니다. [`modalities`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.modalities)로 확인할 수 있습니다.
+VLM 기반 모델은 CLIP 모델보다 더 많은 모달리티와 입력 형식을 지원합니다. [`modalities`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.modalities)로 확인할 수 있습니다.
 
 
 ```python
@@ -227,7 +227,7 @@ print(model.modalities)
 
 ### 오디오와 비디오 모델
 
-[`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 모듈은 내부 모델과 프로세서가 제공하는 경우 오디오와 비디오 모달리티도 지원합니다. 오디오 모델은 파일 경로, numpy/torch 배열, `"array"`와 `"sampling_rate"` 키가 있는 딕셔너리, `torchcodec.AudioDecoder` 인스턴스를 받고, 비디오 모델은 파일 경로, numpy/torch 배열, `"array"`와 `"video_metadata"` 키가 있는 딕셔너리, `torchcodec.VideoDecoder` 인스턴스를 받습니다. 사전 학습된 오디오 및 비디오 임베딩 모델이 Hugging Face Hub에 공개되면 다른 모델과 마찬가지로 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)로 불러올 수 있습니다.
+[`Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 모듈은 내부 모델과 프로세서가 제공하는 경우 오디오와 비디오 모달리티도 지원합니다. 오디오 모델은 파일 경로, numpy/torch 배열, `"array"`와 `"sampling_rate"` 키가 있는 딕셔너리, `torchcodec.AudioDecoder` 인스턴스를 받고, 비디오 모델은 파일 경로, numpy/torch 배열, `"array"`와 `"video_metadata"` 키가 있는 딕셔너리, `torchcodec.VideoDecoder` 인스턴스를 받습니다. 사전 학습된 오디오 및 비디오 임베딩 모델이 Hugging Face Hub에 공개되면 다른 모델과 마찬가지로 [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)로 불러올 수 있습니다.
 
 
 ## INSTRUCTOR 모델

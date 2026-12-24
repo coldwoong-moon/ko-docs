@@ -12,18 +12,18 @@ Docker Sandboxes는 에이전트를 사용하는 방식이 아니라 에이전�
 
 [sandboxes-vs-containers]: <https://www.docker.com/products/docker-sandboxes/vs-containers/>
 
-이 튜토리얼에서는 기존 코딩 에이전트 워크플로를 로컬 샌드박스로 옮깁니다. 클라우드 워크플로는 [클라우드 샌드박스 시작하기](https://docs.docker.com/sandboxes-cli/cloud/#get-started)를 참고하세요.
+이 튜토리얼에서는 기존 코딩 에이전트 워크플로를 로컬 샌드박스로 옮깁니다. 클라우드 워크플로는 [클라우드 샌드박스 시작하기](../../sandboxes-cli/cloud/index.md#get-started)를 참고하세요.
 
 ## 시작하기 전에
 
 - 에이전트가 작업할 프로젝트 디렉터리를 준비합니다.
-- [지원되는 코딩 에이전트](https://docs.docker.com/sandboxes-cli/agents/)를 사용할 수 있어야 합니다.
+- [지원되는 코딩 에이전트](../../sandboxes-cli/agents/index.md)를 사용할 수 있어야 합니다.
 
 호스트에 Docker Desktop이나 Docker Engine이 없어도 됩니다.
 
 ## 설치하고 로그인하기
 
-사용하는 운영 체제에 맞게 [Docker Sandboxes를 설치](https://docs.docker.com/sandboxes-cli/install/)한 다음 Docker에 로그인합니다.
+사용하는 운영 체제에 맞게 [Docker Sandboxes를 설치](../../sandboxes-cli/install.md)한 다음 Docker에 로그인합니다.
 
 ```console
 $ sbx login
@@ -40,7 +40,7 @@ $ sbx skills import --dry-run
 $ sbx skills import
 ```
 
-가져온 스킬은 모든 샌드박스의 지원 에이전트에서 사용할 수 있습니다. 이 기능은 실험적입니다. 지원 에이전트와 보안 고려 사항은 [에이전트 스킬 공유하기](https://docs.docker.com/sandboxes-cli/workflows/agent-skills/)를 참고하세요.
+가져온 스킬은 모든 샌드박스의 지원 에이전트에서 사용할 수 있습니다. 이 기능은 실험적입니다. 지원 에이전트와 보안 고려 사항은 [에이전트 스킬 공유하기](../../sandboxes-cli/workflows/agent-skills.md)를 참고하세요.
 
 ## 인증 방법 선택하기
 
@@ -61,7 +61,7 @@ $ sbx secret import --dry-run
 $ sbx secret import
 ```
 
-모의 실행은 `sbx`가 찾은 내보낸 키를 보여 줍니다. 가져오기 명령은 각 키를 저장하기 전에 확인을 요청합니다. 모의 실행에서 아무것도 찾지 못하면 선택기에 나온 `sbx secret set` 명령을 사용합니다. 다른 시크릿 소스는 [자격 증명](https://docs.docker.com/sandboxes-cli/configuration/credentials/)을, 에이전트별 인증은 [지원되는 코딩 에이전트](https://docs.docker.com/sandboxes-cli/agents/)를 참고하세요.
+모의 실행은 `sbx`가 찾은 내보낸 키를 보여 줍니다. 가져오기 명령은 각 키를 저장하기 전에 확인을 요청합니다. 모의 실행에서 아무것도 찾지 못하면 선택기에 나온 `sbx secret set` 명령을 사용합니다. 다른 시크릿 소스는 [자격 증명](../../sandboxes-cli/configuration/credentials/index.md)을, 에이전트별 인증은 [지원되는 코딩 에이전트](../../sandboxes-cli/agents/index.md)를 참고하세요.
 
 ## 에이전트 실행하기
 
@@ -74,7 +74,7 @@ $ sbx run --name my-project codex
 
 `codex`를 `claude`, `copilot`, `cursor`, `gemini` 같은 다른 지원 에이전트 식별자로 바꿀 수 있습니다.
 
-샌드박스를 처음 실행하면 `sbx`가 기본 네트워크 정책을 선택하라고 요청합니다. 이 정책은 샌드박스가 접근할 수 있는 외부 서비스를 제어합니다. **Balanced**를 선택하면 일반적인 개발 서비스는 허용하고 나머지 대상은 기본적으로 차단합니다. 이 규칙은 나중에 [`sbx policy`](https://docs.docker.com/ai-governance/local/network-rules/)로 바꿀 수 있습니다.
+샌드박스를 처음 실행하면 `sbx`가 기본 네트워크 정책을 선택하라고 요청합니다. 이 정책은 샌드박스가 접근할 수 있는 외부 서비스를 제어합니다. **Balanced**를 선택하면 일반적인 개발 서비스는 허용하고 나머지 대상은 기본적으로 차단합니다. 이 규칙은 나중에 [`sbx policy`](../../ai-governance/local/network-rules.md)로 바꿀 수 있습니다.
 
 내장 통합은 코딩 에이전트를 완전 자율 모드로 시작합니다. 예를 들어 Codex는 승인을 우회하고, Claude Code는 권한 프롬프트를 건너뛰며, Cursor, Copilot, Gemini는 YOLO 모드를 사용합니다. 이러한 플래그를 직접 추가할 필요가 없습니다.
 
@@ -110,6 +110,6 @@ $ sbx rm my-project
 
 Docker Sandboxes 매뉴얼로 이어서 학습하세요.
 
-- 일상적인 명령으로 [샌드박스 관리하기](https://docs.docker.com/sandboxes-cli/usage/)
-- 인증과 설정을 위해 [코딩 에이전트 구성하기](https://docs.docker.com/sandboxes-cli/agents/)
-- 작업 공간, 네트워크, 자격 증명 접근에 대한 [보안 기본값 검토하기](https://docs.docker.com/sandboxes/security/defaults/)
+- 일상적인 명령으로 [샌드박스 관리하기](../../sandboxes-cli/usage.md)
+- 인증과 설정을 위해 [코딩 에이전트 구성하기](../../sandboxes-cli/agents/index.md)
+- 작업 공간, 네트워크, 자격 증명 접근에 대한 [보안 기본값 검토하기](../../sandboxes/security/defaults.md)

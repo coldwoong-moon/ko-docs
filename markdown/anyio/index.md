@@ -176,4 +176,4 @@ AnyIO에는 비동기 픽스처도 지원하는 자체 [pytest](https://docs.pyt
 - [AnyIO에 기여하기](contributing.md)
   - [Github에서 풀 리퀘스트 만들기](contributing.md#making-a-pull-request-on-github)
   - [릴리스 만들기](contributing.md#making-a-release)
-- [Version history](https://anyio.readthedocs.io/en/stable/versionhistory.html)
+- [버전 이력](versionhistory.md)

@@ -196,5 +196,5 @@ Docker Compose는 다중 컨테이너 배포를 관리하는 구조화되고 간
 
 ## 추가 자료
 
-* [`docker container run` CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/container/run/)
+* [`docker container run` CLI 레퍼런스](../../../reference/cli/docker/container/run.md)
 * [Docker Compose란 무엇인가요?](../the-basics/what-is-docker-compose.md)

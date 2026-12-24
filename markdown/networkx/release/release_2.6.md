@@ -1,0 +1,595 @@
+<!-- 원문: https://networkx.org/documentation/stable/release/release_2.6.html | NetworkX 3.7 | 라이선스: BSD-3-Clause | 번역 상태: 완료 -->
+
+# NetworkX 2.6
+
+릴리스 날짜: 2021년 7월 8일
+
+Python 3.7, 3.8, 3.9를 지원합니다.
+
+이 릴리스에는 곧 나올 3.0 릴리스를 준비하기 위해 평소보다 많은 변경이 있습니다. 현재 계획은 여름이 끝날 무렵 2.7을, 2021년 말에 3.0을 릴리스하는 것입니다. 자세한 내용은 [2.X에서 3.0으로의 마이그레이션 가이드](https://networkx.org/documentation/stable/release/migration_guide_from_2.x_to_3.0.html)을 참고하세요.
+
+NetworkX는 복잡한 네트워크의 구조, 동역학, 기능을 생성하고 조작하고 연구하기 위한 Python 패키지입니다.
+
+자세한 내용은 [웹사이트](https://networkx.org/)와 [예제 갤러리](../auto_examples/index.md#examples-gallery)를 방문하세요. 의견과 질문은 [networkx-discuss 메일링 리스트](http://groups.google.com/group/networkx-discuss)로 보내 주세요.
+
+## 주요 내용
+
+이 릴리스는 기여자 91명이 11개월 동안 작업한 363개가 넘는 풀 리퀘스트의 결과입니다. 주요 내용은 다음과 같습니다.
+
+- Python 3.6 지원을 중단했습니다
+- “decorator” 라이브러리 의존성을 제거했습니다
+- 예제 갤러리를 개선했습니다
+- Jython/IronPython을 지원하는 코드를 제거했습니다
+- 그래프 객체의 `__str__` 메서드가 더 유익하고 간결해졌습니다.
+- 임포트 시간을 개선했습니다
+- 테스트 커버리지가 향상되었습니다
+- 새 문서 테마
+- 자기 루프 간선을 그리는 기능을 추가했습니다
+- 외판원 문제를 위한 근사 알고리즘을 추가했습니다
+
+새 함수:
+
+- Panther 알고리즘
+- 최대 컷 휴리스틱
+- equivalence_classes
+- dedensification
+- random_ordered_tree
+- forest_str
+- snap_aggregation
+- networkx.approximation.diameter
+- partition_quality
+- prominent_group
+- prefix_tree_recursive
+- topological_generations
+
+## NXEPs
+
+NetworkX 개선 제안(**N**etwork**X** **E**nhancement **P**roposals)은 기본 자료 구조의 변경처럼 일반적인 풀 리퀘스트보다 범위가 큰 변경을 담습니다. 이전 릴리스 이후 다음 제안이 검토 대상이 되었습니다.
+
+- [NXEP 2 — 뷰 슬라이스의 API 설계](../developer/nxeps/nxep-0002.md#nxep2)
+- [NXEP 3 — 그래프 빌더](../developer/nxeps/nxep-0003.md#nxep3)
+
+## 개선
+
+- [[#3886](https://github.com/networkx/networkx/pull/3886)] top-k 유사도 검색을 위한 Panther 알고리즘을 추가합니다.
+- [[#4138](https://github.com/networkx/networkx/pull/4138)] 최대 컷 문제의 해를 근사하는 휴리스틱을 추가합니다.
+- [[#4183](https://github.com/networkx/networkx/pull/4183)] 공개 API에 `equivalence_classes`를 추가합니다.
+- [[#4193](https://github.com/networkx/networkx/pull/4193)] `nx.info`가 더 간결해졌습니다.
+- [[#4198](https://github.com/networkx/networkx/pull/4198)] `transitivity`의 성능을 개선합니다.
+- [[#4206](https://github.com/networkx/networkx/pull/4206)] UnionFind.union이 가장 무거운 루트를 새 루트로 선택합니다
+- [[#4240](https://github.com/networkx/networkx/pull/4240)] 새 `summarization` 모듈에 `dedensification` 함수를 추가합니다.
+- [[#4294](https://github.com/networkx/networkx/pull/4294)] 트리의 문자열 표현을 위한 `forest_str`을 추가합니다.
+- [[#4319](https://github.com/networkx/networkx/pull/4319)] pagerank가 이제 기본적으로 scipy를 사용합니다.
+- [[#4841](https://github.com/networkx/networkx/pull/4841)] simrank_similarity가 이제 기본적으로 numpy를 사용합니다.
+- [[#4317](https://github.com/networkx/networkx/pull/4317)] `has_eulerian_path`에 소스에서 시작하는 경로를 찾는 새 `source` 인수가 추가되었습니다.
+- [[#4356](https://github.com/networkx/networkx/pull/4356)] 성능을 개선하기 위해 가중 그래프의 `shortest_path`에서 `bidirectional_dijkstra`를 사용합니다.
+- [[#4361](https://github.com/networkx/networkx/pull/4361)] `triadic_census`에 `nodelist` 인수를 추가합니다
+- [[#4435](https://github.com/networkx/networkx/pull/4435)] `group_betweenness_centrality`를 개선합니다.
+- [[#4446](https://github.com/networkx/networkx/pull/4446)] 노드의 부분 집합에서 `harmonic_centrality`를 계산할 수 있도록 `sources` 매개변수를 추가합니다.
+- [[#4463](https://github.com/networkx/networkx/pull/4463)] `snap` 요약 알고리즘을 추가합니다.
+- [[#4476](https://github.com/networkx/networkx/pull/4476)] 그래프 지름의 하한을 근사하는 `diameter` 함수를 추가합니다.
+- [[#4519](https://github.com/networkx/networkx/pull/4519)] 군집화 알고리즘에서 음의 가중치를 처리합니다.
+- [[#4528](https://github.com/networkx/networkx/pull/4528)] `edge_boundary`의 성능을 개선했습니다.
+- [[#4560](https://github.com/networkx/networkx/pull/4560)] group_betweenness_centrality에 따라 G에서 크기가 k인 중요 그룹을 찾는 `prominent_group` 함수를 추가합니다.
+- [[#4588](https://github.com/networkx/networkx/pull/4588)] 이제 입력 그래프들의 노드 집합이 같지 않아도 그래프 교집합이 동작합니다.
+- [[#4607](https://github.com/networkx/networkx/pull/4607)] `christofides`, `greedy_tsp`, `simulated_annealing_tsp`, `threshold_accepting_tsp`를 포함해 외판원 문제를 푸는 근사 알고리즘을 추가합니다.
+- [[#4640](https://github.com/networkx/networkx/pull/4640)] `prefix_tree`가 이제 비재귀 알고리즘을 사용합니다. 원래의 재귀 알고리즘은 `prefix_tree_recursive`로 여전히 사용할 수 있습니다.
+- [[#4659](https://github.com/networkx/networkx/pull/4659)] `barabasi_albert_graph`와 `dual_barabasi_albert_graph`에 모델의 초기 그래프를 제공하는 새 `initial_graph` 인수가 추가되었습니다.
+- [[#4690](https://github.com/networkx/networkx/pull/4690)] `modularity_max`가 이제 간선 가중치를 지원합니다.
+- [[#4727](https://github.com/networkx/networkx/pull/4727)] `scale_free_graph`의 성능을 개선했습니다.
+- [[#4739](https://github.com/networkx/networkx/pull/4739)] decorator 라이브러리 의존성을 대체하는 [`argmap`](https://networkx.org/documentation/stable/reference/generated/networkx.utils.decorators.argmap.html) 함수를 추가했습니다
+- [[#4757](https://github.com/networkx/networkx/pull/4757)] DAG 계층화를 위한 `topological_generations` 함수를 추가합니다.
+- [[#4768](https://github.com/networkx/networkx/pull/4768)] 기하 그래프 생성기의 재현성을 개선했습니다.
+- [[#4769](https://github.com/networkx/networkx/pull/4769)] 노드 크기가 큰 이미지에서 노드 잘림을 제어하도록 `draw_networkx_nodes`에 `margins` 키워드를 추가합니다.
+- [[#4812](https://github.com/networkx/networkx/pull/4812)] 성능을 개선하기 위해 `hits` 알고리즘에 `scipy` 구현을 사용합니다.
+- [[#4847](https://github.com/networkx/networkx/pull/4847)] `hits` 알고리즘의 `scipy` 구현의 성능을 개선합니다.
+
+## API 변경 사항
+
+- [[#4183](https://github.com/networkx/networkx/pull/4183)] [`quotient_graph`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.minors.quotient_graph.html)의 `partition` 인수가 이제 딕셔너리를 받습니다
+- [[#4190](https://github.com/networkx/networkx/pull/4190)] `tracemin_chol`을 제거했습니다. 대신 `tracemin_lu`를 사용하세요.
+- [[#4216](https://github.com/networkx/networkx/pull/4216)] `to_*_array/matrix`에서 nodelist에는 있지만 G에는 없는 노드가 있으면 이제 예외가 발생합니다. 변환하기 전에 G.add_nodes_from(nodelist)를 사용해 G에 추가하세요.
+- [[#4360](https://github.com/networkx/networkx/pull/4360)] 내부적으로 [`nx_pylab.draw_networkx_edges`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.draw_networkx_edges.html)는 이제 무향 그래프에 `matplotlib.collections.LineCollection`을 사용하지 않고 항상 [`matplotlib.patches.FancyArrowPatch`](https://matplotlib.org/stable/api/_as_gen/matplotlib.patches.FancyArrowPatch.html)의 리스트를 생성합니다. 이로써 모든 종류의 그래프에 대한 인터페이스가 통일됩니다. API 변경 외에도 큰 그래프에서 성능이 저하될 수 있습니다.
+- [[#4384](https://github.com/networkx/networkx/pull/4384)] to_pandas_edgelist에 MultiGraph를 위한 `edge_key` 매개변수를 추가했습니다
+- [[#4461](https://github.com/networkx/networkx/pull/4461)] `binomial_tree`에 `create_using` 매개변수를 추가했습니다
+- [[#4466](https://github.com/networkx/networkx/pull/4466)] 예전에는 `mapping`의 키가 그래프의 노드가 아니면 [`relabel_nodes`](https://networkx.org/documentation/stable/reference/generated/networkx.relabel.relabel_nodes.html)가 KeyError를 발생시켰지만, [`copy`](../../python/library/copy.md#module-copy "(in Python v3.15)")가 [`False`](../../python/builtins/constants.md#False "(in Python v3.15)")일 때만 그랬습니다. 이제 `mapping`에서 그래프에 없는 키는 무시됩니다.
+- [[#4502](https://github.com/networkx/networkx/pull/4502)] `maximum_independent_set`을 `approximation`의 `clique` 모듈로 옮깁니다.
+- [[#4536](https://github.com/networkx/networkx/pull/4536)] `performance`와 `coverage`를 사용 중단하고, 두 지표를 동시에 계산하며 더 효율적인 `partition_quality`로 대체합니다.
+- [[#4573](https://github.com/networkx/networkx/pull/4573)] [`label_propagation_communities`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.label_propagation.label_propagation_communities.html)가 커뮤니티 집합의 제너레이터 대신 노드의 커뮤니티 집합으로 이루어진 `dict_values` 객체를 반환합니다. 여전히 이터러블이므로 대부분의 사용자 코드에서 계속 동작할 가능성이 높으며, 그렇지 않더라도 함수 호출을 `iter( ... )`로 감싸는 등 간단히 고칠 수 있습니다.
+- [[#4545](https://github.com/networkx/networkx/pull/4545)] 예전에는 [`prefix_tree`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.trees.prefix_tree.html)가 `tree, root`를 반환했지만, 이제 root는 UUID로 생성한 문자열이 아니라 항상 0입니다. 따라서 이 함수는 `tree`를 반환합니다.
+- [[#4545](https://github.com/networkx/networkx/pull/4545)] [`networkx.generators.trees`](../reference/generators.md#module-networkx.generators.trees "networkx.generators.trees")에서 변수 `NIL` =”NIL”을 제거했습니다
+- [[#3620](https://github.com/networkx/networkx/pull/3620)] [`naive_greedy_modularity_communities`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.modularity_max.naive_greedy_modularity_communities.html) 함수가 이제 커뮤니티의 제너레이터 대신 ([`greedy_modularity_communities`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.modularity_max.greedy_modularity_communities.html)처럼) 커뮤니티의 리스트를 반환합니다.
+- [[#4786](https://github.com/networkx/networkx/pull/4786)] `json_graph` 모듈에서 `attrs` 키워드 인수를 사용 중단하고 명시적 키워드 인수로 대체합니다.
+- [[#4843](https://github.com/networkx/networkx/pull/4843)] `communicability_betweenness_centrality`에서 사용하지 않는 `normalized` 매개변수를 제거했습니다
+- [[#4850](https://github.com/networkx/networkx/pull/4850)] adjacency_matrix에 `dtype` 매개변수를 추가했습니다
+- [[#4851](https://github.com/networkx/networkx/pull/4851)] `numeric_mixing_matrix`와 [`degree_mixing_matrix`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.degree_mixing_matrix.html)의 출력에 더 이상 기본적으로 모든 항목이 0인 행이 포함되지 않습니다. 이 함수들은 이제 각 행을 식별할 수 있도록, 값을 키로 하고 행 인덱스를 값으로 하는 `mapping` 매개변수를 받습니다.
+- [[#4867](https://github.com/networkx/networkx/pull/4867)] `spring_layout` 함수가 이제 그래프에 없는 ‘fixed’ 노드를 무시합니다
+
+## 사용 중단
+
+- [[#4238](https://github.com/networkx/networkx/pull/4238)] `to_numpy_matrix`와 `from_numpy_matrix`를 사용 중단합니다.
+- [[#4279](https://github.com/networkx/networkx/pull/4279)] `networkx.utils.misc.is_iterator`를 사용 중단합니다. 대신 `isinstance(obj, collections.abc.Iterator)`를 사용하세요.
+- [[#4280](https://github.com/networkx/networkx/pull/4280)] 더 이상 사용하지 않는 `networkx.utils.misc.is_list_of_ints`를 사용 중단합니다. 관련 기능은 `networkx.utils.misc.make_list_of_ints`를 참고하세요.
+- [[#4281](https://github.com/networkx/networkx/pull/4281)] `read_yaml`과 `write_yaml`을 사용 중단합니다.
+- [[#4282](https://github.com/networkx/networkx/pull/4282)] `read_gpickle`과 `write_gpickle`을 사용 중단합니다.
+- [[#4298](https://github.com/networkx/networkx/pull/4298)] `read_shp`, `edges_from_line`, `write_shp`를 사용 중단합니다.
+- [[#4319](https://github.com/networkx/networkx/pull/4319)] `pagerank_numpy`, `pagerank_scipy`를 사용 중단합니다.
+- [[#4355](https://github.com/networkx/networkx/pull/4355)] coreview의 Filtered 관련 클래스에서 `copy` 메서드를 사용 중단합니다.
+- [[#4384](https://github.com/networkx/networkx/pull/4384)] to_pandas_edgelist에서 사용하지 않는 `order` 매개변수를 사용 중단합니다.
+- [[#4428](https://github.com/networkx/networkx/pull/4428)] `jit_data`와 `jit_graph`를 사용 중단합니다.
+- [[#4449](https://github.com/networkx/networkx/pull/4449)] `consume`을 사용 중단합니다.
+- [[#4448](https://github.com/networkx/networkx/pull/4448)] `iterable`을 사용 중단합니다.
+- [[#4536](https://github.com/networkx/networkx/pull/4536)] `performance`와 `coverage`를 사용 중단하고 `partition_quality`로 대체합니다.
+- [[#4545](https://github.com/networkx/networkx/pull/4545)] `generate_unique_node`를 사용 중단합니다.
+- [[#4599](https://github.com/networkx/networkx/pull/4599)] `empty_generator`를 사용 중단합니다.
+- [[#4600](https://github.com/networkx/networkx/pull/4600)] `default_opener`를 사용 중단합니다.
+- [[#4617](https://github.com/networkx/networkx/pull/4617)] `hub_matrix`와 `authority_matrix`를 사용 중단합니다
+- [[#4629](https://github.com/networkx/networkx/pull/4629)] `Ordered` 그래프 클래스를 사용 중단합니다.
+- [[#4802](https://github.com/networkx/networkx/pull/4802)] `pyyaml` 의존성과 함께 `nx_yaml` 함수를 제거했습니다. `pyyaml.Loader`와 관련된 보안 경고를 해결하기 위해 모듈 `__getattr__`을 통해 제거를 구현했습니다.
+- [[#4826](https://github.com/networkx/networkx/pull/4826)] `preserve_random_state`를 사용 중단합니다.
+- [[#4827](https://github.com/networkx/networkx/pull/4827)] `almost_equal`을 사용 중단합니다.
+- [[#4833](https://github.com/networkx/networkx/pull/4833)] `run`을 사용 중단합니다.
+- [[#4829](https://github.com/networkx/networkx/pull/4829)] `assert_nodes_equal`, `assert_edges_equal`, `assert_graphs_equal`을 사용 중단합니다.
+- [[#4850](https://github.com/networkx/networkx/pull/4850)] `adj_matrix`를 사용 중단합니다.
+- [[#4841](https://github.com/networkx/networkx/pull/4841)] `simrank_similarity_numpy`를 사용 중단합니다.
+- [[#4923](https://github.com/networkx/networkx/pull/4923)] `numeric_mixing_matrix`를 사용 중단합니다.
+- [[#4937](https://github.com/networkx/networkx/pull/4937)] `k_nearest_neighbors`를 사용 중단합니다.
+
+## 병합된 PR
+
+- Bump release version
+- 릴리스 절차를 업데이트했습니다
+- 웹사이트 문서를 업데이트했습니다
+- fix issue #4173: cytoscape_graph(input_data) did modify the original data (#4176)
+- Some docstring fixes for draw_networkx_edge_labels() in nx_pylab.py + one typo (#4182)
+- TST: add dtype to pandas test (#4185)
+- Partitions for quotient graphs (#4183)
+- graphml: re-add graph attribute type ‘long’ after 857aa81 removed it (#4189)
+- Test mac osx via actions (#4201)
+- DOC: Update docstrings in cytoscape module (#4180)
+- rewrite add_nodes_from to relax code meant to allow ironpython pre-2.7.5 (#4200)
+- Speed up transitivity, remove redundant call (#4198)
+- NXEP 2 — API design of view slices (#4101)
+- Cleanup old platforms (#4202)
+- Fixed “topological_sort” typo (#4211)
+- CPython에서 선택적 의존성을 기본으로 했습니다
+- 임포트를 단순화했습니다
+- requirements에서 setup.py의 requires를 채웁니다
+- 의존성을 업데이트했습니다
+- _CholeskySolver를 제거했습니다
+- to_numpy/scipy array functions should not allow non-nodes in nodelist (#4216)
+- fix “see also” links in json_graph.tree (#4222)
+- MAINT: changed is_string_like to isinstance (#4223)
+- Fix UnionFind.union to select the heaviest root as the new root (#4206)
+- CI: Configure circleCI to deploy docs. (#4134)
+- MAINT: Update nx.info (#4193)
+- Fix indexing in kernighan_lin_bisection (#4177)
+- CI: Add GH fingerprint (#4229)
+- circleci용 ssh 디렉터리를 만들었습니다
+- CI: update circleci doc deployment. (#4230)
+- Revert “CI: Configure circleCI to deploy docs. (#4134)” (#4231)
+- DOC: Add discussion to NXEP 2.
+- 서식 도구 의존성을 업데이트했습니다
+- 린팅에 black을 사용합니다
+- black==20.8b1로 서식을 맞췄습니다
+- Check formatting of PRs via black (#4235)
+- TST: Modify heuristic for astar path test. (#4237)
+- MAINT: Deprecate numpy matrix conversion functions (#4238)
+- Add roadmap (#4234)
+- Add nx.info to str dunder for graph classes (#4241)
+- DOC: Minor reformatting of contract_nodes docstring. (#4245)
+- Fix betweenness_centrality doc paper links (#4257)
+- Fix bug in has_eulerian_path for directed graphs (#4246)
+- Add PR template (#4258)
+- Use seed to make plot fixed (#4260)
+- Update giant component example (#4267)
+- Update “house with colors” gallery example (#4263)
+- Replace degree_histogram and degree_rank with a single example (#4265)
+- Update Knuth miles example. (#4251)
+- Update “four_grids” gallery example (#4264)
+- Improve legibility of labels in plot_labels_and_colors example (#4266)
+- Improve readability of chess_example in gallery (#4252)
+- Fix contracted_edge for multiple edges (#4274)
+- Add seeds to gallery examples for reproducibility (#4276)
+- Add a 3D plotting example with matplotlib to the gallery (#4268)
+- Deprecate `utils.is_iterator` (#4279)
+- Deprecate utils.is_list_of_ints (#4280)
+- Improve axes layout in plot_decomposition example (#4278)
+- Update homepage URL (#4285)
+- Build docs for deployment on Travis CI (#4286)
+- Add simple graph w/ manual layout (#4291)
+- Deprecate nx_yaml (#4281)
+- Deprecate gpickle (#4282)
+- Improve relabel coverage, tweak docstrings (#4299)
+- travis-ci.com으로 전환했습니다
+- TST: Increase test coverage of convert_matrix (#4301)
+- Add descriptive error message for Node/EdgeView slicing. NEXP2 (#4300)
+- Don’t import other people’s version.py (#4289)
+- TST: Refactor to improve coverage. (#4307)
+- Improve readwrite test coverage (#4310)
+- Fix typo (#4312)
+- to_dict_of_dicts의 docstring을 업데이트했습니다.
+- edge_data 매개변수의 테스트를 추가했습니다.
+- docstring을 조금 다듬었습니다
+- adds dedensification function (#4240)
+- TST: improve multigraph test coverage to 100% (#4340)
+- Add rainbow coloring example to gallery. (#4330)
+- Test on Python 3.9 (#4303)
+- Sphinx33 (#4342)
+- fix order of yield and seen.update in all cc routines (see #4331 & #3859 & 3823) (#4333)
+- Updates to slicing error message for reportviews (#4304)
+- Eulerian path fix (#4317)
+- Add FutureWarning in preparation for simplifying cytoscape function signatures. (#4284)
+- Move a few imports inside functions to improve import speed of the library (#4296)
+- 코드 리뷰 의견을 반영했습니다.
+- Cleanup algebraicconnectivity (#4287)
+- Switch from travis to gh actions (#4320)
+- Fix (#4345)
+- travis 문서 배포를 수정했습니다
+- travis의 gdal 버전을 수정했습니다
+- Update to_dict_of_dict edge_data (#4321)
+- Update adjacency_iter to adjacency (#4339)
+- Test and document missing nodes/edges in set_{node/edge}_attributes (#4346)
+- Update tests and docs for has_eulerian_path (#4344)
+- Deprecate nx_shp (#4298)
+- Refactor and improve test coverage for restricted_view and selfloop_edges (#4351)
+- Enable mayavi in sphinx gallery. (#4297)
+- CI: Add mayavi conf to travis and GH for doc deploy (#4354)
+- GH actions의 문서 빌드를 수정했습니다
+- mayavi보다 먼저 vtk를 설치합니다
+- mayavi보다 먼저 vtk를 설치합니다
+- mayavi보다 먼저 vtk를 설치합니다
+- Use bidirectional_dijkstra as default in weighted shortest_path (#4356)
+- Add unit tests for utils.misc.flatten (#4359)
+- Improve test coverage for coreviews.py (#4355)
+- Update tutorial.rst - Fixes #4249 (#4358)
+- Bugfix for issue 4336, moving try/except and adding else clause (#4365)
+- Added nodelist attribute to triadic_census (#4361)
+- API: always use list of FancyArrowPatch rather than LineCollection (#4360)
+- MNT: make the self-loop appear in all cases (#4370)
+- Add additional libraries to intersphinx mapping (#4372)
+- Make nx.pagerank a wrapper around different implementations, use scipy one by default (#4319)
+- MAINT: remove deprecated numpy type aliases. (#4373)
+- DOC: Fix return type for random_tournament and hamiltonian_path (#4376)
+- Skip memory leak test for PyPy (#4385)
+- add OSMnx example (#4383)
+- Update docstring for to_pandas_edgelist and add edgekey parameter (#4384)
+- TST: Boost test coverage of nx_pylab module (#4375)
+- Fixed issue where edge attributes were being silently overwritten during node contraction (#4273)
+- CI: Fix CircleCI doc build failure (#4388)
+- Improve test coverage of convert module (#4306)
+- Add gene-gene network (#4269)
+- Ignore expected warnings (#4391)
+- Use matrix multiplication operator (#4390)
+- code and doc fix for square_clustering algorithm in cluster.py (#4392)
+- Remove xml import checks (#4393)
+- fix typo in NXEP template (#4396)
+- Add Panther algorithm per #3849 (#3886)
+- Pagerank followup (#4399)
+- Don’t import nx from networkx (#4403)
+- Modify and document behavior of nodelist param in draw_networkx_edges. (#4378)
+- Add circuit plot (#4408)
+- Add words graph plot (#4409)
+- DOC: Remove repeated words (#4410)
+- Add plot for rcm example (#4411)
+- Fix small index iteration bug in kernighan_lin algorithm (#4398)
+- Use str dunder (#4412)
+- Use xetex for uft8 latex backend (#4326)
+- Add recommended fonts to travis.yml. (#4414)
+- CI: Workaround font naming bug. (#4416)
+- DOC: geospatial example using lines (#4407)
+- Add plotting examples for geospatial data (#4366)
+- Increase coverage in graphviews.py (#4418)
+- Refactor gallery (#4422)
+- Safer repr format of variables (#4413)
+- Updates to docs and imports for classic.py (#4424)
+- Remove advanced example section (#4429)
+- Add coreview objects to documentation (#4431)
+- Add gallery example for drawing self-loops. (#4430)
+- Add igraph example (#4404)
+- Standard imports (#4401)
+- Collect graphviz examples (#4427)
+- NXEP 3: Allow generators to yield from edgelists (#4395)
+- Update geospatial readme (#4417)
+- DOC: Fix broken links in shortest_path docstrings (#4434)
+- Improves description bfs_predecessors and bfs_successors. (#4438)
+- Deprecate jit (#4428)
+- JavaScript example: fix link (#4450)
+- Deprecate utils.misc.consume (#4449)
+- DOC: Switch from napoleon to numpydoc sphinx extension (#4447)
+- 다중 그래프에 관한 networkxsimplex docstring을 바로잡았습니다
+- Correct networkxsimplex docstring re: multigraph (#4455)
+- Maxcut heuristics (#4138)
+- binomial_tree() with “create_using parameter (#4461)
+- Reorganize tests (#4467)
+- Drop Py3.6 support per NEP 29 (#4469)
+- Add random_ordered_tree and forest_str (#4294)
+- Deprecate iterable (#4448)
+- Allow relabel_nodes mapping to have non-node keys that get ignored (#4466)
+- Fixed docs + added decorator for k_components approx (#4474)
+- Update docs for clustering Fixes #4348 (#4477)
+- Handle self-loops for single self-loop (drawing) (#4425)
+- Update GH actions links in README (#4482)
+- Improve code coverage for cuts.py (#4473)
+- Re-enable tests (#4488)
+- Update Sphinx (#4494)
+- Update pre-commit (#4495)
+- Simplify example dependencies (#4506)
+- Update geospatial readme (#4504)
+- Update year (#4509)
+- Drop Travis CI (#4510)
+- Run pypy tests separately (#4512)
+- Simplify version information (#4492)
+- Delete old test (#4513)
+- Gallery support for pygraphviz examples (#4464)
+- TST: An approach to parametrizing read_edgelist tests. (#4292)
+- Setup cross-repo doc deploy via actions. (#4480)
+- use issue templates to redirect to discussions tab, add a bug report template (#4524)
+- Fix performance issue in nx.edge_boundary (#4528)
+- clean up list comp (#4499)
+- Improve code coverage of swap.py (#4529)
+- Clustering for signed weighted graphs (#4519)
+- Fix docstrings and remove unused variables (#4501)
+- Improving code coverage of chordal.py (#4471)
+- Cliques on multigraph/directed graph types (#4502)
+- Approximated Diameter (#4476)
+- `arrows` should be True by default for directed graphs (#4522)
+- Remove unnecessary node_list from gallery example (#4505)
+- fixing the width argument description of the function draw_networkx (#4479)
+- Partially revert #4378 - Modify behavior of nodelist param in draw_networkx_edges. (#4531)
+- Replace generate_unique_node internally where not needed (#4537)
+- Extend harmonic centrality to include source nodes (#4446)
+- improve group betweenness centrality (#4435)
+- fixes GitHub Actions failures (#4548)
+- updated cutoff def in weighted.py (#4546)
+- Less strict on mayavi constraint for doc building. (#4547)
+- Update docstring for ancestor and descendents (#4550)
+- TST: Fix error in katz centrality test setup. (#4554)
+- Correct mu parameter documentation for LFR (#4557)
+- Pin pygeos==0.8 (#4563)
+- Unpin pygeos (#4570)
+- Test Windows via GH actions (#4567)
+- Update documentation and testing of arbitrary_element (#4451)
+- max_iter 인수의 테스트를 추가했습니다
+- test_kernighan_lin.py의 서식을 다시 맞췄습니다
+- Simplify test pylab (#4577)
+- README.rst를 업데이트했습니다
+- Fix search (#4580)
+- Add test Kernighan Lin Algorithm (#4575)
+- Fix typos (#4581)
+- Boiler plate for mentored projects documentation (#4576)
+- Deprecate generate_unique_node (#4545)
+- Check nodelist input to floyd_warshall (#4589)
+- Improve intersection function (#4588)
+- Pygraphviz choco (#4583)
+- Add prominent group algorithm (#4560)
+- Add partition_quality to compute coverage and performance (coverage and perfor… (#4536)
+- Use Pillow for viewing AGraph output and deprecate default_opener (#4600)
+- Remove mktemp usage (#4593)
+- Add an FAQ to the developer guide for new contributors (#4556)
+- Improve test coverage and docs for nonrandomness (#4613)
+- Collect label propagation communities in one go (#4573)
+- Deprecate networkx.utils.empty_generator. (#4599)
+- return earlier from `clique.graph_clique_number` (#4622)
+- More for projects page: TSP and Graph Isomorphism (#4620)
+- add recommended venv directory to .gitignore (#4619)
+- adding weight description to centrality metrics (#4610)
+- Add a good first issue badge to README (#4627)
+- add test to regular (#4624)
+- Add scipy-1.6.1 to blocklist. (#4628)
+- Deprecate hub_matrix and authority_matrix (#4617)
+- Fix issue #3153: generalized modularity maximization (#3260)
+- Improve doc example for find_cycle. (#4639)
+- Correct and update Atlas example (#4635)
+- Remove attr_dict from parameters list in the docstring (#4642)
+- Verify edges are valid in is_matching() (#4638)
+- Remove old file reference (#4646)
+- Deprecate Ordered graph classes (#4629)
+- Update CI to use main (#4651)
+- Make main default branch (and remove gitwash) (#4649)
+- Fix link for Katz centrality definition (#4655)
+- fix for negative_edge_cycle weight kwarg to bellman_ford (#4658)
+- Refactor bipartite and multipartite layout (#4653)
+- Volunteering for mentorship (#4671)
+- Adding an iterative version of prefix tree (#4640)
+- Increase code coverage tournament (#4665)
+- Fix to_vertex_cover (#4667)
+- Reorganize minor submodule as subpackage (#4349)
+- modularity_max: account for edge weights (#4690)
+- Remove instances of random.sample from sets (deprecated in Python 3.9) (#4602)
+- Fixing Bug in Transitive Reduction, resulting in loss of node/edge attributes (#4684)
+- direct links to the tutorial and discussions in README (#4711)
+- Pin upper bound of decorator dep. (#4721)
+- fix typo (#4724)
+- Updating average_clustering() documentation - Issue #4734 (#4735)
+- rm nx import from docstring example. (#4738)
+- CI: persist pip cache between circleci runs (#4714)
+- Use pydata sphinx theme (#4741)
+- O(n^2) -> O(n) implementation for scale_free_graph (#4727)
+- TST: be more explicit about instance comparison. (#4748)
+- fix typo in docstring (ismorphism -> isomorphism) (#4756)
+- CI: Fix cartopy build failure in docs workflow (#4751)
+- Add missing __all__’s to utils modules + test. (#4753)
+- Add 2 articles for TSP project as references (#4758)
+- Improve reproducibility of geometric graphs (#4768)
+- Updated decorator requirement for #4718 (#4773)
+- Gallery Example: Drawing custom node icons on network using MPL (#4633)
+- Get rid of invalid escape sequences. (#4789)
+- imread(url) is deprecated, use pillow + urllib to load image from URL (#4790)
+- Add auto-margin scaling in draw_networkx_nodes function (fix for issue 3443) (#4769)
+- Update documentation dependencies (#4794)
+- Fix sphinx warnings during doc build. (#4795)
+- Remove mayavi and cartopy dependencies (#4800)
+- make plots less dense, enable plotting for igraph (#4791)
+- fix urllib import (#4793)
+- Improve documentation look (#4801)
+- Add approximation algorithms for traveling salesman problem (#4607)
+- adds implementation of SNAP summarization algorithm (#4463)
+- Update black (#4814)
+- Restructure documentation (#4744)
+- Pin upper bound on decorator for 2.6 release. (#4815)
+- Use `callable()` to check if the object is callable (#1) (#4678)
+- Remove dictionary from signature of tree_graph and tree_data (#4786)
+- Make nx.hits a wrapper around different implementations, use scipy one by default (#4812)
+- restructured networksimplex.py and added test_networksimplex.py (#4685)
+- Update requirements (#4625)
+- Fix Sphinx errors (#4817)
+- Add topological_generations function (#4757)
+- Add `initial_graph` parameter to simple and dual Barábasi-Albert random graphs (#4659)
+- Link to guides (#4818)
+- switch alias direction of spring_layout and fruchterman_reingold_layout (#4820)
+- Fix to_undirected doc typo (#4821)
+- Deprecate preserve_random_state (#4826)
+- Fixes read/write_gml with nan/inf attributes (#4497)
+- Remove pyyaml dependency via module getattr (#4802)
+- Use pytest.approx (#4827)
+- DOC: Clarify behaviour of k_crust(G, k) (#4831)
+- Limit number of threads used by OMP in circleci. (#4830)
+- Deprecate run (#4833)
+- Fix a few broken links in the html docs (#4572)
+- Refactor testing utilities (#4829)
+- Fix edge drawing performance regression (#4825)
+- Draft 2.6 release notes (#4828)
+- Fix bad import pattern (#4839)
+- Add info about testing and examples (#4582)
+- Remove unused `normalized` parameter from communicability_betweenness_centrality (#4843)
+- add special processing of `multigraph_input` upon graph init (#4823)
+- Add dtype argument to adjacency_matrix (#4850)
+- Use scipy to compute eigenvalues (#4847)
+- Default to NumPy for simrank_similarity (#4841)
+- Remove “networkx” from top-level networkx namespace (#4840)
+- 2.6rc1 릴리스로 지정했습니다
+- Bump release version
+- DOC: point towards web archive link in GML docs (#4864)
+- Fix docstring typo (#4871)
+- Reformatted table to address issue #4852 (#4875)
+- spring_layout: ignore ‘fixed’ nodes not in the graph nodes (#4867)
+- Deserializing custom default properties graph ml (#4872)
+- DOC: Fix links, use DOI links, wayback machine where required (#4868)
+- Fix conda instructions (#4884)
+- Decode GraphML/yEd shape type (#4694)
+- bugfix-for-issue-4353: modify default edge_id format (#4842)
+- Raise ValueError if None is added as a node. (#4892)
+- Update arrows default value in draw_networkx. (#4883)
+- Doc/fix 403 error drawing custom icons (#4906)
+- Remove decorator dependency (#4739)
+- Update docstrings for dfs and bfs edges and fix cross links (#4900)
+- Fix graph_class usage in to_undirected method (#4912)
+- Fix assortativity coefficient calculation (#4851)
+- Deprecate numeric_mixing_matrix. (#4923)
+- Update read_gml docstring with destringizer ex (#4916)
+- Update release process (#4866)
+- 2.6rc2 릴리스로 지정했습니다
+- Bump release version
+- Add 3.0 migration guide (#4927)
+- quotient_graph doc fix (#4930)
+- Page number for Katz centrality reference (#4932)
+- Expand destringizer example in read_gml docstring (#4925)
+- move partition checking outside private _quotient_graph function (#4931)
+- Fixes #4275 - Add comment to parallel betweenness example (#4926)
+- Minor Improvements on Networkx/algorithms/community/quality.py (#4939)
+- Fix numeric and degree assortativity coefficient calculation (#4928)
+- fix spelling in docstring of conftest.py (#4945)
+- fix trouble with init_cycle argument to two TSP functions (#4938)
+- split out deprecation. remove all changes to neighbor_degree (#4937)
+- Add matrix market to readwrite reference (#4934)
+- fix typo for PR number of deprecation (#4949)
+- Fix neighbor degree for directed graphs (#4948)
+- [`descendants_at_distance`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.descendants_at_distance.html) also for non-DiGraphs (#4952)
+- Changes to rst files to make doctests pass (#4947)
+- Fix version pull down (#4954)
+- Finalize 2.6 release notes (#4958)
+
+## 기여자
+
+- AbhayGoyal
+- Suvayu Ali
+- Alexandre Amory
+- Francesco Andreuzzi
+- Salim BELHADDAD
+- Ross Barnowski
+- Raffaele Basile
+- Jeroen Bergmans
+- 18. Bernstein
+- Geoff Boeing
+- Kelly Boothby
+- Jeff Bradberry
+- Erik Brendel
+- Justin Cai
+- Thomas A Caswell
+- Jonas Charfreitag
+- Berlin Cho
+- ChristopherReinartz
+- Jon Crall
+- Michael Dorner
+- Harshal Dupare
+- Andrew Eckart
+- Tomohiro Endo
+- Douglas Fenstermacher
+- Martin Fleischmann
+- Martha Frysztacki [frɨʂtat͡skʲ]
+- Debargha Ganguly
+- CUI Hao
+- Floris Hermsen
+- Ward Huang
+- Elgun Jabrayilzade
+- Han Jaeseung
+- Mohammed Kashif
+- Alex Korbonits
+- Mario Kostelac
+- Sebastiaan Lokhorst
+- Lonnen
+- Delille Louis
+- Xiaoyan Lu
+- Alex Malins
+- Oleh Marshev
+- Jordan Matelsky
+- Fabio Mazza
+- Chris McBride
+- Abdulelah S. Al Mesfer
+- Attila Mester
+- Jarrod Millman
+- Miroslav Šedivý
+- Harsh Mishra
+- S Murthy
+- Matthias Nagel
+- Attila Nagy
+- Mehdi Nemati
+- Dimitrios Papageorgiou
+- Vitaliy Pozdnyakov
+- Bharat Raghunathan
+- Randy
+- Michael Recachinas
+- Carlos González Rotger
+- Taxo Rubio
+- Dan Schult
+- Mridul Seth
+- Kunal Shah
+- Eric Sims
+- Ludovic Stephan
+- Justin Timmons
+- Andrea Tomassilli
+- Matthew Treinish
+- Milo Trujillo
+- Danylo Ulianych
+- Alex Walker
+- Stefan van der Walt
+- Anthony Wilder Wohns
+- Levi John Wolf
+- Xiangyu Xu
+- Shichu Zhu
+- alexpsimone
+- as1371
+- cpurmessur
+- dbxnr
+- wim glenn
+- goncaloasimoes
+- happy
+- jason-crowley
+- jebogaert
+- josch
+- ldelille
+- marcusjcrook
+- guy rozenberg
+- tom
+- walkeralexander

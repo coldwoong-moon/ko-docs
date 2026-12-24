@@ -198,33 +198,33 @@ src
 소스 배포판을 빌드할 때는 다음 파일과 디렉터리가 포함됩니다:
 
 - TOML 1.0과 호환되는 구문으로 다시 작성된 `pyproject.toml`. 원본 파일도 `pyproject.toml.orig`로 포함됩니다.
-- [`tool.uv.build-backend.module-root`](https://docs.astral.sh/uv/reference/settings/#build-backend_module-root) 아래의
+- [`tool.uv.build-backend.module-root`](../reference/settings.md#build-backend_module-root) 아래의
   [모듈](#modules).
 - `project.license-files`와 `project.readme`에서 참조하는 파일.
-- [`tool.uv.build-backend.data`](https://docs.astral.sh/uv/reference/settings/#build-backend_data) 아래의 모든 디렉터리.
-- [`tool.uv.build-backend.source-include`](https://docs.astral.sh/uv/reference/settings/#build-backend_source-include)의 패턴과
+- [`tool.uv.build-backend.data`](../reference/settings.md#build-backend_data) 아래의 모든 디렉터리.
+- [`tool.uv.build-backend.source-include`](../reference/settings.md#build-backend_source-include)의 패턴과
   일치하는 모든 파일.
 
-여기에서 [`tool.uv.build-backend.source-exclude`](https://docs.astral.sh/uv/reference/settings/#build-backend_source-exclude)와
-[기본 제외 항목](https://docs.astral.sh/uv/reference/settings/#build-backend_default-excludes)에 일치하는 항목이 제거됩니다.
+여기에서 [`tool.uv.build-backend.source-exclude`](../reference/settings.md#build-backend_source-exclude)와
+[기본 제외 항목](../reference/settings.md#build-backend_default-excludes)에 일치하는 항목이 제거됩니다.
 
 wheel을 빌드할 때는 다음 파일과 디렉터리가 포함됩니다:
 
-- [`tool.uv.build-backend.module-root`](https://docs.astral.sh/uv/reference/settings/#build-backend_module-root) 아래의
+- [`tool.uv.build-backend.module-root`](../reference/settings.md#build-backend_module-root) 아래의
   [모듈](#modules)
 - `project.license-files`에서 참조하는 파일. `.dist-info` 디렉터리에 복사됩니다.
 - `project.readme`. 프로젝트 메타데이터에 복사됩니다.
-- [`tool.uv.build-backend.data`](https://docs.astral.sh/uv/reference/settings/#build-backend_data) 아래의 모든 디렉터리. `.data`
+- [`tool.uv.build-backend.data`](../reference/settings.md#build-backend_data) 아래의 모든 디렉터리. `.data`
   디렉터리에 복사됩니다.
 
 여기에서
-[`tool.uv.build-backend.source-exclude`](https://docs.astral.sh/uv/reference/settings/#build-backend_source-exclude),
-[`tool.uv.build-backend.wheel-exclude`](https://docs.astral.sh/uv/reference/settings/#build-backend_wheel-exclude), 기본 제외 항목이
+[`tool.uv.build-backend.source-exclude`](../reference/settings.md#build-backend_source-exclude),
+[`tool.uv.build-backend.wheel-exclude`](../reference/settings.md#build-backend_wheel-exclude), 기본 제외 항목이
 제거됩니다. 소스 트리에서 직접 빌드한 wheel에 소스 배포판에서 빌드한 wheel보다 더 많은 파일이 포함되는 것을 막기 위해
 소스 배포판 제외 항목이 적용됩니다.
 
 wheel 전용 포함 항목은 없습니다. 최상위 모듈은 하나만 있어야 하며, 모든 데이터 파일은 모듈 루트 아래나 적절한
-[데이터 디렉터리](https://docs.astral.sh/uv/reference/settings/#build-backend_data)에 있어야 합니다. 대부분의 패키지는 작은 데이터를 모듈
+[데이터 디렉터리](../reference/settings.md#build-backend_data)에 있어야 합니다. 대부분의 패키지는 작은 데이터를 모듈
 루트에 소스 코드와 함께 저장합니다.
 
 !!! tip

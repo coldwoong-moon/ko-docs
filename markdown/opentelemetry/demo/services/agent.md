@@ -1,4 +1,4 @@
-<!-- 원문: https://opentelemetry.io/docs/demo/services/agent/ | OpenTelemetry 1.46.2 | 라이선스: CC BY 4.0 | 번역 상태: 미완료 67% -->
+<!-- 원문: https://opentelemetry.io/docs/demo/services/agent/ | OpenTelemetry 1.46.2 | 라이선스: CC BY 4.0 | 번역 상태: 완료 -->
 
 # 에이전트 서비스
 
@@ -31,16 +31,19 @@ USE_VCR=False
 CMD ["python", "run.py"]
 ```
 
-`run.py`에서 [Traceloop SDK](https://www.traceloop.com/)는
-오픈텔레메트리(OpenTelemetry) SDK를 초기화하고 함께 제공되는 생성형 AI 계측
-라이브러리를 활성화한다. 그런 다음 HTTPX 계측을 명시적으로 활성화한다.
+`run.py`에서 [Traceloop SDK](https://www.traceloop.com/)는 오픈텔레메트리(OpenTelemetry) SDK를 초기화하고 함께 제공되는 생성형 AI 계측 라이브러리를 활성화한다. 그런 다음 피처 플래그 클라이언트를 설정하고 HTTPX 계측을 명시적으로 활성화한다. Traceloop가 아직 활성화하지 않은 경우에는 OpenAI 계측도 명시적으로 활성화한다.
 
 ```python
 Traceloop.init(
     app_name=os.getenv("OTEL_SERVICE_NAME", "agent"),
 )
 
+init_feature_flags()
+
 HTTPXClientInstrumentor().instrument()
+
+if not OpenAIInstrumentor().is_instrumented_by_opentelemetry:
+    OpenAIInstrumentor().instrument()
 ```
 
 FastAPI 계측은 애플리케이션 객체가 생성된 후 `start_servers`에서 적용된다.
@@ -52,13 +55,14 @@ FastAPIInstrumentor.instrument_app(agent.app)
 이들을 함께 사용하면 스팬을 수동으로 생성하지 않아도 자동으로 생성한다.
 
 - `opentelemetry-instrumentation-fastapi` — `POST /prompt` 요청에 대한 서버
-  스팬.
+    스팬.
 - `opentelemetry-instrumentation-httpx` — LLM API와 쇼핑 도구에서 사용하는
-  프론트엔드 API로 나가는 호출에 대한 클라이언트 스팬.
+    프론트엔드 API로 나가는 호출에 대한 클라이언트 스팬.
 - Traceloop에 포함된 라이브러리, 특히 `opentelemetry-instrumentation-langchain`,
-  `opentelemetry-instrumentation-openai`, `opentelemetry-instrumentation-mcp` —
-  랭체인(LangChain)과 랭그래프의 각 단계, LLM 호출 및 `MCP_ENABLED=True`일 때의
-  MCP 도구 호출에 대한 스팬.
+    `opentelemetry-instrumentation-openai`, `opentelemetry-instrumentation-mcp` —
+    랭체인(LangChain)과 랭그래프의 각 단계, LLM 호출 및 `MCP_ENABLED=True`일 때의
+    MCP 도구 호출에 대한 스팬.
+- `openfeature-hooks-opentelemetry`: 피처 플래그 평가에 대한 스팬 이벤트. [피처 플래그 평가](#feature-flag-evaluations)를 참고한다.
 
 ## 트레이스 {#traces}
 
@@ -89,9 +93,45 @@ async def run_agent(self, input_prompt, history: List[Dict] | None = None):
 프롬프트가 여러 차례의 추론과 도구 호출을 유발할 수 있으므로, 이 스팬은
 에이전트의 한 번의 전체 실행을 하나로 묶는 역할을 한다.
 
-이 데코레이터 외에 서비스는 오픈텔레메트리 트레이싱 API를 직접 사용하지 않는다.
-`start_as_current_span`으로 스팬을 생성하지 않으며, `set_attribute`로 스팬에
-정보를 추가하지도 않는다.
+에이전트 자체는 명시적인 이름으로 생성된다.
+
+```python
+agent = create_agent(
+    model,
+    tools=tools,
+    system_prompt=system_prompt,
+    name="astronomy_shop_agent",
+)
+```
+
+그 결과 랭그래프의 `invoke_agent` 스팬은 랭그래프 프레임워크의 기본 에이전트 이름 대신 `gen_ai.agent.name=astronomy_shop_agent`를 보고한다.
+
+이 데코레이터 외에 서비스는 오픈텔레메트리 트레이싱 API를 직접 사용하지 않는다. `start_as_current_span`으로 스팬을 생성하지 않으며, `set_attribute`로 스팬에 정보를 추가하지도 않는다.
+
+### 피처 플래그 평가 {#feature-flag-evaluations}
+
+이 서비스는 OpenFeature SDK를 통해 `aiSlowResponse`와 `aiRunawayAgent` [피처 플래그](../feature-flags/index.md)를 읽는다. `init_feature_flags`에서 `FLAGD_PROTOCOL` 환경 변수는 서비스가 flagd에 연결하는 방식을 선택한다. flagd gRPC 프로바이더(`grpc`, 기본값) 또는 OFREP 프로바이더(`ofrep`)를 사용할 수 있다. 그런 다음 오픈텔레메트리 `TracingHook`을 등록하여 각 플래그 평가를 활성 스팬의 이벤트로 기록한다.
+
+```python
+def init_feature_flags() -> None:
+    protocol = (os.environ.get("FLAGD_PROTOCOL") or "grpc").strip().lower()
+    host = os.environ.get("FLAGD_HOST") or "flagd"
+    if protocol == "grpc":
+        provider = FlagdProvider(
+            host=host,
+            port=int(os.environ.get("FLAGD_PORT") or 8013),
+        )
+    elif protocol == "ofrep":
+        port = os.environ.get("FLAGD_OFREP_PORT") or "8016"
+        provider = OFREPProvider(base_url=f"http://{host}:{port}")
+    else:
+        raise ValueError(
+            f"Unsupported FLAGD_PROTOCOL: {protocol}. "
+            "Supported values: grpc, ofrep"
+        )
+    api.set_provider(provider)
+    api.add_hooks([TracingHook()])
+```
 
 ### 프롬프트와 응답 내용 {#prompt-and-completion-content}
 
@@ -105,10 +145,11 @@ async def run_agent(self, input_prompt, history: List[Dict] | None = None):
 
 ### 메트릭 초기화하기 {#initializing-metrics}
 
-`TRACELOOP_METRICS_ENABLED=false`로 설정하지 않는 한, `Traceloop.init()`은
-메트릭도 설정한다. 주기적으로 메트릭을 내보내는 메트릭 리더가 포함된 미터
-프로바이더를 생성하고 전역으로 등록하여, FastAPI와 HTTPX 계측 라이브러리가
-생성하는 메트릭을 내보낸다.
+`TRACELOOP_METRICS_ENABLED=false`로 설정하지 않는 한, `Traceloop.init()`은 메트릭도 설정한다. 주기적으로 메트릭을 내보내는 메트릭 리더가 포함된 미터 프로바이더를 생성하고 전역으로 등록하여, FastAPI, HTTPX, OpenAI 계측 라이브러리가 생성하는 메트릭을 내보낸다. 여기에는 LLM 호출에 대한 `gen_ai.client.token.usage` 메트릭이 포함된다.
+
+기록된 LLM 응답을 재생할 때(`USE_VCR=True`) 각 기록된 응답에는 `usage` 블록이 포함되어 있으므로, 토큰 사용량 메트릭과 `gen_ai.usage.*` 스팬 속성이 여전히 생성된다. 이 값은 LLM 제공자가 보고한 값이 아니라 응답을 기록할 때 계산한 추정치이다.
+
+이 서비스는 `OTEL_PYTHON_SDK_INTERNAL_METRICS_ENABLED=true`도 설정하여 Python SDK 자체의 [자체 옵저버빌리티 메트릭](https://opentelemetry.io/docs/specs/semconv/otel/sdk-metrics/)을 활성화한다.
 
 ### 커스텀 메트릭 {#custom-metrics}
 

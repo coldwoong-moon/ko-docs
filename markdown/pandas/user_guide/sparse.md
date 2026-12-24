@@ -156,7 +156,7 @@ Out[25]: 0
 
 이 접근자는 dtype이 `SparseDtype`인 데이터와, scipy COO 행렬에서 희소 데이터가 있는 Series를 만들기 위한 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 클래스 자체에서만 사용할 수 있습니다.
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에도 `.sparse` 접근자가 추가되었습니다. 자세한 내용은 [Sparse accessor](https://pandas.pydata.org/docs/reference/frame.html#api-frame-sparse "(pandasref에서)")를 참고하세요.
+[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에도 `.sparse` 접근자가 추가되었습니다. 자세한 내용은 [희소 접근자](../reference/frame.md#api-frame-sparse)를 참고하세요.
 
 ## 희소 계산
 

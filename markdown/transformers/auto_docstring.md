@@ -267,7 +267,7 @@ class MyModel(PreTrainedModel):
 
 자동 생성된 버전을 재정의하려면 독스트링에 `Returns`와 `Examples` 섹션을 직접 작성하세요.
 
-```python
+````python
     def forward(self, input_ids=None) -> torch.Tensor:
         r"""
         Returns:
@@ -283,19 +283,19 @@ class MyModel(PreTrainedModel):
 
         # ...
 
-```
+````
 
-### Documenting arguments
+### 인수 문서화하기
 
-Follow these rules when documenting different argument types.
+인수 유형별로 문서를 작성할 때는 다음 규칙을 따르세요.
 
-- `auto_docstring.py` defines standard arguments (`input_ids`, `attention_mask`, `pixel_values`, etc.) and includes them automatically. Don't redefine them locally unless the argument behaves differently in your model.
+- `auto_docstring.py`는 표준 인수(`input_ids`, `attention_mask`, `pixel_values` 등)를 정의하고 자동으로 포함합니다. 모델에서 인수가 다르게 동작하지 않는 한 로컬에서 다시 정의하지 마세요.
 
-    If a standard argument behaves differently in your model, override it locally in a `r""" """` block. The local definition takes priority. The `labels` argument, for instance, is commonly customized per model and often needs an override.
+    표준 인수가 모델에서 다르게 동작하면 `r""" """` 블록에서 로컬로 재정의하세요. 로컬 정의가 우선합니다. 예를 들어 `labels` 인수는 모델마다 바꾸는 경우가 많아 재정의가 자주 필요합니다.
 
-- Standard config arguments (`vocab_size`, `hidden_size`, `num_hidden_layers`, etc.) follow the same principle but come from [`ConfigArgs`]. Standard processor arguments (`image_processor`, `tokenizer`, `do_resize`, `return_tensors`, etc.) come from [`ProcessorArgs`] and [`ImageProcessorArgs`]. Only document a parameter if it is model-specific or behaves differently from the standard description.
+- 표준 설정 인수(`vocab_size`, `hidden_size`, `num_hidden_layers` 등)도 같은 원칙을 따르지만 [`ConfigArgs`]에서 가져옵니다. 표준 프로세서 인수(`image_processor`, `tokenizer`, `do_resize`, `return_tensors` 등)는 [`ProcessorArgs`]와 [`ImageProcessorArgs`]에서 가져옵니다. 모델에만 있거나 표준 설명과 다르게 동작하는 매개변수만 문서화하세요.
 
-- Document new or custom arguments in an `r""" """` block. Place them after the signature for functions, in the `__init__` docstring for model or processor classes, in the class body docstring for config classes, or in the `XxxImageProcessorKwargs` TypedDict body for image processors.
+- 새 인수나 사용자 지정 인수는 `r""" """` 블록에 문서화하세요. 함수는 시그니처 다음에, 모델이나 프로세서 클래스는 `__init__` 독스트링에, 설정 클래스는 클래스 본문 독스트링에, 이미지 프로세서는 `XxxImageProcessorKwargs` TypedDict 본문에 블록을 둡니다.
 
     ```py
     argument_name (`type`, *optional*, defaults to `X`):

@@ -21,11 +21,11 @@
 }
 ```
 
-`daemon.json`을 사용한 Docker 구성에 대한 자세한 내용은 [daemon.json](https://docs.docker.com/reference/cli/dockerd/#daemon-configuration-file)을 참고하세요.
+`daemon.json`을 사용한 Docker 구성에 대한 자세한 내용은 [daemon.json](../../../reference/cli/dockerd.md#daemon-configuration-file)을 참고하세요.
 
 !!! note "Note"
 
-    Docker Desktop을 사용한다면 Docker Desktop Dashboard에서 데몬 구성을 편집합니다. **Settings**를 열고 **Docker Engine**을 선택합니다. 자세한 내용은 [Docker Engine 설정](https://docs.docker.com/desktop/settings-and-maintenance/settings/#docker-engine)을 참고하세요.
+    Docker Desktop을 사용한다면 Docker Desktop Dashboard에서 데몬 구성을 편집합니다. **Settings**를 열고 **Docker Engine**을 선택합니다. 자세한 내용은 [Docker Engine 설정](../../../desktop/settings-and-maintenance/settings.md#docker-engine)을 참고하세요.
 
 !!! note "Note"
 

@@ -32,7 +32,7 @@
 
    버전 3.9에서 변경: `array('u')`는 이제 폐지된 `Py_UNICODE` 대신 `wchar_t`를 C형으로 사용합니다. `Py_UNICODE`는 파이썬 3.3부터 `wchar_t`의 별칭이라서 이 변경은 동작에 영향을 미치지 않습니다.
 
-   Deprecated since version 3.3, will be removed in version 3.16: `'w'` 형 코드로 마이그레이션 하십시오.
+   버전 3.3부터 폐지됨, 버전 3.16에서 제거 예정: `'w'` 형 코드로 마이그레이션 하십시오.
 2. 버전 3.13에 추가.
 3. IEEE 754 binary16 “반 정밀도(half precision)” 형은 [IEEE 754 표준](https://en.wikipedia.org/wiki/IEEE_754-2008_revision)의 2008년 개정판에서 도입되었습니다. 이 형은 C 컴파일러에서 널리 지원되지 않습니다. 컴파일러가 C23 표준의 부속서 H를 지원하면 _Float16 형으로 사용할 수 있습니다.
 

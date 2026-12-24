@@ -11,7 +11,7 @@ OpenAI Python 라이브러리는 Python 3.10 이상의 애플리케이션에서 
 
 ## 문서
 
-REST API 문서는 [platform.openai.com](https://platform.openai.com/docs/api-reference)에서 볼 수 있습니다. 이 라이브러리의 전체 API는 [api.md](https://github.com/openai/openai-python/blob/v3.76.1/api.md)에서 확인할 수 있습니다.
+REST API 문서는 [platform.openai.com](https://platform.openai.com/docs/api-reference)에서 볼 수 있습니다. 이 라이브러리의 전체 API는 [api.md](api.md)에서 확인할 수 있습니다.
 
 ## 설치
 
@@ -22,7 +22,7 @@ pip install openai
 
 ## 사용법
 
-이 라이브러리의 전체 API는 [api.md](https://github.com/openai/openai-python/blob/v3.76.1/api.md)에서 확인할 수 있습니다.
+이 라이브러리의 전체 API는 [api.md](api.md)에서 확인할 수 있습니다.
 
 OpenAI 모델과 상호 작용하는 기본 API는 [Responses API](https://developers.openai.com/api/reference/resources/responses)입니다. 아래 코드로 모델에서 텍스트를 생성할 수 있습니다.
 

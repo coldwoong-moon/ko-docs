@@ -14,10 +14,10 @@ Chien Vu도 이 기법에 관한 좋은 블로그 글을 썼습니다. [Advance 
 
 ## 자신의 데이터세트로 확장하기
 
-**시나리오 1: 제한적이거나 작은 주석 데이터세트(레이블이 있는 문장 쌍이 적음(1천~3천 개))**\
+**시나리오 1: 제한적이거나 작은 주석 데이터세트(레이블이 있는 문장 쌍이 적음(1천~3천 개))**<br>
 회사나 연구에서 사용하는 특화된 데이터세트가 작거나 레이블이 있는 문장 쌍이 적은 경우입니다. 작은 골드 데이터세트로 Cross-Encoder를 학습하고 BM25 샘플링을 사용해 이전에 보지 못한 조합을 생성하여 Augmented SBERT(도메인 내) 전략의 발상을 확장할 수 있습니다. Cross-Encoder로 이 레이블이 없는 쌍에 레이블을 지정해 실버 데이터세트를 만드세요. 마지막으로 [train_sts_indomain_bm25.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/data_augmentation/train_sts_indomain_bm25.py)에 나온 것처럼 확장된 데이터세트(골드+실버)로 바이 인코더(즉, SBERT)를 학습합니다.
 
-**시나리오 2: 주석 데이터세트가 없음(레이블이 없는 문장 쌍만 있음)**\
+**시나리오 2: 주석 데이터세트가 없음(레이블이 없는 문장 쌍만 있음)**<br>
 회사나 연구에서 사용하는 특화된 데이터세트에 레이블이 없는 문장 쌍만 있는 경우입니다. 주석이 있는 소스 데이터세트(예: QQP)로 Cross-Encoder를 학습하여 Augmented SBERT(도메인 전이) 전략의 발상을 확장할 수 있습니다. 이 Cross-Encoder를 사용해 레이블이 없는 특화된 데이터세트, 즉 대상 데이터세트에 레이블을 지정하세요. 마지막으로 [train_sts_qqp_crossdomain.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/data_augmentation/train_sts_qqp_crossdomain.py)에 나온 것처럼 레이블을 지정한 대상 데이터세트로 바이 인코더, 즉 SBERT를 학습합니다.
 
 ## 방법론

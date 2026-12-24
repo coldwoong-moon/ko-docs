@@ -15,12 +15,12 @@
 - **[train_cross_encoder_kd_mse.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/cross_encoder/training/distillation/train_cross_encoder_kd_mse.py)**
     이 예제에서는 작고 빠른 모델로 지식 증류를 사용해 교사 앙상블의 로짓 점수를 학습합니다. 이렇게 하면 18배 더 빠르면서도 대형 모델에 견줄 만한 성능을 얻습니다.
 
-    [`MSELoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.MSELoss)를 사용해 (쿼리, 답변) 쌍에 대해 예측한 학생 로짓과 미리 계산된 교사 로짓 사이의 거리를 최소화합니다.
+    [`MSELoss`](../../../../docs/package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.MSELoss)를 사용해 (쿼리, 답변) 쌍에 대해 예측한 학생 로짓과 미리 계산된 교사 로짓 사이의 거리를 최소화합니다.
 
 - **[train_cross_encoder_kd_margin_mse.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/cross_encoder/training/distillation/train_cross_encoder_kd_margin_mse.py)**
-    이전 스크립트와 같은 구성이지만, 앞에서 언급한 [Hostätter et al.](https://huggingface.co/papers/2010.02666)에서 사용한 [`MarginMSELoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.MarginMSELoss)를 사용합니다.
+    이전 스크립트와 같은 구성이지만, 앞에서 언급한 [Hostätter et al.](https://huggingface.co/papers/2010.02666)에서 사용한 [`MarginMSELoss`](../../../../docs/package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.MarginMSELoss)를 사용합니다.
 
-    [`MarginMSELoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.MarginMSELoss)는 (쿼리, 답변) 쌍과 미리 계산된 로짓이 아니라, (query, correct_answer, incorrect_answer) 트리플렛과 `teacher.predict([query, correct_answer]) - teacher.predict([query, incorrect_answer])`에 해당하는 미리 계산된 로짓으로 동작합니다. 간단히 말해 이 미리 계산된 로짓은 (query, correct_answer)와 (query, incorrect_answer)의 *차이*입니다.
+    [`MarginMSELoss`](../../../../docs/package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.MarginMSELoss)는 (쿼리, 답변) 쌍과 미리 계산된 로짓이 아니라, (query, correct_answer, incorrect_answer) 트리플렛과 `teacher.predict([query, correct_answer]) - teacher.predict([query, incorrect_answer])`에 해당하는 미리 계산된 로짓으로 동작합니다. 간단히 말해 이 미리 계산된 로짓은 (query, correct_answer)와 (query, incorrect_answer)의 *차이*입니다.
 
 
 ## 추론

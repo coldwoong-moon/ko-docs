@@ -549,7 +549,7 @@ session = Session(schema_engine)
 
 ## SQL 컴파일 캐싱
 
-버전 1.4에 추가: 이제 SQLAlchemy에는 Core와 ORM 모두에서 SQL 문 구성 요소를 SQL 문자열로 변환하는 데 드는 Python 계산 오버헤드를 상당히 줄이는 투명한 쿼리 캐싱 시스템이 있습니다. 소개는 [Transparent SQL Compilation Caching added to All DQL, DML Statements in Core, ORM](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-4639)를 참고하세요.
+버전 1.4에 추가: 이제 SQLAlchemy에는 Core와 ORM 모두에서 SQL 문 구성 요소를 SQL 문자열로 변환하는 데 드는 Python 계산 오버헤드를 상당히 줄이는 투명한 쿼리 캐싱 시스템이 있습니다. 소개는 [Core와 ORM의 모든 DQL, DML 문에 투명한 SQL 컴파일 캐싱 추가](../changelog/migration_14.md#change-4639)를 참고하세요.
 
 SQLAlchemy에는 SQL 컴파일러와 그 ORM 변형을 위한 포괄적인 캐싱 시스템이 포함되어 있습니다. 이 캐싱 시스템은 [`Engine`](#sqlalchemy.engine.Engine "sqlalchemy.engine.Engine") 안에서 투명하게 동작합니다. 주어진 Core나 ORM SQL 문의 SQL 컴파일 과정과, 그 문의 결과 가져오기 메커니즘을 조립하는 관련 계산은, 특정 구조가 엔진의 “컴파일된 캐시” 안에 남아 있는 동안 그 문 객체와 동일한 구조를 가진 다른 모든 객체에 대해 한 번만 일어납니다. “동일한 구조를 가진 문 객체”란 일반적으로 함수 안에서 생성되며 그 함수가 실행될 때마다 만들어지는 SQL 문에 해당합니다:
 
@@ -795,7 +795,7 @@ def limit_clause(self, select, **kw):
 
 위의 루틴은 `Select._limit` 정수 값과 `Select._offset` 정수 값을 SQL 문에 포함된 리터럴 정수로 렌더링합니다. 이는 SELECT 문의 LIMIT/OFFSET 절 안에서 바인드 매개변수를 사용하는 것을 지원하지 않는 데이터베이스의 흔한 요구 사항입니다. 그러나 [`Select`](selectable.md#sqlalchemy.sql.expression.Select "sqlalchemy.sql.expression.Select") 객체의 limit 정수 값과 offset 정수 값은 캐시 키의 일부가 아니므로, 초기 컴파일 단계 안에서 정수 값을 렌더링하는 것은 캐싱과 직접적으로 **호환되지 않습니다**. 따라서 limit/offset 값이 서로 다른 많은 [`Select`](selectable.md#sqlalchemy.sql.expression.Select "sqlalchemy.sql.expression.Select") 문이 올바른 값으로 렌더링되지 않습니다.
 
-위 코드를 고치려면 리터럴 정수를 SQLAlchemy의 [컴파일 후](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-4808) 기능으로 옮깁니다. 이 기능은 리터럴 정수를 초기 컴파일 단계 밖에서, 즉 문을 DBAPI에 보내기 전 실행 시점에 렌더링합니다. 컴파일 단계 안에서는 다음과 같이, LIMIT/OFFSET을 완전한 SQL 표현식으로 나타내는 `Select._limit_clause` 어트리뷰트 및 `Select._offset_clause` 어트리뷰트와 함께 [`BindParameter.render_literal_execute()`](sqlelement.md#sqlalchemy.sql.expression.BindParameter.render_literal_execute "sqlalchemy.sql.expression.BindParameter.render_literal_execute") 메서드를 사용하여 접근합니다:
+위 코드를 고치려면 리터럴 정수를 SQLAlchemy의 [컴파일 후](../changelog/migration_14.md#change-4808) 기능으로 옮깁니다. 이 기능은 리터럴 정수를 초기 컴파일 단계 밖에서, 즉 문을 DBAPI에 보내기 전 실행 시점에 렌더링합니다. 컴파일 단계 안에서는 다음과 같이, LIMIT/OFFSET을 완전한 SQL 표현식으로 나타내는 `Select._limit_clause` 어트리뷰트 및 `Select._offset_clause` 어트리뷰트와 함께 [`BindParameter.render_literal_execute()`](sqlelement.md#sqlalchemy.sql.expression.BindParameter.render_literal_execute "sqlalchemy.sql.expression.BindParameter.render_literal_execute") 메서드를 사용하여 접근합니다:
 
 ```python
 # 1.4 cache-compatible code
@@ -1161,7 +1161,7 @@ CacheKey(key=(
 
 ## INSERT 문의 “Insert Many Values” 동작
 
-버전 2.0에 추가: 샘플 성능 테스트를 포함한 변경에 관한 배경 설명은 [Optimized ORM bulk insert now implemented for all backends other than MySQL](https://docs.sqlalchemy.org/en/21/changelog/whatsnew_20.html#change-6047)을 참고하세요.
+버전 2.0에 추가: 샘플 성능 테스트를 포함한 변경에 관한 배경 설명은 [최적화된 ORM 대량 삽입이 이제 MySQL을 제외한 모든 백엔드에 구현됨](../changelog/whatsnew_20.md#change-6047)을 참고하세요.
 
 팁
 
@@ -2402,7 +2402,7 @@ registry.register("mysql.foodialect", "myapp.dialect", "MyMySQLDialect")
 
   더 보기
 
-  [The URL object is now immutable](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-5526) - [`CreateEnginePlugin`](#sqlalchemy.engine.CreateEnginePlugin "sqlalchemy.engine.CreateEnginePlugin")에 관한 참고 사항도 포함하는 [`URL`](engines.md#sqlalchemy.engine.URL "sqlalchemy.engine.URL") 변경 개요.
+  [URL 객체가 이제 불변임](../changelog/migration_14.md#change-5526) - [`CreateEnginePlugin`](#sqlalchemy.engine.CreateEnginePlugin "sqlalchemy.engine.CreateEnginePlugin")에 관한 참고 사항도 포함하는 [`URL`](engines.md#sqlalchemy.engine.URL "sqlalchemy.engine.URL") 변경 개요.
 
   엔진 생성 과정이 완료되어 [`Engine`](#sqlalchemy.engine.Engine "sqlalchemy.engine.Engine") 객체를 만들면, 이 객체는 [`CreateEnginePlugin.engine_created()`](#sqlalchemy.engine.CreateEnginePlugin.engine_created "sqlalchemy.engine.CreateEnginePlugin.engine_created") 훅을 통해 다시 플러그인에 전달됩니다. 이 훅에서 엔진을 추가로 변경할 수 있으며, 가장 일반적으로는 이벤트 설정(예: [Core 이벤트](events.md#core-event-toplevel)에 정의된 이벤트)이 포함됩니다.
 
@@ -3173,7 +3173,7 @@ registry.register("mysql.foodialect", "myapp.dialect", "MyMySQLDialect")
 
     더 보기
 
-    [ORM Query Unified with Core Select](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-unify-select)
+    [ORM Query가 Core Select와 통합됨](../changelog/migration_20.md#migration-20-unify-select)
 
     **반환:**
       [`Row`](#sqlalchemy.engine.Row "sqlalchemy.engine.Row") 객체, 또는 남은 행이 없으면 None입니다.
@@ -3580,7 +3580,7 @@ registry.register("mysql.foodialect", "myapp.dialect", "MyMySQLDialect")
 
     더 보기
 
-    [Row now represents individual column types directly without Tuple](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
+    [Row가 이제 Tuple 없이 개별 열 타입을 직접 나타냄](../changelog/migration_21.md#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
 
   ***method* [`sqlalchemy.engine.CursorResult.`](#sqlalchemy.engine.CursorResult)tuples() → [TupleResult](#sqlalchemy.engine.TupleResult "sqlalchemy.engine.result.TupleResult")[Tuple[Unpack[_Ts]]]**
     *상속 원본*: [`Result`](#sqlalchemy.engine.Result "sqlalchemy.engine.Result")의 [`Result.tuples()`](#sqlalchemy.engine.Result.tuples "sqlalchemy.engine.Result.tuples") 메서드
@@ -3598,7 +3598,7 @@ registry.register("mysql.foodialect", "myapp.dialect", "MyMySQLDialect")
 
     더 보기
 
-    [Row now represents individual column types directly without Tuple](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
+    [Row가 이제 Tuple 없이 개별 열 타입을 직접 나타냄](../changelog/migration_21.md#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
 
     [`Result.t`](#sqlalchemy.engine.Result.t "sqlalchemy.engine.Result.t") - 더 짧은 동의어
 
@@ -3898,7 +3898,7 @@ registry.register("mysql.foodialect", "myapp.dialect", "MyMySQLDialect")
 
     더 보기
 
-    [ORM Query Unified with Core Select](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-unify-select)
+    [ORM Query가 Core Select와 통합됨](../changelog/migration_20.md#migration-20-unify-select)
 
     **반환:**
       [`Row`](#sqlalchemy.engine.Row "sqlalchemy.engine.Row") 객체, 또는 남은 행이 없으면 None입니다.
@@ -4083,7 +4083,7 @@ registry.register("mysql.foodialect", "myapp.dialect", "MyMySQLDialect")
 
     더 보기
 
-    [Row now represents individual column types directly without Tuple](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
+    [Row가 이제 Tuple 없이 개별 열 타입을 직접 나타냄](../changelog/migration_21.md#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
 
   ***method* [`sqlalchemy.engine.Result.`](#sqlalchemy.engine.Result)tuples() → [TupleResult](#sqlalchemy.engine.TupleResult "sqlalchemy.engine.result.TupleResult")[Tuple[Unpack[_Ts]]]**
     반환되는 행에 “타입이 지정된 튜플” 타이핑 필터를 적용합니다.
@@ -4099,7 +4099,7 @@ registry.register("mysql.foodialect", "myapp.dialect", "MyMySQLDialect")
 
     더 보기
 
-    [Row now represents individual column types directly without Tuple](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
+    [Row가 이제 Tuple 없이 개별 열 타입을 직접 나타냄](../changelog/migration_21.md#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
 
     [`Result.t`](#sqlalchemy.engine.Result.t "sqlalchemy.engine.Result.t") - 더 짧은 동의어
 
@@ -4356,7 +4356,7 @@ registry.register("mysql.foodialect", "myapp.dialect", "MyMySQLDialect")
 
   [SELECT 문 사용하기](../tutorial/data_select.md#tutorial-selecting-data) - SELECT 문에서 행을 선택하는 예제를 포함합니다.
 
-  버전 1.4에서 변경: `RowProxy`의 이름을 [`Row`](#sqlalchemy.engine.Row "sqlalchemy.engine.Row")로 바꾸었습니다. [`Row`](#sqlalchemy.engine.Row "sqlalchemy.engine.Row")는 데이터의 최종 형태를 그 안에 담고 있다는 점에서 더 이상 “프록시” 객체가 아니며, 이제 대체로 이름 있는 튜플처럼 동작합니다. 매핑과 비슷한 기능은 [`Row._mapping`](#sqlalchemy.engine.Row._mapping "sqlalchemy.engine.Row._mapping") 어트리뷰트로 옮겨졌습니다. 이 변경의 배경은 [RowProxy is no longer a “proxy”; is now called Row and behaves like an enhanced named tuple](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-4710-core)를 참고하세요.
+  버전 1.4에서 변경: `RowProxy`의 이름을 [`Row`](#sqlalchemy.engine.Row "sqlalchemy.engine.Row")로 바꾸었습니다. [`Row`](#sqlalchemy.engine.Row "sqlalchemy.engine.Row")는 데이터의 최종 형태를 그 안에 담고 있다는 점에서 더 이상 “프록시” 객체가 아니며, 이제 대체로 이름 있는 튜플처럼 동작합니다. 매핑과 비슷한 기능은 [`Row._mapping`](#sqlalchemy.engine.Row._mapping "sqlalchemy.engine.Row._mapping") 어트리뷰트로 옮겨졌습니다. 이 변경의 배경은 [RowProxy는 더 이상 “프록시”가 아니며, 이제 Row라고 불리고 향상된 네임드 튜플처럼 동작함](../changelog/migration_14.md#change-4710-core)를 참고하세요.
 
   | Member Name | 설명 |
   | --- | --- |
@@ -4417,7 +4417,7 @@ registry.register("mysql.foodialect", "myapp.dialect", "MyMySQLDialect")
 
     더 보기
 
-    [Row now represents individual column types directly without Tuple](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
+    [Row가 이제 Tuple 없이 개별 열 타입을 직접 나타냄](../changelog/migration_21.md#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
 
     [`Result.t`](#sqlalchemy.engine.Result.t "sqlalchemy.engine.Result.t")
 
@@ -4435,7 +4435,7 @@ registry.register("mysql.foodialect", "myapp.dialect", "MyMySQLDialect")
 
     더 보기
 
-    [Row now represents individual column types directly without Tuple](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
+    [Row가 이제 Tuple 없이 개별 열 타입을 직접 나타냄](../changelog/migration_21.md#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
 
     [`Row._t`](#sqlalchemy.engine.Row._t "sqlalchemy.engine.Row._t") - 줄임 어트리뷰트 표기
 
@@ -4454,7 +4454,7 @@ registry.register("mysql.foodialect", "myapp.dialect", "MyMySQLDialect")
 
     더 보기
 
-    [Row now represents individual column types directly without Tuple](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
+    [Row가 이제 Tuple 없이 개별 열 타입을 직접 나타냄](../changelog/migration_21.md#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
 
   ***method* [`sqlalchemy.engine.Row.`](#sqlalchemy.engine.Row)tuple() → Tuple[Unpack[_Ts]]**
     이 [`Row`](#sqlalchemy.engine.Row "sqlalchemy.engine.Row")의 ‘튜플’ 형태를 반환합니다.
@@ -4465,7 +4465,7 @@ registry.register("mysql.foodialect", "myapp.dialect", "MyMySQLDialect")
 
     더 보기
 
-    [Row now represents individual column types directly without Tuple](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
+    [Row가 이제 Tuple 없이 개별 열 타입을 직접 나타냄](../changelog/migration_21.md#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
 
 ***class* sqlalchemy.engine.RowMapping**
   *상속 원본*: `sqlalchemy.engine._row_cy.BaseRow`, `collections.abc.Mapping`, `typing.Generic`

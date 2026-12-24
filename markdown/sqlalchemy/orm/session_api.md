@@ -546,7 +546,7 @@
 
         더 보기
 
-        [SQLAlchemy 2.0 - Major Migration Guide](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-toplevel)
+        [SQLAlchemy 2.0 - 주요 마이그레이션 가이드](../changelog/migration_20.md#migration-20-toplevel)
       - **info** – 이 [`Session`](#sqlalchemy.orm.Session "sqlalchemy.orm.Session")과 연관될 임의 데이터의 선택적 딕셔너리입니다. [`Session.info`](#sqlalchemy.orm.Session.info "sqlalchemy.orm.Session.info") 어트리뷰트를 통해 사용할 수 있습니다. 딕셔너리는 생성 시점에 복사되므로 [`Session`](#sqlalchemy.orm.Session "sqlalchemy.orm.Session")별 딕셔너리에 대한 수정은 해당 [`Session`](#sqlalchemy.orm.Session "sqlalchemy.orm.Session")에 로컬이라는 점에 유의하세요.
       - **query_cls** – [`Session.query()`](#sqlalchemy.orm.Session.query "sqlalchemy.orm.Session.query") 메서드가 반환하는 새 Query 객체를 생성하는 데 사용해야 하는 클래스입니다. 기본값은 [`Query`](queryguide/query.md#sqlalchemy.orm.Query "sqlalchemy.orm.Query")입니다.
       - **twophase** – `True`이면 모든 트랜잭션은 “2단계” 트랜잭션, 즉 XID와 함께 사용 중인 데이터베이스의 “2단계” 의미 체계를 사용하는 트랜잭션으로 시작됩니다. [`commit()`](#sqlalchemy.orm.Session.commit "sqlalchemy.orm.Session.commit") 중에 연결된 모든 데이터베이스에 [`flush()`](#sqlalchemy.orm.Session.flush "sqlalchemy.orm.Session.flush")가 실행된 후, 각 데이터베이스의 [`TwoPhaseTransaction`](../core/connections.md#sqlalchemy.engine.TwoPhaseTransaction "sqlalchemy.engine.TwoPhaseTransaction")에서 [`TwoPhaseTransaction.prepare()`](../core/connections.md#sqlalchemy.engine.TwoPhaseTransaction.prepare "sqlalchemy.engine.TwoPhaseTransaction.prepare") 메서드가 호출됩니다. 이를 통해 각 트랜잭션이 커밋되기 전에 각 데이터베이스가 전체 트랜잭션을 롤백할 수 있습니다.

@@ -8,7 +8,7 @@
 
 Docker Engine의 플러그인 시스템을 사용하면 Docker Engine으로 플러그인을 설치, 시작, 중지, 제거할 수 있습니다.
 
-레거시(비관리형) 플러그인에 대한 정보는 [레거시 Docker Engine 플러그인 이해하기](https://docs.docker.com/engine/extend/legacy_plugins/)를 참고하세요.
+레거시(비관리형) 플러그인에 대한 정보는 [레거시 Docker Engine 플러그인 이해하기](legacy_plugins.md)를 참고하세요.
 
 !!! note "Note"
 
@@ -109,7 +109,7 @@ Docker Engine의 플러그인 시스템을 사용하면 Docker Engine으로 플�
     sshvolume
     ```
 
-플러그인을 비활성화하려면 `docker plugin disable` 명령을 사용합니다. 완전히 제거하려면 `docker plugin remove` 명령을 사용합니다. 사용할 수 있는 다른 명령과 옵션은 [명령줄 레퍼런스](https://docs.docker.com/reference/cli/docker/)를 참고하세요.
+플러그인을 비활성화하려면 `docker plugin disable` 명령을 사용합니다. 완전히 제거하려면 `docker plugin remove` 명령을 사용합니다. 사용할 수 있는 다른 명령과 옵션은 [명령줄 레퍼런스](../../reference/cli/docker/index.md)를 참고하세요.
 
 ## 플러그인 개발하기
 

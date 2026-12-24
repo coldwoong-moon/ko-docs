@@ -45,7 +45,7 @@ Sparse Encoder 모델 학습에는 4~6개의 구성 요소가 필요합니다.
 
 
 ## 모델
-Sparse Encoder 모델은 일련의 [모듈](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html), [Sparse Encoder 전용 모듈](https://www.sbert.net/docs/package_reference/sparse_encoder/modules.html), [사용자 정의 모듈](../sentence_transformer/usage/custom_models.md#advanced-custom-modules)로 구성되어 유연성이 높습니다. SparseEncoder 모델을 추가로 파인튜닝하려는 경우(예: [modules.json 파일](https://huggingface.co/naver/splade-cocondenser-ensembledistil/blob/main/modules.json)이 있는 경우)에는 어떤 모듈이 사용되는지 신경 쓰지 않아도 됩니다.
+Sparse Encoder 모델은 일련의 [모듈](../package_reference/sentence_transformer/modules.md), [Sparse Encoder 전용 모듈](../package_reference/sparse_encoder/modules.md), [사용자 정의 모듈](../sentence_transformer/usage/custom_models.md#advanced-custom-modules)로 구성되어 유연성이 높습니다. SparseEncoder 모델을 추가로 파인튜닝하려는 경우(예: [modules.json 파일](https://huggingface.co/naver/splade-cocondenser-ensembledistil/blob/main/modules.json)이 있는 경우)에는 어떤 모듈이 사용되는지 신경 쓰지 않아도 됩니다.
 
 ```python
 from sentence_transformers import SparseEncoder
@@ -57,12 +57,12 @@ model = SparseEncoder("naver/splade-cocondenser-ensembledistil")
 
 === "Splade"
 
-    Splade 모델은 `transformer_task="fill-mask"`를 지정한 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 모듈과 그 뒤에 오는 [`SpladePooling`](https://www.sbert.net/docs/package_reference/sparse_encoder/modules.html#sentence_transformers.sparse_encoder.modules.SpladePooling) 모듈을 사용합니다. 전자는 사전 학습된 [마스크드 언어 모델링 트랜스포머 모델](https://huggingface.co/models?pipeline_tag=fill-mask)(예: [BERT](https://huggingface.co/google-bert/bert-base-uncased), [RoBERTa](https://huggingface.co/FacebookAI/roberta-base), [DistilBERT](https://huggingface.co/distilbert/distilbert-base-uncased), [ModernBERT](https://huggingface.co/answerdotai/ModernBERT-base) 등)을 불러오고, 후자는 마스크드 언어 모델링 헤드의 출력을 풀링해 어휘 크기의 희소 임베딩 하나를 생성합니다.
+    Splade 모델은 `transformer_task="fill-mask"`를 지정한 [`Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 모듈과 그 뒤에 오는 [`SpladePooling`](../package_reference/sparse_encoder/modules.md#sentence_transformers.sparse_encoder.modules.SpladePooling) 모듈을 사용합니다. 전자는 사전 학습된 [마스크드 언어 모델링 트랜스포머 모델](https://huggingface.co/models?pipeline_tag=fill-mask)(예: [BERT](https://huggingface.co/google-bert/bert-base-uncased), [RoBERTa](https://huggingface.co/FacebookAI/roberta-base), [DistilBERT](https://huggingface.co/distilbert/distilbert-base-uncased), [ModernBERT](https://huggingface.co/answerdotai/ModernBERT-base) 등)을 불러오고, 후자는 마스크드 언어 모델링 헤드의 출력을 풀링해 어휘 크기의 희소 임베딩 하나를 생성합니다.
 
     !!! info "문서"
 
-        - [`sentence_transformers.base.modules.Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer)
-        - [`sentence_transformers.sparse_encoder.modules.SpladePooling`](https://www.sbert.net/docs/package_reference/sparse_encoder/modules.html#sentence_transformers.sparse_encoder.modules.SpladePooling)
+        - [`sentence_transformers.base.modules.Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer)
+        - [`sentence_transformers.sparse_encoder.modules.SpladePooling`](../package_reference/sparse_encoder/modules.md#sentence_transformers.sparse_encoder.modules.SpladePooling)
 
     ```python
     from sentence_transformers import SparseEncoder
@@ -96,14 +96,14 @@ model = SparseEncoder("naver/splade-cocondenser-ensembledistil")
 
 === "Inference-free Splade"
 
-    추론이 필요 없는(inference-free) Splade는 쿼리와 문서에 서로 다른 모듈을 쓰는 [`Router`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Router) 모듈을 사용합니다. 보통 이 유형의 아키텍처에서 문서 부분은 전통적인 Splade 아키텍처(`transformer_task="fill-mask"`를 지정한 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer)와 그 뒤의 [`SpladePooling`](https://www.sbert.net/docs/package_reference/sparse_encoder/modules.html#sentence_transformers.sparse_encoder.modules.SpladePooling) 모듈)이고, 쿼리 부분은 쿼리의 각 토큰에 대해 미리 계산된 점수를 반환하기만 하는 [`SparseStaticEmbedding`](https://www.sbert.net/docs/package_reference/sparse_encoder/modules.html#sentence_transformers.sparse_encoder.modules.SparseStaticEmbedding) 모듈입니다.
+    추론이 필요 없는(inference-free) Splade는 쿼리와 문서에 서로 다른 모듈을 쓰는 [`Router`](../package_reference/base/modules.md#sentence_transformers.base.modules.Router) 모듈을 사용합니다. 보통 이 유형의 아키텍처에서 문서 부분은 전통적인 Splade 아키텍처(`transformer_task="fill-mask"`를 지정한 [`Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer)와 그 뒤의 [`SpladePooling`](../package_reference/sparse_encoder/modules.md#sentence_transformers.sparse_encoder.modules.SpladePooling) 모듈)이고, 쿼리 부분은 쿼리의 각 토큰에 대해 미리 계산된 점수를 반환하기만 하는 [`SparseStaticEmbedding`](../package_reference/sparse_encoder/modules.md#sentence_transformers.sparse_encoder.modules.SparseStaticEmbedding) 모듈입니다.
 
     !!! info "문서"
 
-        - [`sentence_transformers.base.modules.Router`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Router)
-        - [`sentence_transformers.sparse_encoder.modules.SparseStaticEmbedding`](https://www.sbert.net/docs/package_reference/sparse_encoder/modules.html#sentence_transformers.sparse_encoder.modules.SparseStaticEmbedding)
-        - [`sentence_transformers.base.modules.Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer)
-        - [`sentence_transformers.sparse_encoder.modules.SpladePooling`](https://www.sbert.net/docs/package_reference/sparse_encoder/modules.html#sentence_transformers.sparse_encoder.modules.SpladePooling)
+        - [`sentence_transformers.base.modules.Router`](../package_reference/base/modules.md#sentence_transformers.base.modules.Router)
+        - [`sentence_transformers.sparse_encoder.modules.SparseStaticEmbedding`](../package_reference/sparse_encoder/modules.md#sentence_transformers.sparse_encoder.modules.SparseStaticEmbedding)
+        - [`sentence_transformers.base.modules.Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer)
+        - [`sentence_transformers.sparse_encoder.modules.SpladePooling`](../package_reference/sparse_encoder/modules.md#sentence_transformers.sparse_encoder.modules.SpladePooling)
 
     ```python
     from sentence_transformers import SparseEncoder
@@ -145,7 +145,7 @@ model = SparseEncoder("naver/splade-cocondenser-ensembledistil")
 
     !!! note
 
-        [`Router`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Router) 모듈이 있는 모델을 학습할 때는 [`SparseEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/sparse_encoder/training_args.html#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments)의 `router_mapping` 인수로 학습 데이터세트의 열을 올바른 경로("query" 또는 "document")에 매핑해야 합니다. 예를 들어 데이터세트의 열이 `["question", "answer"]`라면 다음 매핑을 사용할 수 있습니다.
+        [`Router`](../package_reference/base/modules.md#sentence_transformers.base.modules.Router) 모듈이 있는 모델을 학습할 때는 [`SparseEncoderTrainingArguments`](../package_reference/sparse_encoder/training_args.md#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments)의 `router_mapping` 인수로 학습 데이터세트의 열을 올바른 경로("query" 또는 "document")에 매핑해야 합니다. 예를 들어 데이터세트의 열이 `["question", "answer"]`라면 다음 매핑을 사용할 수 있습니다.
 
         ```python
         args = SparseEncoderTrainingArguments(
@@ -157,7 +157,7 @@ model = SparseEncoder("naver/splade-cocondenser-ensembledistil")
         )
         ```
 
-        또한 SparseStaticEmbedding 모듈에는 모델의 나머지 부분보다 훨씬 높은 학습률을 사용하기를 권장합니다. 이를 위해 [`SparseEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/sparse_encoder/training_args.html#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments)의 `learning_rate_mapping` 인수로 매개변수 패턴을 학습률에 매핑해야 합니다. 예를 들어 SparseStaticEmbedding 모듈에는 학습률 `1e-3`을, 모델의 나머지 부분에는 `2e-5`를 사용하려면 다음과 같이 합니다.
+        또한 SparseStaticEmbedding 모듈에는 모델의 나머지 부분보다 훨씬 높은 학습률을 사용하기를 권장합니다. 이를 위해 [`SparseEncoderTrainingArguments`](../package_reference/sparse_encoder/training_args.md#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments)의 `learning_rate_mapping` 인수로 매개변수 패턴을 학습률에 매핑해야 합니다. 예를 들어 SparseStaticEmbedding 모듈에는 학습률 `1e-3`을, 모델의 나머지 부분에는 `2e-5`를 사용하려면 다음과 같이 합니다.
 
         ```python
         args = SparseEncoderTrainingArguments(
@@ -171,13 +171,13 @@ model = SparseEncoder("naver/splade-cocondenser-ensembledistil")
 
 === "Contrastive Sparse Representation (CSR)"
 
-    대조적 희소 표현(Contrastive Sparse Representation, CSR) 모델은 밀집 Sentence Transformer 모델 위에 [`SparseAutoEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/modules.html#sentence_transformers.sparse_encoder.modules.SparseAutoEncoder) 모듈을 적용합니다. 밀집 모델은 보통 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer)와 그 뒤의 [`Pooling`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Pooling) 모듈로 구성됩니다. 다음과 같이 처음부터 초기화할 수 있습니다.
+    대조적 희소 표현(Contrastive Sparse Representation, CSR) 모델은 밀집 Sentence Transformer 모델 위에 [`SparseAutoEncoder`](../package_reference/sparse_encoder/modules.md#sentence_transformers.sparse_encoder.modules.SparseAutoEncoder) 모듈을 적용합니다. 밀집 모델은 보통 [`Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer)와 그 뒤의 [`Pooling`](../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Pooling) 모듈로 구성됩니다. 다음과 같이 처음부터 초기화할 수 있습니다.
 
     !!! info "문서"
 
-        - [`sentence_transformers.base.modules.Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer)
-        - [`sentence_transformers.sentence_transformer.modules.Pooling`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Pooling)
-        - [`sentence_transformers.sparse_encoder.modules.SparseAutoEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/modules.html#sentence_transformers.sparse_encoder.modules.SparseAutoEncoder)
+        - [`sentence_transformers.base.modules.Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer)
+        - [`sentence_transformers.sentence_transformer.modules.Pooling`](../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Pooling)
+        - [`sentence_transformers.sparse_encoder.modules.SparseAutoEncoder`](../package_reference/sparse_encoder/modules.md#sentence_transformers.sparse_encoder.modules.SparseAutoEncoder)
 
     ```python
     from sentence_transformers import SparseEncoder
@@ -312,7 +312,7 @@ model = SparseEncoder("naver/splade-cocondenser-ensembledistil")
 1. [손실 개요](loss_overview.md) 표에 따라 손실 함수에 *레이블*이 필요하다면, 데이터세트에 **이름이 "label" 또는 "score"인 열**이 있어야 합니다. 이 열이 자동으로 레이블로 사용됩니다.
 2. 이름이 "label"이나 "score"가 아닌 모든 열은 [손실 개요](loss_overview.md) 표에 따른 *입력*으로 간주됩니다. 나머지 열의 수는 선택한 손실의 유효한 입력 수와 일치해야 합니다. 이 열들의 이름은 **상관없고** **순서만 중요합니다**.
 
-예를 들어 열이 `["text1", "text2", "label"]`이고 "label" 열에 0과 1 사이의 부동소수점 유사도 점수가 있는 데이터세트는 [`SparseCoSENTLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseCoSENTLoss), [`SparseAnglELoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseAnglELoss), [`SparseCosineSimilarityLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseCosineSimilarityLoss)와 함께 사용할 수 있습니다. 그 이유는 다음과 같습니다.
+예를 들어 열이 `["text1", "text2", "label"]`이고 "label" 열에 0과 1 사이의 부동소수점 유사도 점수가 있는 데이터세트는 [`SparseCoSENTLoss`](../package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseCoSENTLoss), [`SparseAnglELoss`](../package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseAnglELoss), [`SparseCosineSimilarityLoss`](../package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseCosineSimilarityLoss)와 함께 사용할 수 있습니다. 그 이유는 다음과 같습니다.
 
 1. 이 손실 함수에 필요한 "label" 열이 있습니다.
 2. 레이블이 아닌 열이 이 손실 함수에 필요한 수와 정확히 같은 2개입니다.
@@ -329,15 +329,15 @@ model = SparseEncoder("naver/splade-cocondenser-ensembledistil")
 
 !!! warning
 
-    [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)를 학습하려면 아키텍처에 따라 [`SpladeLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SpladeLoss)나 [`CSRLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.CSRLoss)가 필요합니다. 이들은 주 손실 함수 위에 희소성 정규화를 추가하는 래퍼 손실이며, 주 손실 함수는 매개변수로 제공해야 합니다. 독립적으로 사용할 수 있는 손실은 [`SparseMSELoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseMSELoss)뿐입니다. 이 손실은 교사의 희소 임베딩을 직접 복사해 희소성을 보장하는 임베딩 수준의 증류를 수행합니다.
+    [`SparseEncoder`](../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)를 학습하려면 아키텍처에 따라 [`SpladeLoss`](../package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SpladeLoss)나 [`CSRLoss`](../package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.CSRLoss)가 필요합니다. 이들은 주 손실 함수 위에 희소성 정규화를 추가하는 래퍼 손실이며, 주 손실 함수는 매개변수로 제공해야 합니다. 독립적으로 사용할 수 있는 손실은 [`SparseMSELoss`](../package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseMSELoss)뿐입니다. 이 손실은 교사의 희소 임베딩을 직접 복사해 희소성을 보장하는 임베딩 수준의 증류를 수행합니다.
 
-대부분의 손실 함수는 다음과 같이 학습할 [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)와 몇 가지 선택적 매개변수만으로 초기화할 수 있습니다.
+대부분의 손실 함수는 다음과 같이 학습할 [`SparseEncoder`](../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)와 몇 가지 선택적 매개변수만으로 초기화할 수 있습니다.
 
 !!! info "문서"
 
-    - [`sentence_transformers.sparse_encoder.losses.SpladeLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SpladeLoss)
-    - [`sentence_transformers.sparse_encoder.losses.CSRLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.CSRLoss)
-    - [손실 API 레퍼런스](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html)
+    - [`sentence_transformers.sparse_encoder.losses.SpladeLoss`](../package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SpladeLoss)
+    - [`sentence_transformers.sparse_encoder.losses.CSRLoss`](../package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.CSRLoss)
+    - [손실 API 레퍼런스](../package_reference/sparse_encoder/losses.md)
     - [손실 개요](loss_overview.md)
 
 ```python
@@ -372,7 +372,7 @@ Dataset({
 
 ## 학습 인수
 
-[`SparseEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/sparse_encoder/training_args.html#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments) 클래스로 학습 성능에 영향을 주는 매개변수를 지정하고 추적/디버깅 매개변수를 정의할 수 있습니다. 선택 사항이지만 여러 유용한 인수를 실험해 보기를 강력히 권장합니다.
+[`SparseEncoderTrainingArguments`](../package_reference/sparse_encoder/training_args.md#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments) 클래스로 학습 성능에 영향을 주는 매개변수를 지정하고 추적/디버깅 매개변수를 정의할 수 있습니다. 선택 사항이지만 여러 유용한 인수를 실험해 보기를 강력히 권장합니다.
 
 
 **학습 성능을 높이는 주요 학습 인수**
@@ -381,7 +381,7 @@ Dataset({
 **학습 성능을 관찰하는 주요 학습 인수**
 
 
-[`SparseEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/sparse_encoder/training_args.html#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments)를 초기화하는 예는 다음과 같습니다.
+[`SparseEncoderTrainingArguments`](../package_reference/sparse_encoder/training_args.md#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments)를 초기화하는 예는 다음과 같습니다.
 
 
 ```python
@@ -410,22 +410,22 @@ args = SparseEncoderTrainingArguments(
 
 ## 평가기
 
-학습 중 평가 손실을 얻기 위해 [`SparseEncoderTrainer`](https://www.sbert.net/docs/package_reference/sparse_encoder/trainer.html#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer)에 `eval_dataset`을 제공할 수 있지만, 학습 중에 더 구체적인 지표를 얻는 것도 유용할 수 있습니다. 이를 위해 평가기로 학습 전, 학습 중, 학습 후에 유용한 지표로 모델의 성능을 평가할 수 있습니다. `eval_dataset`과 평가기를 둘 다 사용하거나, 하나만 사용하거나, 둘 다 사용하지 않을 수 있습니다. 이들은 `eval_strategy`와 `eval_steps` [학습 인수](#training-arguments)에 따라 평가합니다. [분산 데이터 병렬(DDP) 학습](../sentence_transformer/training/distributed.md) 중에는 트레이너가 평가기의 추론을 학습 프로세스 전체에 자동으로 분배합니다.
+학습 중 평가 손실을 얻기 위해 [`SparseEncoderTrainer`](../package_reference/sparse_encoder/trainer.md#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer)에 `eval_dataset`을 제공할 수 있지만, 학습 중에 더 구체적인 지표를 얻는 것도 유용할 수 있습니다. 이를 위해 평가기로 학습 전, 학습 중, 학습 후에 유용한 지표로 모델의 성능을 평가할 수 있습니다. `eval_dataset`과 평가기를 둘 다 사용하거나, 하나만 사용하거나, 둘 다 사용하지 않을 수 있습니다. 이들은 `eval_strategy`와 `eval_steps` [학습 인수](#training-arguments)에 따라 평가합니다. [분산 데이터 병렬(DDP) 학습](../sentence_transformer/training/distributed.md) 중에는 트레이너가 평가기의 추론을 학습 프로세스 전체에 자동으로 분배합니다.
 
 Sparse Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평가기는 다음과 같습니다.
 
 | 평가기 | 필요한 데이터 |
 |---|---|
-| [`SparseBinaryClassificationEvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseBinaryClassificationEvaluator) | 클래스 레이블이 있는 쌍. |
-| [`SparseEmbeddingSimilarityEvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseEmbeddingSimilarityEvaluator) | 유사도 점수가 있는 쌍. |
-| [`SparseInformationRetrievalEvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseInformationRetrievalEvaluator) | 쿼리(qid => question), 말뭉치(cid => document), 관련 문서(qid => set[cid]). |
-| [`SparseNanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseNanoBEIREvaluator) | 데이터가 필요하지 않음. |
-| [`SparseMSEEvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseMSEEvaluator) | 교사 모델로 임베딩할 원본 문장과 학생 모델로 임베딩할 대상 문장. 같은 텍스트여도 됨. |
-| [`SparseRerankingEvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseRerankingEvaluator) | `{'query': '...', 'positive': [...], 'negative': [...]}` 딕셔너리의 리스트. |
-| [`SparseTranslationEvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseTranslationEvaluator) | 서로 다른 두 언어로 된 문장 쌍. |
-| [`SparseTripletEvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseTripletEvaluator) | (anchor, positive, negative) 쌍. |
+| [`SparseBinaryClassificationEvaluator`](../package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseBinaryClassificationEvaluator) | 클래스 레이블이 있는 쌍. |
+| [`SparseEmbeddingSimilarityEvaluator`](../package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseEmbeddingSimilarityEvaluator) | 유사도 점수가 있는 쌍. |
+| [`SparseInformationRetrievalEvaluator`](../package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseInformationRetrievalEvaluator) | 쿼리(qid => question), 말뭉치(cid => document), 관련 문서(qid => set[cid]). |
+| [`SparseNanoBEIREvaluator`](../package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseNanoBEIREvaluator) | 데이터가 필요하지 않음. |
+| [`SparseMSEEvaluator`](../package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseMSEEvaluator) | 교사 모델로 임베딩할 원본 문장과 학생 모델로 임베딩할 대상 문장. 같은 텍스트여도 됨. |
+| [`SparseRerankingEvaluator`](../package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseRerankingEvaluator) | `{'query': '...', 'positive': [...], 'negative': [...]}` 딕셔너리의 리스트. |
+| [`SparseTranslationEvaluator`](../package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseTranslationEvaluator) | 서로 다른 두 언어로 된 문장 쌍. |
+| [`SparseTripletEvaluator`](../package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseTripletEvaluator) | (anchor, positive, negative) 쌍. |
 
-또한 여러 평가기를 [`SparseEncoderTrainer`](https://www.sbert.net/docs/package_reference/sparse_encoder/trainer.html#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer)에 전달할 수 있는 하나의 평가기로 결합하려면 [`SequentialEvaluator`](https://www.sbert.net/docs/package_reference/base/evaluation.html#sentence_transformers.base.evaluation.SequentialEvaluator)를 사용해야 합니다.
+또한 여러 평가기를 [`SparseEncoderTrainer`](../package_reference/sparse_encoder/trainer.md#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer)에 전달할 수 있는 하나의 평가기로 결합하려면 [`SequentialEvaluator`](../package_reference/base/evaluation.md#sentence_transformers.base.evaluation.SequentialEvaluator)를 사용해야 합니다.
 
 이런 평가기를 직접 준비하는 데 필요한 평가 데이터가 없어도, 일반적인 벤치마크에서 모델의 성능이 얼마나 좋은지 추적하고 싶을 때가 있습니다. 이런 경우 Hugging Face의 데이터로 다음 평가기를 사용할 수 있습니다.
 
@@ -433,7 +433,7 @@ Sparse Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
 
     !!! info "문서"
 
-        - [`sentence_transformers.sparse_encoder.evaluation.SparseNanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseNanoBEIREvaluator)
+        - [`sentence_transformers.sparse_encoder.evaluation.SparseNanoBEIREvaluator`](../package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseNanoBEIREvaluator)
 
     ```python
     from sentence_transformers.sparse_encoder.evaluation import SparseNanoBEIREvaluator
@@ -450,8 +450,8 @@ Sparse Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
     !!! info "문서"
 
         - [sentence-transformers/stsb](https://huggingface.co/datasets/sentence-transformers/stsb)
-        - [`sentence_transformers.sparse_encoder.evaluation.SparseEmbeddingSimilarityEvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseEmbeddingSimilarityEvaluator)
-        - [`sentence_transformers.util.similarity.SimilarityFunction`](https://www.sbert.net/docs/package_reference/util/similarity.html#sentence_transformers.util.similarity.SimilarityFunction)
+        - [`sentence_transformers.sparse_encoder.evaluation.SparseEmbeddingSimilarityEvaluator`](../package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseEmbeddingSimilarityEvaluator)
+        - [`sentence_transformers.util.similarity.SimilarityFunction`](../package_reference/util/similarity.md#sentence_transformers.util.similarity.SimilarityFunction)
 
     ```python
     from datasets import load_dataset
@@ -478,8 +478,8 @@ Sparse Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
     !!! info "문서"
 
         - [sentence-transformers/all-nli](https://huggingface.co/datasets/sentence-transformers/all-nli)
-        - [`sentence_transformers.sparse_encoder.evaluation.SparseTripletEvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseTripletEvaluator)
-        - [`sentence_transformers.util.similarity.SimilarityFunction`](https://www.sbert.net/docs/package_reference/util/similarity.html#sentence_transformers.util.similarity.SimilarityFunction)
+        - [`sentence_transformers.sparse_encoder.evaluation.SparseTripletEvaluator`](../package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseTripletEvaluator)
+        - [`sentence_transformers.util.similarity.SimilarityFunction`](../package_reference/util/similarity.md#sentence_transformers.util.similarity.SimilarityFunction)
 
     ```python
     from datasets import load_dataset
@@ -511,33 +511,33 @@ Sparse Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
 
 ## 트레이너
 
-[`SparseEncoderTrainer`](https://www.sbert.net/docs/package_reference/sparse_encoder/trainer.html#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer)는 앞의 모든 구성 요소가 합쳐지는 곳입니다. 트레이너에 모델, 학습 인수(선택 사항), 학습 데이터세트, 평가 데이터세트(선택 사항), 손실 함수, 평가기(선택 사항)를 지정하기만 하면 학습을 시작할 수 있습니다. 이 모든 구성 요소가 합쳐진 스크립트를 살펴보겠습니다.
+[`SparseEncoderTrainer`](../package_reference/sparse_encoder/trainer.md#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer)는 앞의 모든 구성 요소가 합쳐지는 곳입니다. 트레이너에 모델, 학습 인수(선택 사항), 학습 데이터세트, 평가 데이터세트(선택 사항), 손실 함수, 평가기(선택 사항)를 지정하기만 하면 학습을 시작할 수 있습니다. 이 모든 구성 요소가 합쳐진 스크립트를 살펴보겠습니다.
 
 === "SPLADE"
 
     !!! info "문서"
 
-        1. [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)
+        1. [`SparseEncoder`](../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)
 
-            1. [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer)
+            1. [`Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer)
 
-            2. [`SpladePooling`](https://www.sbert.net/docs/package_reference/sparse_encoder/modules.html#sentence_transformers.sparse_encoder.modules.SpladePooling)
+            2. [`SpladePooling`](../package_reference/sparse_encoder/modules.md#sentence_transformers.sparse_encoder.modules.SpladePooling)
 
-        2. [`SparseEncoderModelCardData`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model_card.SparseEncoderModelCardData)
+        2. [`SparseEncoderModelCardData`](../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model_card.SparseEncoderModelCardData)
 
         3. [`load_dataset()`](https://huggingface.co/docs/datasets/main/en/package_reference/loading_methods#datasets.load_dataset)
 
-        4. [`SparseMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)
+        4. [`SparseMultipleNegativesRankingLoss`](../package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)
 
-        5. [`SparseEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/sparse_encoder/training_args.html#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments)
+        5. [`SparseEncoderTrainingArguments`](../package_reference/sparse_encoder/training_args.md#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments)
 
-        6. [`SparseTripletEvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseTripletEvaluator)
+        6. [`SparseTripletEvaluator`](../package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseTripletEvaluator)
 
-        7. [`SparseEncoderTrainer`](https://www.sbert.net/docs/package_reference/sparse_encoder/trainer.html#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer)
+        7. [`SparseEncoderTrainer`](../package_reference/sparse_encoder/trainer.md#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer)
 
-        8. [`SparseEncoder.save_pretrained`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.save_pretrained)
+        8. [`SparseEncoder.save_pretrained`](../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.save_pretrained)
 
-        9. [`SparseEncoder.push_to_hub`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.push_to_hub)
+        9. [`SparseEncoder.push_to_hub`](../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.push_to_hub)
 
         - [학습 예제](training/examples.md)
 
@@ -637,31 +637,31 @@ Sparse Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
 
     !!! info "문서"
 
-        1. [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)
+        1. [`SparseEncoder`](../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)
 
-            1. [`SparseStaticEmbedding`](https://www.sbert.net/docs/package_reference/sparse_encoder/modules.html#sentence_transformers.sparse_encoder.modules.SparseStaticEmbedding)
+            1. [`SparseStaticEmbedding`](../package_reference/sparse_encoder/modules.md#sentence_transformers.sparse_encoder.modules.SparseStaticEmbedding)
 
-            2. [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer)
+            2. [`Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer)
 
-            3. [`SpladePooling`](https://www.sbert.net/docs/package_reference/sparse_encoder/modules.html#sentence_transformers.sparse_encoder.modules.SpladePooling)
+            3. [`SpladePooling`](../package_reference/sparse_encoder/modules.md#sentence_transformers.sparse_encoder.modules.SpladePooling)
 
-            4. [`Router`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Router)
+            4. [`Router`](../package_reference/base/modules.md#sentence_transformers.base.modules.Router)
 
-        2. [`SparseEncoderModelCardData`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model_card.SparseEncoderModelCardData)
+        2. [`SparseEncoderModelCardData`](../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model_card.SparseEncoderModelCardData)
 
         3. [`load_dataset()`](https://huggingface.co/docs/datasets/main/en/package_reference/loading_methods#datasets.load_dataset)
 
-        4. [`SparseMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)
+        4. [`SparseMultipleNegativesRankingLoss`](../package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseMultipleNegativesRankingLoss)
 
-        5. [`SparseEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/sparse_encoder/training_args.html#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments)
+        5. [`SparseEncoderTrainingArguments`](../package_reference/sparse_encoder/training_args.md#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments)
 
-        6. [`SparseTripletEvaluator`](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html#sentence_transformers.sparse_encoder.evaluation.SparseTripletEvaluator)
+        6. [`SparseTripletEvaluator`](../package_reference/sparse_encoder/evaluation.md#sentence_transformers.sparse_encoder.evaluation.SparseTripletEvaluator)
 
-        7. [`SparseEncoderTrainer`](https://www.sbert.net/docs/package_reference/sparse_encoder/trainer.html#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer)
+        7. [`SparseEncoderTrainer`](../package_reference/sparse_encoder/trainer.md#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer)
 
-        8. [`SparseEncoder.save_pretrained`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.save_pretrained)
+        8. [`SparseEncoder.save_pretrained`](../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.save_pretrained)
 
-        9. [`SparseEncoder.push_to_hub`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.push_to_hub)
+        9. [`SparseEncoder.push_to_hub`](../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.push_to_hub)
 
         - [학습 예제](training/examples.md)
 
@@ -780,7 +780,7 @@ Sparse Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
 
 이 Sparse Encoder 트레이너는 다음과 같은 여러 [`transformers.TrainerCallback`](https://huggingface.co/docs/transformers/main/en/main_classes/trainer#transformers.TrainerCallback) 서브클래스를 통합해 지원합니다.
 
-- [`SpladeRegularizerWeightSchedulerCallback`](https://www.sbert.net/docs/package_reference/sparse_encoder/callbacks.html#sentence_transformers.sparse_encoder.callbacks.splade_callbacks.SpladeRegularizerWeightSchedulerCallback): 학습 중에 [`SpladeLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SpladeLoss) 손실의 람다 매개변수를 스케줄링합니다.
+- [`SpladeRegularizerWeightSchedulerCallback`](../package_reference/sparse_encoder/callbacks.md#sentence_transformers.sparse_encoder.callbacks.splade_callbacks.SpladeRegularizerWeightSchedulerCallback): 학습 중에 [`SpladeLoss`](../package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SpladeLoss) 손실의 람다 매개변수를 스케줄링합니다.
 
 - [`WandbCallback`](https://huggingface.co/docs/transformers/main/en/main_classes/callback#transformers.integrations.WandbCallback): `wandb`가 설치되어 있으면 학습 지표를 W&B에 자동으로 기록합니다.
 
@@ -794,12 +794,12 @@ Sparse Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
 
 ## 다중 데이터세트 학습
 
-최고 성능의 모델은 여러 데이터세트를 한꺼번에 사용해 학습합니다. 보통은 데이터세트마다 형식이 달라 상당히 까다롭습니다. 그러나 [`SparseEncoderTrainer`](https://www.sbert.net/docs/package_reference/sparse_encoder/trainer.html#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer)는 각 데이터세트를 같은 형식으로 변환하지 않고도 여러 데이터세트로 학습할 수 있습니다. 데이터세트마다 다른 손실 함수를 적용할 수도 있습니다. 여러 데이터세트로 학습하는 단계는 다음과 같습니다.
+최고 성능의 모델은 여러 데이터세트를 한꺼번에 사용해 학습합니다. 보통은 데이터세트마다 형식이 달라 상당히 까다롭습니다. 그러나 [`SparseEncoderTrainer`](../package_reference/sparse_encoder/trainer.md#sentence_transformers.sparse_encoder.trainer.SparseEncoderTrainer)는 각 데이터세트를 같은 형식으로 변환하지 않고도 여러 데이터세트로 학습할 수 있습니다. 데이터세트마다 다른 손실 함수를 적용할 수도 있습니다. 여러 데이터세트로 학습하는 단계는 다음과 같습니다.
 
 - `train_dataset`(그리고 선택적으로 `eval_dataset`)으로 [`Dataset`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.Dataset) 인스턴스의 딕셔너리(또는 [`DatasetDict`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.DatasetDict))를 사용합니다.
 - (선택 사항) 데이터세트 이름을 손실에 매핑하는 손실 함수 딕셔너리를 사용합니다. 데이터세트마다 다른 손실 함수를 사용하려는 경우에만 필요합니다.
 
-각 학습/평가 배치에는 데이터세트 중 하나의 샘플만 들어갑니다. 여러 데이터세트에서 배치를 샘플링하는 순서는 [`MultiDatasetBatchSamplers`](https://www.sbert.net/docs/package_reference/base/sampler.html#sentence_transformers.base.sampler.MultiDatasetBatchSamplers) 열거형으로 정의하며, `multi_dataset_batch_sampler`를 통해 [`SparseEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/sparse_encoder/training_args.html#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments)에 전달할 수 있습니다. 유효한 옵션은 다음과 같습니다.
+각 학습/평가 배치에는 데이터세트 중 하나의 샘플만 들어갑니다. 여러 데이터세트에서 배치를 샘플링하는 순서는 [`MultiDatasetBatchSamplers`](../package_reference/base/sampler.md#sentence_transformers.base.sampler.MultiDatasetBatchSamplers) 열거형으로 정의하며, `multi_dataset_batch_sampler`를 통해 [`SparseEncoderTrainingArguments`](../package_reference/sparse_encoder/training_args.md#sentence_transformers.sparse_encoder.training_args.SparseEncoderTrainingArguments)에 전달할 수 있습니다. 유효한 옵션은 다음과 같습니다.
 
 - `MultiDatasetBatchSamplers.ROUND_ROBIN`: 데이터세트 하나가 소진될 때까지 각 데이터세트에서 라운드 로빈 방식으로 샘플링합니다. 이 전략에서는 각 데이터세트의 모든 샘플이 사용되지 않을 수 있지만, 각 데이터세트에서 똑같이 샘플링합니다.
 - `MultiDatasetBatchSamplers.PROPORTIONAL`(기본값): 각 데이터세트에서 크기에 비례해 샘플링합니다. 이 전략에서는 각 데이터세트의 모든 샘플이 사용되며, 큰 데이터세트에서 더 자주 샘플링합니다.
@@ -809,10 +809,10 @@ Sparse Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
 
 Sparse Encoder 모델에는 학습할 때 알아 두어야 할 특성이 몇 가지 있습니다.
 
-1. Sparse Encoder 모델은 평가 점수만이 아니라 임베딩의 희소성으로도 평가해야 합니다. 희소성이 낮으면 모델 임베딩을 저장하는 비용이 크고 검색이 느려지기 때문입니다. 따라서 성능과 희소성의 균형을 잘 맞추도록 희소성을 결정하는 매개변수([`SpladeLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SpladeLoss)의 `query_regularizer_weight`, `document_regularizer_weight`와 [`CSRLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.CSRLoss)의 `beta`, `gamma` 등)를 튜닝해야 합니다. 각 [평가기](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html)는 임베딩의 희소성을 평가하는 데 사용할 수 있는 `active_dims`와 `sparsity_ratio` 지표를 출력합니다.
-2. 학습 전에 학습되지 않은 모델에 [평가기](https://www.sbert.net/docs/package_reference/sparse_encoder/evaluation.html)를 사용하는 것은 권장하지 않습니다. 희소성이 매우 낮아 메모리 사용량이 예상외로 클 수 있기 때문입니다.
-3. 강력한 Sparse Encoder 모델은 텍스트 쌍이나 트리플렛으로 직접 학습하는 대신, 거의 예외 없이 더 강력한 교사 모델(예: [CrossEncoder 모델](../cross_encoder/usage/usage.md))에서 증류해 학습합니다. 예를 들어 증류에 [`SparseDistillKLDivLoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseDistillKLDivLoss)와 [`SparseMarginMSELoss`](https://www.sbert.net/docs/package_reference/sparse_encoder/losses.html#sentence_transformers.sparse_encoder.losses.SparseMarginMSELoss)를 사용하는 [SPLADE-v3 논문](https://huggingface.co/papers/2403.06789)을 참고하세요.
-4. 대부분의 밀집 임베딩 모델은 코사인 유사도와 함께 사용하도록 학습하지만, [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder) 모델은 흔히 내적으로 유사도를 계산하도록 학습합니다. 일부 손실은 유사도 함수를 제공해야 하며, 이때 내적을 사용하는 편이 나을 수 있습니다. 대개 손실에 [`model.similarity`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity)나 [`model.similarity_pairwise`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity_pairwise)를 제공할 수 있습니다.
+1. Sparse Encoder 모델은 평가 점수만이 아니라 임베딩의 희소성으로도 평가해야 합니다. 희소성이 낮으면 모델 임베딩을 저장하는 비용이 크고 검색이 느려지기 때문입니다. 따라서 성능과 희소성의 균형을 잘 맞추도록 희소성을 결정하는 매개변수([`SpladeLoss`](../package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SpladeLoss)의 `query_regularizer_weight`, `document_regularizer_weight`와 [`CSRLoss`](../package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.CSRLoss)의 `beta`, `gamma` 등)를 튜닝해야 합니다. 각 [평가기](../package_reference/sparse_encoder/evaluation.md)는 임베딩의 희소성을 평가하는 데 사용할 수 있는 `active_dims`와 `sparsity_ratio` 지표를 출력합니다.
+2. 학습 전에 학습되지 않은 모델에 [평가기](../package_reference/sparse_encoder/evaluation.md)를 사용하는 것은 권장하지 않습니다. 희소성이 매우 낮아 메모리 사용량이 예상외로 클 수 있기 때문입니다.
+3. 강력한 Sparse Encoder 모델은 텍스트 쌍이나 트리플렛으로 직접 학습하는 대신, 거의 예외 없이 더 강력한 교사 모델(예: [CrossEncoder 모델](../cross_encoder/usage/usage.md))에서 증류해 학습합니다. 예를 들어 증류에 [`SparseDistillKLDivLoss`](../package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseDistillKLDivLoss)와 [`SparseMarginMSELoss`](../package_reference/sparse_encoder/losses.md#sentence_transformers.sparse_encoder.losses.SparseMarginMSELoss)를 사용하는 [SPLADE-v3 논문](https://huggingface.co/papers/2403.06789)을 참고하세요.
+4. 대부분의 밀집 임베딩 모델은 코사인 유사도와 함께 사용하도록 학습하지만, [`SparseEncoder`](../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder) 모델은 흔히 내적으로 유사도를 계산하도록 학습합니다. 일부 손실은 유사도 함수를 제공해야 하며, 이때 내적을 사용하는 편이 나을 수 있습니다. 대개 손실에 [`model.similarity`](../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity)나 [`model.similarity_pairwise`](../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity_pairwise)를 제공할 수 있습니다.
 
 
 ## 전체 과정 예제

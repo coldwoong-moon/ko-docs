@@ -145,7 +145,7 @@ Getting CA Private Key
 Enter pass phrase for ca-key.pem:
 ```
 
-[인가 플러그인](https://docs.docker.com/engine/extend/plugins_authorization/)은 상호 TLS의 인증을 보완하는 더 세밀한 제어를 제공합니다. 위 문서에 설명된 다른 정보 외에도, Docker 데몬에서 실행되는 인가 플러그인은 연결하는 Docker 클라이언트의 인증서 정보를 받습니다.
+[인가 플러그인](../extend/plugins_authorization.md)은 상호 TLS의 인증을 보완하는 더 세밀한 제어를 제공합니다. 위 문서에 설명된 다른 정보 외에도, Docker 데몬에서 실행되는 인가 플러그인은 연결하는 Docker 클라이언트의 인증서 정보를 받습니다.
 
 클라이언트 인증을 위해 클라이언트 키와 인증서 서명 요청을 만듭니다.
 

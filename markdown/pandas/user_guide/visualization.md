@@ -1207,4 +1207,4 @@ pandas는 서드파티 플롯 백엔드로 확장할 수 있습니다. 주된 �
 
 그러면 백엔드 모듈은 다른 시각화 도구(Bokeh, Altair, hvplot 등)를 사용해 그림을 생성할 수 있습니다. pandas용 백엔드를 구현한 일부 라이브러리는 [생태계 페이지](https://pandas.pydata.org/community/ecosystem.html#plotting-backends)에 나열되어 있습니다.
 
-개발자 안내서는 [Plotting backends](https://pandas.pydata.org/docs/development/extending.html#extending-plotting-backends "(pandasref에서)")를 참고하세요.
+개발자 안내서는 [플롯 백엔드](../development/extending.md#extending-plotting-backends)를 참고하세요.

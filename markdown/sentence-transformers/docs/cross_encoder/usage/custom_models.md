@@ -4,7 +4,7 @@
 
 ## 모듈식 아키텍처
 
-모든 CrossEncoder는 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)와 마찬가지로 순차적인 모듈로 구성됩니다. [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 클래스는 [`torch.nn.Sequential`](https://pytorch.org/docs/stable/generated/torch.nn.Sequential.html)을 상속하는 [`BaseModel`](https://www.sbert.net/docs/package_reference/base/model.html#sentence_transformers.base.model.BaseModel)의 서브클래스입니다. 모델을 출력해 모듈 체인을 살펴볼 수 있습니다.
+모든 CrossEncoder는 [`SentenceTransformer`](../../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)와 마찬가지로 순차적인 모듈로 구성됩니다. [`CrossEncoder`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 클래스는 [`torch.nn.Sequential`](https://pytorch.org/docs/stable/generated/torch.nn.Sequential.html)을 상속하는 [`BaseModel`](../../package_reference/base/model.md#sentence_transformers.base.model.BaseModel)의 서브클래스입니다. 모델을 출력해 모듈 체인을 살펴볼 수 있습니다.
 
 ```python
 from sentence_transformers import CrossEncoder
@@ -21,13 +21,13 @@ CrossEncoder(
 
 ### 모듈 체인
 
-[`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 모델에는 몇 가지 표준 모듈 체인 패턴이 있습니다.
+[`CrossEncoder`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 모델에는 몇 가지 표준 모듈 체인 패턴이 있습니다.
 
 **인코더 기반(시퀀스 분류)**
 
 전통적인 인코더 기반 CrossEncoder(예: BERT, RoBERTa)는 단일 모듈을 사용합니다.
 
-- `transformer_task="sequence-classification"`을 지정한 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer): [`AutoModelForSequenceClassification`](https://huggingface.co/docs/transformers/main/en/model_doc/auto#transformers.AutoModelForSequenceClassification)으로 모델을 불러오고 분류 점수를 직접 반환합니다.
+- `transformer_task="sequence-classification"`을 지정한 [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer): [`AutoModelForSequenceClassification`](https://huggingface.co/docs/transformers/main/en/model_doc/auto#transformers.AutoModelForSequenceClassification)으로 모델을 불러오고 분류 점수를 직접 반환합니다.
 
 ```python
 from sentence_transformers import CrossEncoder
@@ -45,18 +45,18 @@ CrossEncoder(
 
 생성형 리랭커(예: Qwen, Llama)의 모듈은 일반적으로 다음과 같습니다.
 
-- `transformer_task="text-generation"`을 지정한 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer): [`AutoModelForCausalLM`](https://huggingface.co/docs/transformers/main/en/model_doc/auto#transformers.AutoModelForCausalLM)으로 모델을 불러오고 언어 모델 헤드의 원시 로짓을 반환합니다.
-- [`LogitScore`](https://www.sbert.net/docs/package_reference/cross_encoder/modules.html#sentence_transformers.cross_encoder.modules.LogitScore): 마지막 토큰 위치의 로짓을 추출하고 점수를 계산합니다. `true_token_id`와 `false_token_id`가 모두 설정되어 있으면 점수는 로그 오즈 `logit[true] - logit[false]`입니다. `true_token_id`만 설정되어 있으면 점수는 그 토큰의 로짓입니다.
+- `transformer_task="text-generation"`을 지정한 [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer): [`AutoModelForCausalLM`](https://huggingface.co/docs/transformers/main/en/model_doc/auto#transformers.AutoModelForCausalLM)으로 모델을 불러오고 언어 모델 헤드의 원시 로짓을 반환합니다.
+- [`LogitScore`](../../package_reference/cross_encoder/modules.md#sentence_transformers.cross_encoder.modules.LogitScore): 마지막 토큰 위치의 로짓을 추출하고 점수를 계산합니다. `true_token_id`와 `false_token_id`가 모두 설정되어 있으면 점수는 로그 오즈 `logit[true] - logit[false]`입니다. `true_token_id`만 설정되어 있으면 점수는 그 토큰의 로짓입니다.
 
-이는 [`CrossEncoder._load_default_modules()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder._load_default_modules)에서 자동으로 결정됩니다. 모델 아키텍처가 `ForCausalLM`으로 끝나면 `transformer_task="text-generation"`으로 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer)를 불러오고, `true_token_id`와 `false_token_id`를 각각 `"yes"`와 `"no"` 토큰으로 설정한 [`LogitScore`](https://www.sbert.net/docs/package_reference/cross_encoder/modules.html#sentence_transformers.cross_encoder.modules.LogitScore) 모듈을 추가합니다. 그렇지 않으면 `transformer_task="sequence-classification"`으로 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer)를 불러옵니다(전통적인 인코더 기반 방식).
+이는 [`CrossEncoder._load_default_modules()`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder._load_default_modules)에서 자동으로 결정됩니다. 모델 아키텍처가 `ForCausalLM`으로 끝나면 `transformer_task="text-generation"`으로 [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer)를 불러오고, `true_token_id`와 `false_token_id`를 각각 `"yes"`와 `"no"` 토큰으로 설정한 [`LogitScore`](../../package_reference/cross_encoder/modules.md#sentence_transformers.cross_encoder.modules.LogitScore) 모듈을 추가합니다. 그렇지 않으면 `transformer_task="sequence-classification"`으로 [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer)를 불러옵니다(전통적인 인코더 기반 방식).
 
 **특성 추출 + Pooling + Dense**
 
 텍스트 생성 + LogitScore 방식보다 메모리 효율적인 대안은 LM 헤드 없이 특성 추출을 사용하는 것입니다.
 
-- `transformer_task="feature-extraction"`을 지정한 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer): [`AutoModel`](https://huggingface.co/docs/transformers/main/en/model_doc/auto#transformers.AutoModel)로 베이스 모델만 불러와(LM 헤드 없음) 은닉 상태를 출력합니다.
-- `pooling_mode="lasttoken"`을 지정한 [`Pooling`](https://www.sbert.net/docs/package_reference/sentence_transformer/modules.html#sentence_transformers.sentence_transformer.modules.Pooling): 마지막 토큰의 은닉 상태를 추출합니다.
-- [`Dense`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Dense): 은닉 상태를 하나의 점수로 투영합니다.
+- `transformer_task="feature-extraction"`을 지정한 [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer): [`AutoModel`](https://huggingface.co/docs/transformers/main/en/model_doc/auto#transformers.AutoModel)로 베이스 모델만 불러와(LM 헤드 없음) 은닉 상태를 출력합니다.
+- `pooling_mode="lasttoken"`을 지정한 [`Pooling`](../../package_reference/sentence_transformer/modules.md#sentence_transformers.sentence_transformer.modules.Pooling): 마지막 토큰의 은닉 상태를 추출합니다.
+- [`Dense`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Dense): 은닉 상태를 하나의 점수로 투영합니다.
 
 ```python
 from sentence_transformers import CrossEncoder
@@ -92,7 +92,7 @@ model = CrossEncoder(modules=[transformer, pooling, dense])
 
 ### 사용자 정의 모듈 체인 구성하기
 
-사용자 정의 모듈로 [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)를 직접 구성할 수 있습니다. 예를 들어 기본값 `"yes"`와 `"no"` 대신 `"1"`과 `"0"`을 참/거짓 토큰으로 사용하려면 다음과 같이 합니다.
+사용자 정의 모듈로 [`CrossEncoder`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)를 직접 구성할 수 있습니다. 예를 들어 기본값 `"yes"`와 `"no"` 대신 `"1"`과 `"0"`을 참/거짓 토큰으로 사용하려면 다음과 같이 합니다.
 
 ```python
 from sentence_transformers import CrossEncoder
@@ -111,13 +111,13 @@ model = CrossEncoder(
 
 ### CrossEncoder 모델 저장하기
 
-[`CrossEncoder.save_pretrained`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.save_pretrained)로 CrossEncoder 모델을 저장할 때마다 세 유형의 파일이 생성됩니다.
+[`CrossEncoder.save_pretrained`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.save_pretrained)로 CrossEncoder 모델을 저장할 때마다 세 유형의 파일이 생성됩니다.
 
 - `modules.json`: 모델을 재구성하는 데 사용하는 모듈 이름, 경로, 타입의 목록입니다.
 - `config_sentence_transformers.json`: 모델 유형, 저장된 프롬프트, 기본 프롬프트 이름, 활성화 함수 등의 설정 옵션입니다.
-- **모듈별 파일**: 각 모듈은 모듈 인덱스와 클래스 이름을 딴 별도의 하위 폴더(예: `1_LogitScore`)에 저장됩니다. 다만 첫 번째 모듈은 `save_in_root = True`이면 루트 디렉터리에 저장될 수 있습니다([`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 모듈이 이에 해당함).
+- **모듈별 파일**: 각 모듈은 모듈 인덱스와 클래스 이름을 딴 별도의 하위 폴더(예: `1_LogitScore`)에 저장됩니다. 다만 첫 번째 모듈은 `save_in_root = True`이면 루트 디렉터리에 저장될 수 있습니다([`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 모듈이 이에 해당함).
 
-예를 들어 CausalLM 기반 [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)를 저장하면 다음 디렉터리 구조가 만들어집니다.
+예를 들어 CausalLM 기반 [`CrossEncoder`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)를 저장하면 다음 디렉터리 구조가 만들어집니다.
 
 ```bash
 my-cross-encoder/
@@ -182,7 +182,7 @@ my-cross-encoder/
 }
 ```
 
-`sentence_bert_config.json`에는 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 모듈의 설정이 저장됩니다.
+`sentence_bert_config.json`에는 [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 모듈의 설정이 저장됩니다.
 
 ```json
 {
@@ -211,15 +211,15 @@ my-cross-encoder/
 
 ### CrossEncoder 모델 불러오기
 
-[`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 모델을 불러올 때는 `modules.json`을 읽어 모델을 구성하는 모듈을 결정합니다. 각 모듈 클래스는 `type` 필드에서 해석하고, 모듈은 해당 모듈 디렉터리에 저장된 설정으로 초기화합니다. 예를 들어 [`LogitScore`](https://www.sbert.net/docs/package_reference/cross_encoder/modules.html#sentence_transformers.cross_encoder.modules.LogitScore) 모듈은 `1_LogitScore/config.json`을 읽고 그 값을 `LogitScore(...)`에 키워드 인수로 전달해 불러옵니다.
+[`CrossEncoder`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 모델을 불러올 때는 `modules.json`을 읽어 모델을 구성하는 모듈을 결정합니다. 각 모듈 클래스는 `type` 필드에서 해석하고, 모듈은 해당 모듈 디렉터리에 저장된 설정으로 초기화합니다. 예를 들어 [`LogitScore`](../../package_reference/cross_encoder/modules.md#sentence_transformers.cross_encoder.modules.LogitScore) 모듈은 `1_LogitScore/config.json`을 읽고 그 값을 `LogitScore(...)`에 키워드 인수로 전달해 불러옵니다.
 
-`modules.json`이 없으면(예: 순수 `transformers` 모델을 불러올 때) [`_load_default_modules()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder._load_default_modules) 메서드가 모델 아키텍처를 기준으로 모듈 체인을 자동으로 결정합니다. `ForCausalLM` 모델은 `[Transformer, LogitScore]`가 되고, 그 밖의 모든 모델은 `transformer_task="sequence-classification"`을 지정한 `[Transformer]`가 됩니다.
+`modules.json`이 없으면(예: 순수 `transformers` 모델을 불러올 때) [`_load_default_modules()`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder._load_default_modules) 메서드가 모델 아키텍처를 기준으로 모듈 체인을 자동으로 결정합니다. `ForCausalLM` 모델은 `[Transformer, LogitScore]`가 되고, 그 밖의 모든 모델은 `transformer_task="sequence-classification"`을 지정한 `[Transformer]`가 됩니다.
 
 Sentence Transformer 모델과 마찬가지로 CrossEncoder 모델도 올바르게 불러오는 데 필요한 의존성 버전을 선언할 수 있습니다. [버전 요구 사항 선언하기](../../sentence_transformer/usage/custom_models.md#declaring-version-requirements)를 참고하세요.
 
 ### 멀티모달 CrossEncoder 모델
 
-[`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 모듈은 멀티모달 입력을 기본으로 처리합니다. `modality_config`를 통해 내부 모델이 지원하는 모달리티(텍스트, 이미지, 오디오, 비디오)를 자동으로 감지하고 입력을 올바른 처리 메서드로 보냅니다. 멀티모달 백본을 사용해 멀티모달 [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)를 만들 수 있습니다.
+[`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 모듈은 멀티모달 입력을 기본으로 처리합니다. `modality_config`를 통해 내부 모델이 지원하는 모달리티(텍스트, 이미지, 오디오, 비디오)를 자동으로 감지하고 입력을 올바른 처리 메서드로 보냅니다. 멀티모달 백본을 사용해 멀티모달 [`CrossEncoder`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)를 만들 수 있습니다.
 
 ```python
 from sentence_transformers import CrossEncoder
@@ -240,7 +240,7 @@ scores = model.predict([
 ])
 ```
 
-멀티모달 [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)를 처음부터(예: 베이스 멀티모달 모델에서) 만들 때는 `transformer_task="any-to-any"`를 사용해 언어 모델 헤드가 있는 전체 인과 언어 모델을 불러오세요.
+멀티모달 [`CrossEncoder`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)를 처음부터(예: 베이스 멀티모달 모델에서) 만들 때는 `transformer_task="any-to-any"`를 사용해 언어 모델 헤드가 있는 전체 인과 언어 모델을 불러오세요.
 
 ```python
 from sentence_transformers import CrossEncoder
@@ -284,30 +284,30 @@ model = CrossEncoder(
 
 경로는 `model.named_modules()`에 나오는 정확한 이름이며 `.weight`나 `.bias`는 붙이지 않습니다. 선택 내용은 `config_sentence_transformers.json`에 저장되고 불러올 때 자동으로 복원됩니다. 모델 작성자는 사용자에게 불러올 때 직접 설정하라고 요구하기보다 `config_sentence_transformers.json`에 선택 내용을 저장해야 합니다. 저장된 선택을 비활성화하려면 불러올 때 `keep_in_fp32_modules=[]`를 전달하세요.
 
-이는 학습 중에도 적용됩니다. 저장된 매개변수의 dtype은 유지됩니다. 호환성에 관한 자세한 내용은 [`set_keep_in_fp32_modules()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.set_keep_in_fp32_modules)를 참고하세요.
+이는 학습 중에도 적용됩니다. 저장된 매개변수의 dtype은 유지됩니다. 호환성에 관한 자세한 내용은 [`set_keep_in_fp32_modules()`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.set_keep_in_fp32_modules)를 참고하세요.
 
 ## 고급: 사용자 정의 모듈
 
-[`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)를 만드는 데 사용할 수 있는 모든 모듈은 `sentence_transformers.cross_encoder.modules`에서 임포트할 수 있습니다.
+[`CrossEncoder`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)를 만드는 데 사용할 수 있는 모든 모듈은 `sentence_transformers.cross_encoder.modules`에서 임포트할 수 있습니다.
 
-- [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer): Transformers 모델을 불러오는 기본 입력 모듈입니다.
-- [`LogitScore`](https://www.sbert.net/docs/package_reference/cross_encoder/modules.html#sentence_transformers.cross_encoder.modules.LogitScore): 인과 언어 모델의 로짓을 관련성 점수로 변환합니다.
-- [`Dense`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Dense): 차원 축소나 점수 투영을 위한 피드포워드 레이어입니다.
-- [`Router`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Router): 작업이나 모달리티에 따라 입력을 서로 다른 모듈 체인으로 보냅니다.
-- [`Module`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module): 사용자 정의 비입력 모듈을 만들기 위한 기본 클래스입니다.
-- [`InputModule`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule): 사용자 정의 입력 모듈을 만들기 위한 기본 클래스입니다.
+- [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer): Transformers 모델을 불러오는 기본 입력 모듈입니다.
+- [`LogitScore`](../../package_reference/cross_encoder/modules.md#sentence_transformers.cross_encoder.modules.LogitScore): 인과 언어 모델의 로짓을 관련성 점수로 변환합니다.
+- [`Dense`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Dense): 차원 축소나 점수 투영을 위한 피드포워드 레이어입니다.
+- [`Router`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Router): 작업이나 모달리티에 따라 입력을 서로 다른 모듈 체인으로 보냅니다.
+- [`Module`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module): 사용자 정의 비입력 모듈을 만들기 위한 기본 클래스입니다.
+- [`InputModule`](../../package_reference/base/modules.md#sentence_transformers.base.modules.InputModule): 사용자 정의 입력 모듈을 만들기 위한 기본 클래스입니다.
 
 ### 입력 모듈
 
-파이프라인의 첫 번째 모듈을 입력 모듈이라고 합니다. 입력을 전처리하고 이후 모듈에 쓸 입력 특성을 생성합니다. 입력 모듈은 [`Module`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module) 클래스의 서브클래스인 [`InputModule`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule) 클래스를 구현한 모듈이라면 무엇이든 될 수 있습니다.
+파이프라인의 첫 번째 모듈을 입력 모듈이라고 합니다. 입력을 전처리하고 이후 모듈에 쓸 입력 특성을 생성합니다. 입력 모듈은 [`Module`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module) 클래스의 서브클래스인 [`InputModule`](../../package_reference/base/modules.md#sentence_transformers.base.modules.InputModule) 클래스를 구현한 모듈이라면 무엇이든 될 수 있습니다.
 
 구현해야 하는 추상 메서드가 두 개, 재정의해야 하는 메서드가 한 개 있습니다.
 
-- `features` 딕셔너리를 받아 업데이트된 `features` 딕셔너리를 반환하는 [`forward()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.forward) 메서드.
+- `features` 딕셔너리를 받아 업데이트된 `features` 딕셔너리를 반환하는 [`forward()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.forward) 메서드.
 
-- 모듈의 설정과 선택적으로 가중치를 제공된 디렉터리에 저장하는 [`save()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.save) 메서드.
+- 모듈의 설정과 선택적으로 가중치를 제공된 디렉터리에 저장하는 [`save()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.save) 메서드.
 
-- 입력 리스트와 선택적 `prompt` 문자열을 받고, 모듈 자체의 `forward` 메서드에 전달될 `features` 딕셔너리를 반환하는 [`preprocess()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule.preprocess) 메서드. 키는 `forward`가 기대하는 것과 일치해야 합니다(예: `input_ids`, `attention_mask`, `pixel_values` 등). 기본 [`InputModule`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule) 클래스는 `tokenize()`에 위임하는 기본 구현을 제공하지만 재정의해야 합니다. 전체 시그니처는 다음과 같습니다.
+- 입력 리스트와 선택적 `prompt` 문자열을 받고, 모듈 자체의 `forward` 메서드에 전달될 `features` 딕셔너리를 반환하는 [`preprocess()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.InputModule.preprocess) 메서드. 키는 `forward`가 기대하는 것과 일치해야 합니다(예: `input_ids`, `attention_mask`, `pixel_values` 등). 기본 [`InputModule`](../../package_reference/base/modules.md#sentence_transformers.base.modules.InputModule) 클래스는 `tokenize()`에 위임하는 기본 구현을 제공하지만 재정의해야 합니다. 전체 시그니처는 다음과 같습니다.
 
     ```python
     def preprocess(
@@ -319,12 +319,12 @@ model = CrossEncoder(
         ...
     ```
 
-    [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 모델에서 `inputs` 매개변수에는 입력의 쌍이 들어갑니다. 쌍의 각 요소는 텍스트 문자열, PIL 이미지, 오디오나 비디오용 numpy/torch 배열, 모달리티 키가 있는 멀티모달 딕셔너리(예: `{"text": ..., "image": ...}`), 채팅 방식의 메시지 리스트일 수 있습니다.
+    [`CrossEncoder`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 모델에서 `inputs` 매개변수에는 입력의 쌍이 들어갑니다. 쌍의 각 요소는 텍스트 문자열, PIL 이미지, 오디오나 비디오용 numpy/torch 배열, 모달리티 키가 있는 멀티모달 딕셔너리(예: `{"text": ..., "image": ...}`), 채팅 방식의 메시지 리스트일 수 있습니다.
 
 선택적으로 다음을 구현하거나 재정의할 수도 있습니다.
 
-- 모듈이 지원하는 모달리티의 리스트를 반환하는 [`modalities`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.InputModule.modalities) 프로퍼티. 기본값은 `["text"]`입니다. 각 항목은 단일 모달리티 문자열(예: `"text"`)이거나 복합 모달리티를 나타내는 튜플(예: `("image", "text")`)일 수 있습니다. 튜플은 알파벳순으로 정렬해야 합니다. [`BaseModel.preprocess`](https://www.sbert.net/docs/package_reference/base/model.html#sentence_transformers.base.model.BaseModel.preprocess)는 모듈의 `preprocess()`를 호출하기 전에 입력 모달리티를 이 리스트와 대조해 검증하므로, 지원되지 않는 모달리티를 직접 처리할 필요가 없습니다.
-- 저장된 디렉터리나 Hugging Face 모델에서 모듈을 불러오는 [`load()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.load) 클래스 메서드.
+- 모듈이 지원하는 모달리티의 리스트를 반환하는 [`modalities`](../../package_reference/base/modules.md#sentence_transformers.base.modules.InputModule.modalities) 프로퍼티. 기본값은 `["text"]`입니다. 각 항목은 단일 모달리티 문자열(예: `"text"`)이거나 복합 모달리티를 나타내는 튜플(예: `("image", "text")`)일 수 있습니다. 튜플은 알파벳순으로 정렬해야 합니다. [`BaseModel.preprocess`](../../package_reference/base/model.md#sentence_transformers.base.model.BaseModel.preprocess)는 모듈의 `preprocess()`를 호출하기 전에 입력 모달리티를 이 리스트와 대조해 검증하므로, 지원되지 않는 모달리티를 직접 처리할 필요가 없습니다.
+- 저장된 디렉터리나 Hugging Face 모델에서 모듈을 불러오는 [`load()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.load) 클래스 메서드.
 - 모듈이 처리할 수 있는 최대 시퀀스 길이를 반환하는 `max_seq_length` 프로퍼티.
 
 !!! note
@@ -333,16 +333,16 @@ model = CrossEncoder(
 
 ### 후속 모듈
 
-파이프라인의 후속 모듈을 비입력 모듈이라고 합니다. 입력 모듈이 생성한 features 딕셔너리를 처리해 변환하거나 최종 점수를 추출합니다. 비입력 모듈은 [`Module`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module) 클래스를 구현한 모듈이라면 무엇이든 될 수 있습니다.
+파이프라인의 후속 모듈을 비입력 모듈이라고 합니다. 입력 모듈이 생성한 features 딕셔너리를 처리해 변환하거나 최종 점수를 추출합니다. 비입력 모듈은 [`Module`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module) 클래스를 구현한 모듈이라면 무엇이든 될 수 있습니다.
 
 구현해야 하는 추상 메서드가 두 개 있습니다.
 
-- `features` 딕셔너리를 받아 업데이트된 `features` 딕셔너리를 반환하는 [`forward()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.forward) 메서드. [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 모델에서는 마지막 모듈이 `"scores"` 키를 설정해야 합니다.
-- 모듈의 설정과 선택적으로 가중치를 제공된 디렉터리에 저장하는 [`save()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.save) 메서드.
+- `features` 딕셔너리를 받아 업데이트된 `features` 딕셔너리를 반환하는 [`forward()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.forward) 메서드. [`CrossEncoder`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 모델에서는 마지막 모듈이 `"scores"` 키를 설정해야 합니다.
+- 모듈의 설정과 선택적으로 가중치를 제공된 디렉터리에 저장하는 [`save()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.save) 메서드.
 
 선택적으로 다음을 구현할 수도 있습니다.
 
-- 저장된 디렉터리나 Hugging Face 모델에서 모듈을 불러오는 [`load()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.load) 클래스 메서드.
+- 저장된 디렉터리나 Hugging Face 모델에서 모듈을 불러오는 [`load()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.load) 클래스 메서드.
 
 ### 사용자 정의 모듈 예제
 
@@ -395,11 +395,11 @@ class TemperatureLogitScore(Module):
 
 이 예제의 핵심은 다음과 같습니다.
 
-- `config_keys`: `config.json`에 저장할 인스턴스 어트리뷰트를 나열합니다. 이들은 [`get_config_dict()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.get_config_dict)가 자동으로 추출하며, 기본 [`load()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.load) 메서드가 모듈을 재구성하는 데 사용합니다.
-- `forward`: `features` 딕셔너리에서 읽고 `"scores"` 키를 기록합니다. [`predict()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.predict)는 마지막 모듈에 이 키가 있을 것으로 기대합니다.
-- `save`: [`save_config()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.save_config)를 호출해 설정을 기록합니다. 이 모듈에는 학습 가능한 가중치가 없으므로 그 밖에 저장할 것이 없습니다. 학습 가능한 매개변수가 있는 모듈은 [`save_torch_weights()`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Module.save_torch_weights)도 호출해야 합니다.
+- `config_keys`: `config.json`에 저장할 인스턴스 어트리뷰트를 나열합니다. 이들은 [`get_config_dict()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.get_config_dict)가 자동으로 추출하며, 기본 [`load()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.load) 메서드가 모듈을 재구성하는 데 사용합니다.
+- `forward`: `features` 딕셔너리에서 읽고 `"scores"` 키를 기록합니다. [`predict()`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.predict)는 마지막 모듈에 이 키가 있을 것으로 기대합니다.
+- `save`: [`save_config()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.save_config)를 호출해 설정을 기록합니다. 이 모듈에는 학습 가능한 가중치가 없으므로 그 밖에 저장할 것이 없습니다. 학습 가능한 매개변수가 있는 모듈은 [`save_torch_weights()`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Module.save_torch_weights)도 호출해야 합니다.
 
-이제 이것을 [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)의 모듈로 사용할 수 있습니다.
+이제 이것을 [`CrossEncoder`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)의 모듈로 사용할 수 있습니다.
 
 ```python
 from sentence_transformers import CrossEncoder
@@ -425,7 +425,7 @@ CrossEncoder(
 scores = model.predict([("How many people live in Berlin?", "Berlin has a population of 3,520,031.")])
 ```
 
-이 모델을 [`CrossEncoder.save_pretrained`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.save_pretrained)로 저장하면 다음과 같은 `modules.json`이 만들어집니다.
+이 모델을 [`CrossEncoder.save_pretrained`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.save_pretrained)로 저장하면 다음과 같은 `modules.json`이 만들어집니다.
 
 ```json
 [
@@ -444,7 +444,7 @@ scores = model.predict([("How many people live in Berlin?", "Berlin has a popula
 ]
 ```
 
-`temperature_logit_score.TemperatureLogitScore`를 임포트할 수 있게 하려면 `temperature_logit_score.py` 파일을 모델을 저장한 디렉터리에 복사해야 합니다. 모델을 [Hugging Face Hub](https://huggingface.co/models)에 푸시한다면 모델 저장소에 `temperature_logit_score.py` 파일도 업로드해야 합니다. 그러면 누구나 [`CrossEncoder("your-username/your-model-id", trust_remote_code=True)`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)를 호출해 사용자 정의 모듈을 사용할 수 있습니다.
+`temperature_logit_score.TemperatureLogitScore`를 임포트할 수 있게 하려면 `temperature_logit_score.py` 파일을 모델을 저장한 디렉터리에 복사해야 합니다. 모델을 [Hugging Face Hub](https://huggingface.co/models)에 푸시한다면 모델 저장소에 `temperature_logit_score.py` 파일도 업로드해야 합니다. 그러면 누구나 [`CrossEncoder("your-username/your-model-id", trust_remote_code=True)`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)를 호출해 사용자 정의 모듈을 사용할 수 있습니다.
 
 !!! note
 
@@ -475,7 +475,7 @@ scores = model.predict([("How many people live in Berlin?", "Berlin has a popula
 
 ### 고급: 사용자 정의 모듈에서 키워드 인수 전달하기
 
-사용자가 [`CrossEncoder.predict`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.predict) 메서드로 사용자 정의 키워드 인수를 지정할 수 있게 하려면 그 이름을 `modules.json` 파일에 추가하면 됩니다. 예를 들어 `task` 키워드 인수에 따라 모듈이 다르게 동작해야 한다면 `modules.json`은 다음과 같을 수 있습니다.
+사용자가 [`CrossEncoder.predict`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.predict) 메서드로 사용자 정의 키워드 인수를 지정할 수 있게 하려면 그 이름을 `modules.json` 파일에 추가하면 됩니다. 예를 들어 `task` 키워드 인수에 따라 모듈이 다르게 동작해야 한다면 `modules.json`은 다음과 같을 수 있습니다.
 
 ```json
 [
@@ -511,7 +511,7 @@ class CustomTransformer(Transformer):
         return features
 ```
 
-이렇게 하면 사용자가 [`CrossEncoder.predict`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.predict)를 호출할 때 `task` 키워드 인수를 지정할 수 있습니다.
+이렇게 하면 사용자가 [`CrossEncoder.predict`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.predict)를 호출할 때 `task` 키워드 인수를 지정할 수 있습니다.
 
 ```python
 from sentence_transformers import CrossEncoder

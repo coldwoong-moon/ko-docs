@@ -63,7 +63,7 @@ allow if {
 decision := {"allow": allow}
 ```
 
-이 정책은 로컬 컨텍스트와 Git 컨텍스트, Docker Hub, GitHub Container Registry, [Docker Hardened Images](https://docs.docker.com/dhi/)의 이미지, HTTPS를 통한 `ADD` 다운로드를 허용합니다. HTTP 다운로드와 비표준 레지스트리는 차단합니다.
+이 정책은 로컬 컨텍스트와 Git 컨텍스트, Docker Hub, GitHub Container Registry, [Docker Hardened Images](../../dhi/index.md)의 이미지, HTTPS를 통한 `ADD` 다운로드를 허용합니다. HTTP 다운로드와 비표준 레지스트리는 차단합니다.
 
 사용 시점: 정책을 처음 사용하는 팀의 출발점입니다. 개발 워크플로를 방해하지 않으면서 기본적인 보안을 제공합니다.
 

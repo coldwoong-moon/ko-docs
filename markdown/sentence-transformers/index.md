@@ -428,9 +428,9 @@ Sentence Transformer 모델을 사용하는 방법은 간단합니다.
 
 **패키지 레퍼런스**
 
-- [Sentence Transformer](https://www.sbert.net/docs/package_reference/sentence_transformer/index.html)
-- [Cross Encoder](https://www.sbert.net/docs/package_reference/cross_encoder/index.html)
-- [Sparse Encoder](https://www.sbert.net/docs/package_reference/sparse_encoder/index.html)
-- [Multi-Vector Encoder](https://www.sbert.net/docs/package_reference/multi_vector_encoder/index.html)
-- [기본](https://www.sbert.net/docs/package_reference/base/index.html)
-- [유틸리티 함수](https://www.sbert.net/docs/package_reference/util/index.html)
+- [Sentence Transformer](docs/package_reference/sentence_transformer/index.md)
+- [Cross Encoder](docs/package_reference/cross_encoder/index.md)
+- [Sparse Encoder](docs/package_reference/sparse_encoder/index.md)
+- [Multi-Vector Encoder](docs/package_reference/multi_vector_encoder/index.md)
+- [기본](docs/package_reference/base/index.md)
+- [유틸리티 함수](docs/package_reference/util/index.md)

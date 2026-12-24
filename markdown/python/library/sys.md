@@ -1129,7 +1129,7 @@
 
   버전 3.6에 추가: 자세한 내용은 [**PEP 529**](https://peps.python.org/pep-0529/)를 참조하십시오.
 
-  Deprecated since version 3.13, will be removed in version 3.16: 대신 [`PYTHONLEGACYWINDOWSFSENCODING`](../using/cmdline.md#envvar-PYTHONLEGACYWINDOWSFSENCODING)을 사용하세요.
+  버전 3.13부터 폐지됨, 버전 3.16에서 제거 예정: 대신 [`PYTHONLEGACYWINDOWSFSENCODING`](../using/cmdline.md#envvar-PYTHONLEGACYWINDOWSFSENCODING)을 사용하세요.
 
 **sys.stdin**
 

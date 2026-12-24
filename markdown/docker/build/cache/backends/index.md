@@ -6,11 +6,11 @@
 
 외부 캐시는 CI/CD 빌드 환경에서 거의 필수적입니다. 이런 환경은 일반적으로 실행 간에 영속성이 거의 또는 전혀 없지만, 이미지 빌드의 실행 시간을 가능한 한 짧게 유지하는 것이 여전히 중요합니다.
 
-기본 `docker` 드라이버는 `inline`, `local`, `registry`, `gha` 캐시 백엔드를 지원하지만, [containerd 이미지 저장소](https://docs.docker.com/desktop/features/containerd/)를 활성화한 경우에만 지원합니다. 다른 캐시 백엔드를 사용하려면 다른 [드라이버](../../builders/drivers/index.md)를 선택해야 합니다.
+기본 `docker` 드라이버는 `inline`, `local`, `registry`, `gha` 캐시 백엔드를 지원하지만, [containerd 이미지 저장소](../../../desktop/features/containerd.md)를 활성화한 경우에만 지원합니다. 다른 캐시 백엔드를 사용하려면 다른 [드라이버](../../builders/drivers/index.md)를 선택해야 합니다.
 
 !!! warning "Warning"
 
-    빌드 과정에서 시크릿이나 자격 증명을 사용한다면 전용 [`--secret` 옵션](https://docs.docker.com/reference/cli/docker/buildx/build/#secret)으로 다루도록 하세요. `COPY`나 `ARG`를 사용해 시크릿을 수동으로 관리하면 자격 증명이 유출될 수 있습니다.
+    빌드 과정에서 시크릿이나 자격 증명을 사용한다면 전용 [`--secret` 옵션](../../../reference/cli/docker/buildx/build.md#secret)으로 다루도록 하세요. `COPY`나 `ARG`를 사용해 시크릿을 수동으로 관리하면 자격 증명이 유출될 수 있습니다.
 
 ## 백엔드
 
@@ -32,7 +32,7 @@ Buildx는 다음 캐시 스토리지 백엔드를 지원합니다.
 
 ## 명령 문법
 
-캐시 백엔드를 사용하려면 먼저 빌드할 때 [`--cache-to` 옵션](https://docs.docker.com/reference/cli/docker/buildx/build/#cache-to)으로 지정해 원하는 스토리지 백엔드로 캐시를 내보내야 합니다. 그런 다음 [`--cache-from` 옵션](https://docs.docker.com/reference/cli/docker/buildx/build/#cache-from)을 사용해 스토리지 백엔드에서 현재 빌드로 캐시를 가져옵니다. (항상 활성화되어 있는) 로컬 BuildKit 캐시와 달리 모든 캐시 스토리지 백엔드는 명시적으로 내보내고 명시적으로 가져와야 합니다.
+캐시 백엔드를 사용하려면 먼저 빌드할 때 [`--cache-to` 옵션](../../../reference/cli/docker/buildx/build.md#cache-to)으로 지정해 원하는 스토리지 백엔드로 캐시를 내보내야 합니다. 그런 다음 [`--cache-from` 옵션](../../../reference/cli/docker/buildx/build.md#cache-from)을 사용해 스토리지 백엔드에서 현재 빌드로 캐시를 가져옵니다. (항상 활성화되어 있는) 로컬 BuildKit 캐시와 달리 모든 캐시 스토리지 백엔드는 명시적으로 내보내고 명시적으로 가져와야 합니다.
 
 다음은 `registry` 백엔드로 캐시를 가져오고 내보내는 `buildx` 명령의 예입니다.
 

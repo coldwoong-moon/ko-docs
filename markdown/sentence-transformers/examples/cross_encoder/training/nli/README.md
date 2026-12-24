@@ -7,10 +7,10 @@
 NLI로 CrossEncoder를 학습하려면 다음 예제 파일을 참고하세요.
 
 - **[training_nli.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/cross_encoder/training/nli/training_nli.py)**:
-    이 예제는 [`CrossEntropyLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.CrossEntropyLoss)를 사용해 "contradiction", "entailment", "neutral" 중 올바른 클래스의 로짓을 가장 높게 예측하도록 CrossEncoder 모델을 학습합니다.
+    이 예제는 [`CrossEntropyLoss`](../../../../docs/package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.CrossEntropyLoss)를 사용해 "contradiction", "entailment", "neutral" 중 올바른 클래스의 로짓을 가장 높게 예측하도록 CrossEncoder 모델을 학습합니다.
 
 
-이 작업에 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델을 학습하고 사용할 수도 있습니다. 자세한 내용은 [Sentence Transformer > 학습 예제 > 자연어 추론](../../../sentence_transformer/training/nli/README.md)을 참고하세요.
+이 작업에 [`SentenceTransformer`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델을 학습하고 사용할 수도 있습니다. 자세한 내용은 [Sentence Transformer > 학습 예제 > 자연어 추론](../../../sentence_transformer/training/nli/README.md)을 참고하세요.
 
 
 ## 데이터
@@ -27,7 +27,7 @@ AllNLI는 여러 손실 함수와 호환되도록 몇 가지 하위 집합으로
 
 ## CrossEntropyLoss
 
-[`CrossEntropyLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.CrossEntropyLoss)는 1) 토큰화된 텍스트 쌍을 모델에 통과시키고 2) 로짓에 선택적인 활성화 함수를 적용한 뒤에 나온 로짓(출력, 원시 예측이라고도 함)에 일반적인 [`torch.nn.CrossEntropyLoss`](https://pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)를 적용하는 매우 기본적인 손실입니다. CrossEncoder 모델이 둘 이상의 클래스를 예측해야 할 때 아주 흔히 사용합니다.
+[`CrossEntropyLoss`](../../../../docs/package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.CrossEntropyLoss)는 1) 토큰화된 텍스트 쌍을 모델에 통과시키고 2) 로짓에 선택적인 활성화 함수를 적용한 뒤에 나온 로짓(출력, 원시 예측이라고도 함)에 일반적인 [`torch.nn.CrossEntropyLoss`](https://pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)를 적용하는 매우 기본적인 손실입니다. CrossEncoder 모델이 둘 이상의 클래스를 예측해야 할 때 아주 흔히 사용합니다.
 
 
 ## 추론

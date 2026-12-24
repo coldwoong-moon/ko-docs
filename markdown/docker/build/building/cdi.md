@@ -8,7 +8,7 @@ CDI는 컨테이너가 장치 노드와 상호 작용할 수 있게 할 뿐 아�
 
 ## 시작하기
 
-CDI를 시작하려면 호환되는 환경이 설정되어 있어야 합니다. 여기에는 [CDI를 구성한](https://docs.docker.com/reference/cli/dockerd/#configure-cdi-devices) Docker v27 이상과 Buildx v0.22 이상을 설치하는 것이 포함됩니다.
+CDI를 시작하려면 호환되는 환경이 설정되어 있어야 합니다. 여기에는 [CDI를 구성한](../../reference/cli/dockerd.md#configure-cdi-devices) Docker v27 이상과 Buildx v0.22 이상을 설치하는 것이 포함됩니다.
 
 다음 위치 가운데 한 곳에 [JSON 또는 YAML 파일을 사용한 장치 명세](https://github.com/cncf-tags/container-device-interface/blob/main/SPEC.md#cdi-json-specification)도 만들어야 합니다.
 
@@ -18,11 +18,11 @@ CDI를 시작하려면 호환되는 환경이 설정되어 있어야 합니다. 
 
 !!! note "Note"
 
-    BuildKit을 직접 사용한다면 [`buildkitd.toml` 구성 파일](../buildkit/configure.md)의 `cdi` 섹션에서 `specDirs` 옵션을 설정해 위치를 바꿀 수 있습니다. Docker 데몬에서 `docker` 드라이버로 빌드한다면 [CDI 장치 구성](https://docs.docker.com/reference/cli/dockerd/#configure-cdi-devices) 문서를 참고하세요.
+    BuildKit을 직접 사용한다면 [`buildkitd.toml` 구성 파일](../buildkit/configure.md)의 `cdi` 섹션에서 `specDirs` 옵션을 설정해 위치를 바꿀 수 있습니다. Docker 데몬에서 `docker` 드라이버로 빌드한다면 [CDI 장치 구성](../../reference/cli/dockerd.md#configure-cdi-devices) 문서를 참고하세요.
 
 !!! note "Note"
 
-    WSL에서 컨테이너 빌더를 만든다면 [Docker Desktop](https://docs.docker.com/desktop/)이 설치되어 있고 [WSL 2 GPU 반가상화](https://docs.docker.com/desktop/features/gpu/#prerequisites)가 활성화되어 있어야 합니다. 컨테이너에 WSL 라이브러리를 마운트하려면 Buildx v0.27 이상도 필요합니다.
+    WSL에서 컨테이너 빌더를 만든다면 [Docker Desktop](../../desktop/index.md)이 설치되어 있고 [WSL 2 GPU 반가상화](../../desktop/features/gpu.md#prerequisites)가 활성화되어 있어야 합니다. 컨테이너에 WSL 라이브러리를 마운트하려면 Buildx v0.27 이상도 필요합니다.
 
 ## 간단한 CDI 명세로 빌드하기
 
@@ -117,7 +117,7 @@ Devices:
  Automatically allowed: false
 ```
 
-장치를 허용하려면 `docker buildx build` 명령에 [`--allow` 플래그](https://docs.docker.com/reference/cli/docker/buildx/build/#allow)를 사용합니다.
+장치를 허용하려면 `docker buildx build` 명령에 [`--allow` 플래그](../../reference/cli/docker/buildx/build.md#allow)를 사용합니다.
 
 ```console
 $ docker buildx build --allow device .
@@ -172,7 +172,7 @@ $ docker buildx build --progress=plain --allow device .
 
 ## GPU를 지원하는 컨테이너 빌더 설정하기
 
-이 절에서는 NVIDIA GPU를 사용하는 [컨테이너 빌더](../builders/drivers/docker-container.md)를 설정하는 방법을 설명합니다. Buildx v0.22부터는 새 컨테이너 빌더를 만들 때 호스트 커널에 GPU 드라이버가 설치되어 있으면 컨테이너 빌더에 GPU 요청이 자동으로 추가됩니다. 이는 [`docker run`에서 `--gpus=all`을 사용하는 것](https://docs.docker.com/reference/cli/docker/container/run/#gpus)과 비슷합니다.
+이 절에서는 NVIDIA GPU를 사용하는 [컨테이너 빌더](../builders/drivers/docker-container.md)를 설정하는 방법을 설명합니다. Buildx v0.22부터는 새 컨테이너 빌더를 만들 때 호스트 커널에 GPU 드라이버가 설치되어 있으면 컨테이너 빌더에 GPU 요청이 자동으로 추가됩니다. 이는 [`docker run`에서 `--gpus=all`을 사용하는 것](../../reference/cli/docker/container/run.md#gpus)과 비슷합니다.
 
 이제 Buildx로 `gpubuilder`라는 컨테이너 빌더를 만듭니다.
 

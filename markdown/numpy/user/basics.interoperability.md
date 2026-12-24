@@ -2,7 +2,7 @@
 
 # NumPy와의 상호 운용성
 
-NumPy의 ndarray 객체는 배열 구조의 데이터에 대한 연산을 위한 고수준 API와, [스트라이드 방식의 RAM 내 저장소](https://numpy.org/doc/2.5/reference/arrays.html#arrays "(numpyref에서)")를 기반으로 한 그 API의 구체적인 구현을 모두 제공합니다. 이 API는 강력하고 상당히 일반적이지만, 그 구체적인 구현에는 한계가 있습니다. 데이터세트가 커지고 NumPy가 다양한 새로운 환경과 아키텍처에서 사용되면서 스트라이드 방식의 RAM 내 저장 전략이 적절하지 않은 경우가 생겼고, 이 때문에 여러 라이브러리가 각자의 용도에 맞게 이 API를 다시 구현하게 되었습니다. 여기에는 GPU 배열([CuPy](https://cupy.dev/)), 희소 배열(`scipy.sparse`, [PyData/Sparse](https://sparse.pydata.org/)), 병렬 배열([Dask](https://docs.dask.org/) 배열)뿐 아니라 [TensorFlow](https://www.tensorflow.org/)와 [PyTorch](https://pytorch.org/) 같은 딥러닝 프레임워크의 다양한 NumPy 유사 구현이 포함됩니다. 마찬가지로 레이블과 인덱스가 있는 배열([XArray](https://xarray.dev/)), 자동 미분([JAX](https://jax.readthedocs.io/)), 마스크드 배열([`numpy.ma`](https://numpy.org/doc/2.5/reference/maskedarray.generic.html#module-numpy.ma "(numpyref에서)")), 물리 단위([astropy.units](https://docs.astropy.org/en/stable/units/), [pint](https://pint.readthedocs.io/), [unyt](https://unyt.readthedocs.io/)) 등을 위해 NumPy API 위에 구축되어 추가 기능을 더하는 프로젝트도 많이 있습니다.
+NumPy의 ndarray 객체는 배열 구조의 데이터에 대한 연산을 위한 고수준 API와, [스트라이드 방식의 RAM 내 저장소](../reference/arrays.md#arrays)를 기반으로 한 그 API의 구체적인 구현을 모두 제공합니다. 이 API는 강력하고 상당히 일반적이지만, 그 구체적인 구현에는 한계가 있습니다. 데이터세트가 커지고 NumPy가 다양한 새로운 환경과 아키텍처에서 사용되면서 스트라이드 방식의 RAM 내 저장 전략이 적절하지 않은 경우가 생겼고, 이 때문에 여러 라이브러리가 각자의 용도에 맞게 이 API를 다시 구현하게 되었습니다. 여기에는 GPU 배열([CuPy](https://cupy.dev/)), 희소 배열(`scipy.sparse`, [PyData/Sparse](https://sparse.pydata.org/)), 병렬 배열([Dask](https://docs.dask.org/) 배열)뿐 아니라 [TensorFlow](https://www.tensorflow.org/)와 [PyTorch](https://pytorch.org/) 같은 딥러닝 프레임워크의 다양한 NumPy 유사 구현이 포함됩니다. 마찬가지로 레이블과 인덱스가 있는 배열([XArray](https://xarray.dev/)), 자동 미분([JAX](https://jax.readthedocs.io/)), 마스크드 배열([`numpy.ma`](../reference/maskedarray.generic.md#module-numpy.ma "numpy.ma")), 물리 단위([astropy.units](https://docs.astropy.org/en/stable/units/), [pint](https://pint.readthedocs.io/), [unyt](https://unyt.readthedocs.io/)) 등을 위해 NumPy API 위에 구축되어 추가 기능을 더하는 프로젝트도 많이 있습니다.
 
 그럼에도 사용자는 여전히 익숙한 NumPy API로 이러한 배열을 다루고, 최소한의(이상적으로는 전혀 없는) 이식 부담으로 기존 코드를 재사용하고 싶어 합니다. 이 목표를 염두에 두고, NumPy와 일치하는 고수준 API를 갖춘 다차원 배열 구현을 위해 다양한 프로토콜이 정의되어 있습니다.
 
@@ -19,7 +19,7 @@ NumPy의 ndarray 객체는 배열 구조의 데이터에 대한 연산을 위한
 NumPy API의 첫 번째 상호 운용성 기능 집합은 가능한 한 외부 객체를 NumPy 배열로 취급할 수 있게 해 줍니다. NumPy 함수는 외부 객체를 만나면 다음을 (순서대로) 시도합니다.
 
 1. [Python C-API 문서](https://docs.python.org/3.15/c-api/buffer.html "(in Python v3.15)")에 설명된 버퍼 프로토콜.
-2. [이 페이지](https://numpy.org/doc/2.5/reference/arrays.interface.html#arrays-interface "(numpyref에서)")에 설명된 `__array_interface__` 프로토콜. Python 버퍼 프로토콜의 전신으로, 다른 C 확장에서 NumPy 배열의 내용에 접근하는 방법을 정의합니다.
+2. [이 페이지](../reference/arrays.interface.md#arrays-interface)에 설명된 `__array_interface__` 프로토콜. Python 버퍼 프로토콜의 전신으로, 다른 C 확장에서 NumPy 배열의 내용에 접근하는 방법을 정의합니다.
 3. 임의의 객체에 스스로를 배열로 변환하도록 요청하는 `__array__()` 메서드.
 
 버퍼 프로토콜과 `__array_interface__` 프로토콜 모두, 객체가 자신의 메모리 레이아웃을 기술하고 나머지는 모두 NumPy가 처리합니다(가능하면 복사 없이). 그것이 불가능하면 객체 자체가 `__array__()`에서 `ndarray`를 반환할 책임을 집니다.
@@ -34,7 +34,7 @@ NumPy API의 첫 번째 상호 운용성 기능 집합은 가능한 한 외부 �
 
 ### 배열 인터페이스 프로토콜
 
-[배열 인터페이스 프로토콜](https://numpy.org/doc/2.5/reference/arrays.interface.html#arrays-interface "(numpyref에서)")은 배열 유사 객체가 서로의 데이터 버퍼를 재사용하는 방법을 정의합니다. 이 프로토콜의 구현은 다음 어트리뷰트나 메서드의 존재에 의존합니다.
+[배열 인터페이스 프로토콜](../reference/arrays.interface.md#arrays-interface)은 배열 유사 객체가 서로의 데이터 버퍼를 재사용하는 방법을 정의합니다. 이 프로토콜의 구현은 다음 어트리뷰트나 메서드의 존재에 의존합니다.
 
 - `__array_interface__`: 배열 유사 객체의 형상, 요소 타입, 그리고 선택적으로 데이터 버퍼 주소와 스트라이드를 담은 Python 딕셔너리
 - `__array__()`: 배열 유사 객체의 NumPy ndarray 사본이나 뷰를 반환하는 메서드
@@ -386,9 +386,9 @@ TypeError: NumPy currently only supports dlpack for writeable arrays
 
 ## 더 읽을거리
 
-- [The array interface protocol](https://numpy.org/doc/2.5/reference/arrays.interface.html#arrays-interface "(numpyref에서)")
+- [배열 인터페이스 프로토콜](../reference/arrays.interface.md#arrays-interface)
 - [사용자 정의 배열 컨테이너 작성하기](basics.dispatch.md#basics-dispatch)
-- [Special attributes and methods](https://numpy.org/doc/2.5/reference/arrays.classes.html#special-attributes-and-methods "(numpyref에서)")(`__array_ufunc__`와 `__array_function__` 프로토콜에 대한 세부 사항)
+- [특수 어트리뷰트와 메서드](../reference/arrays.classes.md#special-attributes-and-methods)(`__array_ufunc__`와 `__array_function__` 프로토콜에 대한 세부 사항)
 - [ndarray 서브클래싱](basics.subclassing.md#basics-subclassing)(`__array_wrap__`과 `__array_finalize__` 메서드에 대한 세부 사항)
 - [ndarray 하위 타입의 고유 기능](c-info.beyond-basics.md#specific-array-subtyping)(`__array_finalize__`, `__array_wrap__`, `__array_priority__`의 구현에 대한 추가 세부 사항)
 - [NumPy 로드맵: 상호 운용성](https://numpy.org/doc/2.5/user/neps:roadmap.html)

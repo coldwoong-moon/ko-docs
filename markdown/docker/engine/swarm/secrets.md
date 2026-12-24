@@ -54,12 +54,12 @@ Swarm에 시크릿을 추가하면 Docker는 상호 TLS 연결을 통해 시크�
 
 다음 링크를 사용해 특정 명령에 대해 읽어 보거나 [서비스에서 시크릿을 사용하는 예](#simple-example-get-started-with-secrets)로 계속 진행하세요.
 
-- [`docker secret create`](https://docs.docker.com/reference/cli/docker/secret/create/)
-- [`docker secret inspect`](https://docs.docker.com/reference/cli/docker/secret/inspect/)
-- [`docker secret ls`](https://docs.docker.com/reference/cli/docker/secret/ls/)
-- [`docker secret rm`](https://docs.docker.com/reference/cli/docker/secret/rm/)
-- `docker service create`의 [`--secret`](https://docs.docker.com/reference/cli/docker/service/create/#secret) 플래그
-- `docker service update`의 [`--secret-add`와 `--secret-rm`](https://docs.docker.com/reference/cli/docker/service/update/#secret-add) 플래그
+- [`docker secret create`](../../reference/cli/docker/secret/create.md)
+- [`docker secret inspect`](../../reference/cli/docker/secret/inspect.md)
+- [`docker secret ls`](../../reference/cli/docker/secret/ls.md)
+- [`docker secret rm`](../../reference/cli/docker/secret/rm.md)
+- `docker service create`의 [`--secret`](../../reference/cli/docker/service/create.md#secret) 플래그
+- `docker service update`의 [`--secret-add`와 `--secret-rm`](../../reference/cli/docker/service/update.md#secret-add) 플래그
 
 ## Compose 파일에서 시크릿 정의하고 사용하기
 

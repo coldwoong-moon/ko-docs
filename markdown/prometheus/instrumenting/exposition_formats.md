@@ -141,8 +141,8 @@ OpenMetrics는 Prometheus 텍스트 형식을 바탕으로 메트릭 전송 형�
 
 현재 OpenMetrics에는 두 가지 버전이 있습니다.
 
-* [1.0](https://prometheus.io/docs/specs/om/open_metrics_spec/)
-* [2.0(초안)](https://prometheus.io/docs/specs/om/open_metrics_spec_2_0/)
+* [1.0](../specs/om/open_metrics_spec.md)
+* [2.0(초안)](../specs/om/open_metrics_spec_2_0.md)
 
 ### 기본 정보
 

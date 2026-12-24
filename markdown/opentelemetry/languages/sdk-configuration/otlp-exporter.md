@@ -56,9 +56,9 @@ OTLP/HTTP를 사용할 때는 일반적으로 `v1/traces`로 끝난다.
 **예시:**
 
 - gRPC:
-  `export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT="https://my-api-endpoint:443"`
+    `export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT="https://my-api-endpoint:443"`
 - HTTP:
-  `export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT="http://my-api-endpoint/v1/traces"`
+    `export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT="http://my-api-endpoint/v1/traces"`
 
 ### `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` {#otel_exporter_otlp_metrics_endpoint}
 
@@ -73,9 +73,9 @@ OTLP/HTTP를 사용할 때는 일반적으로 `v1/metrics`로 끝난다.
 **예시:**
 
 - gRPC:
-  `export OTEL_EXPORTER_OTLP_METRICS_ENDPOINT="https://my-api-endpoint:443"`
+    `export OTEL_EXPORTER_OTLP_METRICS_ENDPOINT="https://my-api-endpoint:443"`
 - HTTP:
-  `export OTEL_EXPORTER_OTLP_METRICS_ENDPOINT="http://my-api-endpoint/v1/metrics"`
+    `export OTEL_EXPORTER_OTLP_METRICS_ENDPOINT="http://my-api-endpoint/v1/metrics"`
 
 ### `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` {#otel_exporter_otlp_logs_endpoint}
 
@@ -91,7 +91,7 @@ OTLP/HTTP를 사용할 때는 일반적으로 `v1/logs`로 끝난다.
 
 - gRPC: `export OTEL_EXPORTER_OTLP_LOGS_ENDPOINT="https://my-api-endpoint:443"`
 - HTTP:
-  `export OTEL_EXPORTER_OTLP_LOGS_ENDPOINT="http://my-api-endpoint/v1/logs"`
+    `export OTEL_EXPORTER_OTLP_LOGS_ENDPOINT="http://my-api-endpoint/v1/logs"`
 
 ### `OTEL_EXPORTER_OTLP_PROFILES_ENDPOINT` {#otel_exporter_otlp_profiles_endpoint}
 
@@ -106,9 +106,9 @@ OTLP/HTTP를 사용할 때는 일반적으로 `v1/profiles`로 끝난다.
 **예시:**
 
 - gRPC:
-  `export OTEL_EXPORTER_OTLP_PROFILES_ENDPOINT="https://my-api-endpoint:443"`
+    `export OTEL_EXPORTER_OTLP_PROFILES_ENDPOINT="https://my-api-endpoint:443"`
 - HTTP:
-  `export OTEL_EXPORTER_OTLP_PROFILES_ENDPOINT="http://my-api-endpoint/v1/profiles"`
+    `export OTEL_EXPORTER_OTLP_PROFILES_ENDPOINT="http://my-api-endpoint/v1/profiles"`
 
 ## 헤더 구성 {#header-configuration}
 
@@ -305,10 +305,10 @@ temporality)을 구성한다.
 
 - `cumulative`: 모든 인스트루먼트 종류에 누적 집계 시간성을 사용한다.
 - `delta`: Counter, Asynchronous Counter, Histogram에는 델타 집계 시간성을
-  사용하고, UpDownCounter와 Asynchronous UpDownCounter에는 누적 집계 시간성을
-  사용한다.
+    사용하고, UpDownCounter와 Asynchronous UpDownCounter에는 누적 집계 시간성을
+    사용한다.
 - `lowmemory`: Synchronous Counter와 Histogram에는 델타 집계 시간성을 사용하고,
-  나머지에는 누적 집계 시간성을 사용한다.
+    나머지에는 누적 집계 시간성을 사용한다.
 
 ### `OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION` {#otel_exporter_otlp_metrics_default_histogram_aggregation}
 
@@ -323,4 +323,4 @@ Histogram 인스트루먼트 종류에 대한 익스포터의 기본 집계를 �
 
 - `explicit_bucket_histogram`: 명시적 버킷 히스토그램 집계를 사용한다.
 - `base2_exponential_bucket_histogram`: 밑이 2인 지수 버킷 히스토그램 집계를
-  사용한다.
+    사용한다.

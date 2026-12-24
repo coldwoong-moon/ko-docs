@@ -7,12 +7,12 @@
 - [명세(specification)](#specification)
 - [컬렉터(collector)](#collector)
 - [언어별 API 및 SDK 구현체(language-specific API \& SDK implementations)](#language-specific-api--sdk-implementations)
-  - [계측 라이브러리(instrumentation Libraries)](#instrumentation-libraries)
-  - [익스포터(exporters)](#exporters)
-  - [제로 코드 계측(zero-Code Instrumentation)](#zero-code-instrumentation)
-  - [리소스 감지기(resource Detectors)](#resource-detectors)
-  - [서비스 간 전파기(cross Service Propagators)](#cross-service-propagators)
-  - [샘플러(samplers)](#samplers)
+    - [계측 라이브러리(instrumentation Libraries)](#instrumentation-libraries)
+    - [익스포터(exporters)](#exporters)
+    - [제로 코드 계측(zero-Code Instrumentation)](#zero-code-instrumentation)
+    - [리소스 감지기(resource Detectors)](#resource-detectors)
+    - [서비스 간 전파기(cross Service Propagators)](#cross-service-propagators)
+    - [샘플러(samplers)](#samplers)
 - [쿠버네티스 오퍼레이터(Kubernetes operator)](#kubernetes-operator)
 - [서비스형 함수 지원 구성 요소(function as a Service assets)](#function-as-a-service-assets)
 
@@ -25,13 +25,13 @@
 용어 정의뿐 아니라 다음 사항도 정의한다.
 
 - **API:** 트레이싱, 메트릭, 로깅 데이터를 생성하고 서로 연관 짓기 위한 데이터
-  타입과 연산을 정의한다.
+    타입과 연산을 정의한다.
 - **SDK:** 언어별 API 구현체의 요구 사항을 정의한다. 설정, 데이터 처리 및
-  내보내기에 관한 개념도 정의한다.
+    내보내기에 관한 개념도 정의한다.
 - **데이터:** 오픈텔레메트리 프로토콜(OTLP)과 텔레메트리 백엔드가 지원할 수 있는
-  벤더 중립적인 시맨틱 컨벤션(semantic conventions)을 정의한다.
+    벤더 중립적인 시맨틱 컨벤션(semantic conventions)을 정의한다.
 
-자세한 내용은 [명세](https://opentelemetry.io/docs/specs/)를 참고한다.
+자세한 내용은 [명세](../specs/index.md)를 참고한다.
 
 ## 컬렉터 {#collector}
 
@@ -40,7 +40,7 @@
 상용·독점 도구)의 텔레메트리 데이터를 수신하고, 하나 이상의 백엔드로 전송하는
 기능을 지원한다. 데이터를 내보내기 전에 처리하고 필터링하는 기능도 지원한다.
 
-자세한 내용은 [컬렉터](https://opentelemetry.io/docs/collector/)를 참고한다.
+자세한 내용은 [컬렉터](../collector/index.md)를 참고한다.
 
 ## 언어별 API 및 SDK 구현체 {#language-specific-api--sdk-implementations}
 
@@ -65,7 +65,7 @@ SDK를 통해 널리 사용되는 라이브러리와 프레임워크의 계측 �
 
 ### 익스포터 {#exporters}
 
-텔레메트리가 올바르게 내보내지는지 확인하려면 [오픈텔레메트리 컬렉터](https://opentelemetry.io/docs/collector/)로 텔레메트리를 전송한다. 프로덕션 환경에서는 컬렉터를 사용하는 것이 모범 사례이다. 텔레메트리를 시각화하려면 [Jaeger](https://jaegertracing.io/), [Zipkin](https://zipkin.io/), [Prometheus](https://prometheus.io/) 또는 [벤더별](https://opentelemetry.io/ecosystem/vendors/) 백엔드로 내보낸다.
+텔레메트리가 올바르게 내보내지는지 확인하려면 [오픈텔레메트리 컬렉터](../collector/index.md)로 텔레메트리를 전송한다. 프로덕션 환경에서는 컬렉터를 사용하는 것이 모범 사례이다. 텔레메트리를 시각화하려면 [Jaeger](https://jaegertracing.io/), [Zipkin](https://zipkin.io/), [Prometheus](https://prometheus.io/) 또는 [벤더별](https://opentelemetry.io/ecosystem/vendors/) 백엔드로 내보낸다.
 
 
 
@@ -130,7 +130,7 @@ SDK를 통해 널리 사용되는 라이브러리와 프레임워크의 계측 �
 오픈텔레메트리 오퍼레이터는 쿠버네티스 오퍼레이터의 구현체다. 이 오퍼레이터는
 오픈텔레메트리 컬렉터와 오픈텔레메트리를 사용한 워크로드의 자동 계측을 관리한다.
 
-자세한 내용은 [쿠버네티스 오퍼레이터](https://opentelemetry.io/docs/platforms/kubernetes/operator/)를
+자세한 내용은 [쿠버네티스 오퍼레이터](../platforms/kubernetes/operator/index.md)를
 참고한다.
 
 ## 서비스형 함수 지원 구성 요소 {#function-as-a-service-assets}
@@ -141,4 +141,4 @@ Service)를 모니터링하는 다양한 방법을 지원한다. 오픈텔레메
 애플리케이션을 수동 또는 자동으로 계측할 때 사용할 수 있는 독립형 컬렉터 Lambda
 계층도 제공한다.
 
-자세한 내용은 [서비스형 함수](https://opentelemetry.io/docs/platforms/faas/)를 참고한다.
+자세한 내용은 [서비스형 함수](../platforms/faas/index.md)를 참고한다.

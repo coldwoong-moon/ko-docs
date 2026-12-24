@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로컬 Kubernetes에 설치하는 시간 측정하기 | Docker, Docker Compose Engine 29.10.2, Compose 5.6.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../assets/code.css"></head>
+<body data-up="../../../../../" data-key="docker/desktop/features/vmm/performance-checks/kubernetes-startup.html" data-col="docker">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Docker, Docker Compose Engine 29.10.2, Compose 5.6.0</span><span class="st ok">완료</span><a href="https://docs.docker.com/desktop/features/vmm/performance-checks/kubernetes-startup/" rel="noopener">영어 원문</a><a href="../../../../../markdown/docker/desktop/features/vmm/performance-checks/kubernetes-startup.md">Markdown</a></div>
+<article><div><h1 id="time-an-install-into-local-kubernetes">로컬 Kubernetes에 설치하는 시간 측정하기</h1>
+<p>이 점검은 로컬 Kubernetes 클러스터에 애플리케이션을 설치한 시점부터 애플리케이션이 작동할 때까지의 대기 시간을 측정합니다. Kafka와 캐시를 포함한 19개 서비스로 구성된 웹 쇼핑몰인 OpenTelemetry Demo를 사용하며, 고정된 버전의 공식 Helm 차트로 설치합니다.</p>
+<p>이미지 다운로드는 시간 측정에서 제외됩니다. 애플리케이션을 한 번 설치하여 이미지를 노드에 풀한 다음 제거합니다. 시간을 측정하는 부분은 빈 네임스페이스에서 시작하여 실행 중인 쇼핑몰에서 구매가 성공하면 끝납니다. 구매 과정은 상품을 보고, 장바구니에 추가하고, 장바구니를 다시 읽고, 결제하는 것입니다. 파드가 준비되었다고 해서 타이머가 끝나지는 않습니다. 결제가 완료되어야 끝납니다.</p>
+<p>결과는 머신에서의 실제 경과 시간입니다.</p>
+<p>소요 시간을 측정하는 방법과 점검을 반복하는 방법은 <a href="index.html">성능 점검</a>을 참고하세요.</p>
+<h2 id="additional-prerequisites">추가 사전 요구 사항<a class="anchor" href="#additional-prerequisites" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>측정하려는 엔진이 제공하는 단일 노드 Kubernetes 클러스터. <code>kubectl</code>이 이를 가리켜야
+    합니다. 클러스터에 몇 GB의 메모리를 할당하세요. 일부가 JVM에서 실행되는 19개의
+    서비스는 작은 클러스터에 들어가지 않습니다.</li>
+<li><code>helm</code>, <code>curl</code>, <code>jq</code></li>
+</ul>
+<h2 id="set-up">설정<a class="anchor" href="#set-up" aria-label="이 절의 링크">#</a></h2>
+<ol>
+<li>
+<p>고정된 차트를 다운로드하고 다이제스트를 확인합니다. 다이제스트가 일치하지 않으면
+    중단하세요. 공개된 수치에 사용된 차트가 아닙니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>mkdir<span class="w"> </span>-p<span class="w"> </span>~/perfcheck/kubernetes-startup<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>~/perfcheck/kubernetes-startup
+
+<span class="gp">$ </span>helm<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>open-telemetry<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>https://open-telemetry.github.io/opentelemetry-helm-charts<span class="w"> </span>--force-update
+<span class="gp">$ </span>helm<span class="w"> </span>repo<span class="w"> </span>update<span class="w"> </span>open-telemetry
+<span class="gp">$ </span>helm<span class="w"> </span>pull<span class="w"> </span>open-telemetry/opentelemetry-demo<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.35.1
+
+<span class="gp">$ </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'cd0650001eead436ad7af3e2a1ff94ebb019039dcf0de76f49f2ce0fd5b65aee  opentelemetry-demo-0.35.1.tgz'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>shasum<span class="w"> </span>-a<span class="w"> </span><span class="m">256</span><span class="w"> </span>--check
+
+<span class="gp">$ </span>tar<span class="w"> </span>-xzf<span class="w"> </span>opentelemetry-demo-0.35.1.tgz
+</code></pre></div>
+<p>Linux에서는 <code>shasum -a 256 --check</code> 대신 <code>sha256sum -c</code>를 사용합니다.</p>
+</li>
+<li>
+<p>시간을 측정할 결제 요청에 사용할 구매 정보를 작성합니다. 카드 번호는 데모의 테스트
+    값이며 클러스터 밖으로는 아무것도 나가지 않습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>cat<span class="w"> </span>&gt;<span class="w"> </span>checkout.json<span class="w"> </span>&lt;&lt;<span class="s1">'EOF'</span>
+<span class="go">{</span>
+<span class="go">  "email": "perfcheck@example.com",</span>
+<span class="go">  "address": {</span>
+<span class="go">    "streetAddress": "1 Benchmark Way",</span>
+<span class="go">    "zipCode": "94105",</span>
+<span class="go">    "city": "San Francisco",</span>
+<span class="go">    "state": "CA",</span>
+<span class="go">    "country": "United States"</span>
+<span class="go">  },</span>
+<span class="go">  "userCurrency": "USD",</span>
+<span class="go">  "creditCard": {</span>
+<span class="go">    "creditCardNumber": "4432-8015-6152-0454",</span>
+<span class="go">    "creditCardExpirationMonth": 1,</span>
+<span class="go">    "creditCardExpirationYear": 2039,</span>
+<span class="go">    "creditCardCvv": 672</span>
+<span class="go">  }</span>
+<span class="go">}</span>
+<span class="go">EOF</span>
+</code></pre></div>
+</li>
+<li>
+<p>시간을 측정하지 않는 설치와 측정하는 설치가 동일하도록 설치 옵션이 담긴 헬퍼를
+    정의합니다. 이 옵션들은 구매에 사용되지 않으면서 부하를 더하는 데모의 트래픽
+    생성기와 모니터링 인터페이스를 끕니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>otel_helm<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span>helm<span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span><span class="w"> </span>otel-demo<span class="w"> </span>./opentelemetry-demo<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--namespace<span class="w"> </span>perfcheck-otel<span class="w"> </span>--create-namespace<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--set<span class="w"> </span>components.loadgenerator.enabled<span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--set-json<span class="w"> </span><span class="s1">'components.flagd.sidecarContainers=[]'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--set<span class="w"> </span>grafana.enabled<span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--set<span class="w"> </span>jaeger.enabled<span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--set<span class="w"> </span>prometheus.enabled<span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--set<span class="w"> </span>opensearch.enabled<span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--wait<span class="w"> </span>--timeout<span class="w"> </span>5m
+<span class="o">}</span>
+</code></pre></div>
+<p>차트가 올바른 애플리케이션을 기술하는지 확인합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>otel_helm<span class="w"> </span>template<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-c<span class="w"> </span><span class="s1">'^kind: Deployment'</span>
+<span class="go">19</span>
+</code></pre></div>
+</li>
+</ol>
+<h2 id="run-the-check">점검 실행하기<a class="anchor" href="#run-the-check" aria-label="이 절의 링크">#</a></h2>
+<ol>
+<li>
+<p>시간 측정과 별도로 이미지를 노드에 풀합니다. 애플리케이션을 설치하고, 제거하고,
+    네임스페이스가 사라질 때까지 기다립니다. 처음 실행할 때는 몇 GB를
+    다운로드합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>kubectl<span class="w"> </span>delete<span class="w"> </span>namespace<span class="w"> </span>perfcheck-otel<span class="w"> </span>--ignore-not-found<span class="o">=</span><span class="nb">true</span><span class="w"> </span>--wait<span class="o">=</span><span class="nb">true</span><span class="w"> </span>--timeout<span class="o">=</span>2m
+<span class="gp">$ </span>otel_helm<span class="w"> </span>upgrade<span class="w"> </span>--install
+<span class="gp">$ </span>helm<span class="w"> </span>uninstall<span class="w"> </span>otel-demo<span class="w"> </span>--namespace<span class="w"> </span>perfcheck-otel<span class="w"> </span>--wait<span class="w"> </span>--timeout<span class="w"> </span>2m
+<span class="gp">$ </span>kubectl<span class="w"> </span>delete<span class="w"> </span>namespace<span class="w"> </span>perfcheck-otel<span class="w"> </span>--ignore-not-found<span class="o">=</span><span class="nb">true</span><span class="w"> </span>--wait<span class="o">=</span><span class="nb">true</span><span class="w"> </span>--timeout<span class="o">=</span>2m
+</code></pre></div>
+<p>마지막 명령은 반드시 완료되어야 합니다. 아직 종료 중인 네임스페이스에 설치하면 실행이 무효가 됩니다.</p>
+</li>
+<li>
+<p>bash 또는 zsh에서 시간을 측정할 명령을 실행합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">time</span><span class="w"> </span><span class="o">(</span>
+<span class="go">  otel_helm upgrade --install || exit 1</span>
+
+<span class="go">  kubectl port-forward --namespace perfcheck-otel \</span>
+<span class="go">    service/frontendproxy 18080:8080 &gt; port-forward.log 2&gt;&amp;1 &amp;</span>
+<span class="go">  port_forward_pid=$!</span>
+<span class="go">  trap 'kill "$port_forward_pid" 2&gt;/dev/null' EXIT</span>
+
+<span class="go">  attempt=0</span>
+<span class="go">  until curl -fsS --connect-timeout 1 --max-time 10 \</span>
+<span class="go">      http://127.0.0.1:18080/api/products/OLJCESPC7Z &gt; product.json &amp;&amp;</span>
+<span class="go">      jq -e '.id == "OLJCESPC7Z"' product.json &gt;/dev/null; do</span>
+<span class="go">    attempt=$((attempt + 1)); [ "$attempt" -lt 30 ] || exit 1; sleep 0.2</span>
+<span class="go">  done</span>
+
+<span class="go">  curl -fsS --connect-timeout 1 --max-time 10 -H 'Content-Type: application/json' \</span>
+<span class="go">    -d '{"item":{"productId":"OLJCESPC7Z","quantity":1},"userId":"perfcheck"}' \</span>
+<span class="go">    http://127.0.0.1:18080/api/cart &gt;/dev/null &amp;&amp;</span>
+<span class="go">  curl -fsS --connect-timeout 1 --max-time 10 \</span>
+<span class="go">    'http://127.0.0.1:18080/api/cart?sessionId=perfcheck&amp;currencyCode=USD' &gt; cart.json &amp;&amp;</span>
+<span class="go">  jq -e '.items[0].productId == "OLJCESPC7Z" and .items[0].quantity == 1' cart.json &gt;/dev/null &amp;&amp;</span>
+<span class="go">  jq --arg user_id perfcheck '. + {userId: $user_id}' checkout.json &gt; checkout.request.json &amp;&amp;</span>
+<span class="go">  curl -fsS --connect-timeout 1 --max-time 30 -H 'Content-Type: application/json' \</span>
+<span class="go">    --data-binary @checkout.request.json \</span>
+<span class="go">    http://127.0.0.1:18080/api/checkout &gt; checkout.response.json &amp;&amp;</span>
+<span class="go">  jq -e '.orderId != null and .shippingTrackingId != null' checkout.response.json &gt;/dev/null</span>
+<span class="go">)</span>
+</code></pre></div>
+</li>
+<li>
+<p>경과 시간을 기록합니다. 종료 상태가 0이 아니면 쇼핑몰이 끝내 사용 가능한 상태가 되지
+    않은 것이며, 해당 실행은 인정되지 않습니다.</p>
+</li>
+<li>
+<p>실행이 유효한지 확인합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>jq<span class="w"> </span><span class="s1">'.orderId, .shippingTrackingId'</span><span class="w"> </span>checkout.response.json
+<span class="gp">$ </span>kubectl<span class="w"> </span>get<span class="w"> </span>deployment<span class="w"> </span>--namespace<span class="w"> </span>perfcheck-otel<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--selector<span class="w"> </span>app.kubernetes.io/instance<span class="o">=</span>otel-demo<span class="w"> </span>--no-headers<span class="w"> </span><span class="p">|</span><span class="w"> </span>wc<span class="w"> </span>-l
+<span class="go">19</span>
+</code></pre></div>
+<p>첫 번째 명령의 두 값은 모두 <code>null</code>이 아니라 실제로 존재해야 합니다. 실행 중에 쇼핑몰과의 연결이 끊어지면 <code>port-forward.log</code>에서 원인을 확인할 수 있습니다. 그 실행은 유효하지 않습니다.</p>
+</li>
+<li>
+<p>정리합니다. 실행이 실패했더라도 정리하세요. 그러지 않으면 이 머신에서의 이후 측정이
+    유효하지 않습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>pkill<span class="w"> </span>-f<span class="w"> </span><span class="s1">'port-forward.*frontendproxy'</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null
+<span class="gp">$ </span>helm<span class="w"> </span>uninstall<span class="w"> </span>otel-demo<span class="w"> </span>--namespace<span class="w"> </span>perfcheck-otel<span class="w"> </span>--ignore-not-found<span class="w"> </span>--wait<span class="w"> </span>--timeout<span class="w"> </span>2m
+<span class="gp">$ </span>kubectl<span class="w"> </span>delete<span class="w"> </span>namespace<span class="w"> </span>perfcheck-otel<span class="w"> </span>--ignore-not-found<span class="o">=</span><span class="nb">true</span><span class="w"> </span>--wait<span class="o">=</span><span class="nb">true</span><span class="w"> </span>--timeout<span class="o">=</span>2m
+</code></pre></div>
+</li>
+</ol></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.docker.com/desktop/features/vmm/performance-checks/kubernetes-startup/" rel="noopener">https://docs.docker.com/desktop/features/vmm/performance-checks/kubernetes-startup/</a><br>라이선스: Apache-2.0 (<a href="../../../../../docker/LICENSE.txt">전문</a>, <a href="../../../../../docker/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#additional-prerequisites">추가 사전 요구 사항</a><a class="h2" href="#set-up">설정</a><a class="h2" href="#run-the-check">점검 실행하기</a></nav></div>
+<script src="../../../../../assets/app.js"></script><script src="../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -5,18 +5,18 @@
 오픈텔레메트리(OpenTelemetry)는 다음과 같다.
 
 - [트레이스][traces], [메트릭][metrics], [로그][logs]와 같은 [텔레메트리
-  데이터][telemetry data]의
-  - [생성][instr]
-  - [내보내기](concepts/components.md#exporters)
-  - [수집](concepts/components.md#collector)
+    데이터][telemetry data]의
+    - [생성][instr]
+    - [내보내기](concepts/components.md#exporters)
+    - [수집](concepts/components.md#collector)
 
-  을 지원하도록 설계된 **[옵저버빌리티(observability)][observability]
-  프레임워크이자 툴킷**이다.
+    을 지원하도록 설계된 **[옵저버빌리티(observability)][observability]
+    프레임워크이자 툴킷**이다.
 
 - **오픈소스**이며 **벤더 및 툴 중립적**이다. 즉 [Jaeger][]나 [Prometheus][]와
-  같은 오픈소스 도구를 포함한 다양한 옵저버빌리티 백엔드는 물론 상용 제품과도
-  함께 사용할 수 있다. 단, 오픈텔레메트리 자체가 옵저버빌리티 백엔드인 것은
-  **아니다**.
+    같은 오픈소스 도구를 포함한 다양한 옵저버빌리티 백엔드는 물론 상용 제품과도
+    함께 사용할 수 있다. 단, 오픈텔레메트리 자체가 옵저버빌리티 백엔드인 것은
+    **아니다**.
 
 오픈텔레메트리의 주요 목표 중 하나는 사용 중인 프로그래밍 언어, 인프라, 런타임
 환경에 관계없이 애플리케이션과 시스템을 쉽게 계측할 수 있도록 하는 것이다.
@@ -24,7 +24,7 @@
 텔레메트리 데이터의 백엔드(저장)와 프론트엔드(시각화)는 의도적으로 다른 도구의
 몫으로 남겨두었다.
 
-<div class="td-max-width-on-larger-screens">
+<div class="td-max-width-on-larger-screens" markdown="1">
 <https://www.youtube.com/watch?v=iEEIabOha8U>
 </div>
 
@@ -67,17 +67,17 @@
 - 모든 구성 요소를 위한 [명세](https://opentelemetry.io/docs/specs/otel)
 - 텔레메트리 데이터의 형태를 정의하는 표준 [프로토콜](https://opentelemetry.io/docs/specs/otlp/)
 - 공통 텔레메트리 데이터 유형에 대한 표준 명명 체계를 정의하는
-  [시맨틱 컨벤션](https://opentelemetry.io/docs/specs/semconv/)
+    [시맨틱 컨벤션](https://opentelemetry.io/docs/specs/semconv/)
 - 텔레메트리 데이터를 생성하는 방법을 정의하는 API
 - 명세, API, 텔레메트리 데이터 내보내기를 구현하는 [언어별 SDK](languages/index.md)
 - 일반적인 라이브러리와 프레임워크에 대한 계측을 구현하는
-  [라이브러리 생태계](https://opentelemetry.io/ecosystem/registry)
+    [라이브러리 생태계](https://opentelemetry.io/ecosystem/registry)
 - 코드 변경 없이 텔레메트리 데이터를 생성하는 자동 계측 컴포넌트
 - 텔레메트리 데이터를 수신, 처리, 내보내는 프록시인
-  [오픈텔레메트리 컬렉터](https://opentelemetry.io/docs/collector/)
-- [쿠버네티스용 오픈텔레메트리 오퍼레이터](https://opentelemetry.io/docs/platforms/kubernetes/operator/),
-  [오픈텔레메트리 Helm 차트](https://opentelemetry.io/docs/platforms/kubernetes/helm/),
-  [FaaS용 커뮤니티 자산](https://opentelemetry.io/docs/platforms/faas/) 등 다양한 기타 도구
+    [오픈텔레메트리 컬렉터](collector/index.md)
+- [쿠버네티스용 오픈텔레메트리 오퍼레이터](platforms/kubernetes/operator/index.md),
+    [오픈텔레메트리 Helm 차트](platforms/kubernetes/helm/index.md),
+    [FaaS용 커뮤니티 자산](platforms/faas/index.md) 등 다양한 기타 도구
 
 오픈텔레메트리는 기본적으로 옵저버빌리티를 제공하기 위해 오픈텔레메트리를 통합한
 다양한 [라이브러리, 서비스 및 애플리케이션](https://opentelemetry.io/ecosystem/integrations/)에서
@@ -92,12 +92,12 @@
 있다.
 
 - 사용자 지정 소스의 텔레메트리 데이터를 지원하기 위해 오픈텔레메트리 컬렉터에
-  리시버를 추가하는 것
+    리시버를 추가하는 것
 - SDK에 사용자 지정 계측 라이브러리를 로드하는 것
 - 특정 사용 사례에 맞춘 SDK 또는 컬렉터의 [배포판](concepts/distributions.md)을
-  만드는 것
+    만드는 것
 - 아직 오픈텔레메트리 프로토콜(OTLP)을 지원하지 않는 사용자 지정 백엔드를 위한
-  새 익스포터(Exporter)를 만드는 것
+    새 익스포터(Exporter)를 만드는 것
 - 비표준 컨텍스트 전파 형식을 위한 사용자 지정 전파자(Propagators)를 만드는 것
 
 대부분의 사용자는 오픈텔레메트리를 확장할 필요가 없겠지만, 이 프로젝트는 거의
@@ -115,7 +115,7 @@
 오픈텔레메트리를 이루었다.
 
 현재 OpenTracing이나 OpenCensus를 사용하고 있다면,
-[마이그레이션 가이드](https://opentelemetry.io/docs/compatibility/migration/)에서 오픈텔레메트리로 전환하는
+[마이그레이션 가이드](compatibility/migration/index.md)에서 오픈텔레메트리로 전환하는
 방법을 확인할 수 있다.
 
 [merger]: https://www.cncf.io/blog/2019/05/21/a-brief-history-of-opentelemetry-so-far/
@@ -125,9 +125,9 @@
 - [시작하기](getting-started/index.md) &mdash; 바로 시작해보자!
 - [오픈텔레메트리 개념](concepts/index.md)에 대해 알아본다.
 - [OTel for beginners][OTel for beginners] 또는 다른 [재생목록][playlists]에서
-  [영상을 시청한다][Watch videos].
+    [영상을 시청한다][Watch videos].
 - **무료 강의** [오픈텔레메트리로 시작하기](https://opentelemetry.io/training/#courses)를 포함해
-  [교육 과정](https://opentelemetry.io/training)에 등록한다.
+    [교육 과정](https://opentelemetry.io/training)에 등록한다.
 
 [Cloud Native Computing Foundation]: https://www.cncf.io
 [instr]: concepts/instrumentation/index.md

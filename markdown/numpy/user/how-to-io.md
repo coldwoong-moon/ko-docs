@@ -2,7 +2,7 @@
 
 # 파일 읽기와 쓰기
 
-이 페이지에서는 흔한 용도를 다룹니다. 전체 입출력 루틴 모음은 [Input and output](https://numpy.org/doc/2.5/reference/routines.io.html#routines-io "(numpyref에서)")를 참고하세요.
+이 페이지에서는 흔한 용도를 다룹니다. 전체 입출력 루틴 모음은 [입력과 출력](../reference/routines.io.md#routines-io)를 참고하세요.
 
 ## 텍스트와 [CSV](#csv) 파일 읽기
 
@@ -16,7 +16,7 @@
 
 [`numpy.genfromtxt`](https://numpy.org/doc/2.5/reference/generated/numpy.genfromtxt.html#numpy.genfromtxt "(numpyref에서)")는 다음 중 하나를 수행합니다.
 
-- **결측값을 마스킹한** [마스크드 배열](https://numpy.org/doc/2.5/reference/maskedarray.generic.html#maskedarray-generic "(numpyref에서)")을 반환합니다(`usemask=True`인 경우).
+- **결측값을 마스킹한** [마스크드 배열](../reference/maskedarray.generic.md#maskedarray-generic)을 반환합니다(`usemask=True`인 경우).
 - `filling_values`에 지정한 값(기본값은 float의 경우 `np.nan`, int의 경우 -1)으로 **결측값을 채웁니다**.
 
 #### 공백이 아닌 구분자를 사용하는 경우

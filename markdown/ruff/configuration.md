@@ -6,9 +6,9 @@ Ruff는 `pyproject.toml`, `ruff.toml`, `.ruff.toml` 파일로 구성할 수 있�
 
 Ruff를 린터로 사용하든 포매터로 사용하든 둘 다로 사용하든, 기본적인 구성 전략과 의미는 같습니다.
 
-사용 가능한 구성 옵션의 전체 목록은 [_설정_](https://docs.astral.sh/ruff/settings/)을 참고하세요.
+사용 가능한 구성 옵션의 전체 목록은 [_설정_](settings.md)을 참고하세요.
 
-활성화된 규칙의 전체 목록은 [_기본 규칙_](https://docs.astral.sh/ruff/default-rules/)을 참고하세요.
+활성화된 규칙의 전체 목록은 [_기본 규칙_](default-rules.md)을 참고하세요.
 
 지정하지 않으면 Ruff의 기본 구성은 다음과 같습니다.
 
@@ -246,7 +246,7 @@ Ruff를 린터로 사용하든 포매터로 사용하든 둘 다로 사용하든
 Ruff는 `pyproject.toml`, `ruff.toml`, `.ruff.toml` 파일을 따릅니다. 세 파일 모두 동등한 스키마를 구현합니다(다만
 `ruff.toml`과 `.ruff.toml` 버전에서는 `[tool.ruff]` 헤더와 `tool.ruff` 섹션 접두사를 생략합니다).
 
-사용 가능한 구성 옵션의 전체 목록은 [_설정_](https://docs.astral.sh/ruff/settings/)을 참고하세요.
+사용 가능한 구성 옵션의 전체 목록은 [_설정_](settings.md)을 참고하세요.
 
 ## 구성 파일 검색
 
@@ -269,7 +269,7 @@ Ruff는 계층적 구성을 지원합니다. Ruff는 각 파일에 대해 디렉
 
 [ESLint](https://eslint.org/docs/latest/use/configure/configuration-files#cascading-configuration-objects)와 달리 Ruff는
 여러 구성 파일의 설정을 병합하지 않습니다. 대신 "가장 가까운" 구성 파일을 사용하고 상위 구성 파일은 모두 무시합니다. 이런 암시적
-계단식 적용 대신 Ruff는 다음과 같이 다른 구성 파일의 설정을 상속할 수 있는 [`extend`](https://docs.astral.sh/ruff/settings/#extend) 필드를 지원합니다.
+계단식 적용 대신 Ruff는 다음과 같이 다른 구성 파일의 설정을 상속할 수 있는 [`extend`](settings.md#extend) 필드를 지원합니다.
 
 === "pyproject.toml"
 
@@ -296,7 +296,7 @@ Ruff는 계층적 구성을 지원합니다. Ruff는 각 파일에 대해 디렉
 감지하면 `.ruff.toml` 파일이 `ruff.toml` 파일보다 우선하고, `ruff.toml` 파일이 `pyproject.toml` 파일보다 우선합니다.
 
 ### Python 버전 추론
-발견된 구성에 [`target-version`](https://docs.astral.sh/ruff/settings/#target-version)이 지정되어 있지 않으면, Ruff는 가까운 `pyproject.toml`의 `requires-python` 필드와 호환되는 최소 버전을 대신 사용하려고 시도합니다.
+발견된 구성에 [`target-version`](settings.md#target-version)이 지정되어 있지 않으면, Ruff는 가까운 `pyproject.toml`의 `requires-python` 필드와 호환되는 최소 버전을 대신 사용하려고 시도합니다.
 이 동작의 규칙은 다음과 같습니다.
 
 1. 구성 파일을 직접 전달하면 Ruff는 누락된 `target-version`을 추론하려고 하지 않습니다.
@@ -346,7 +346,7 @@ ruff format --preview scripts/example.py
 스크립트의 `requires-python`에서 [Ruff가 추론한 Python 버전](#inferring-the-python-version)은 프로젝트의
 `target-version`과 `per-file-target-version`보다 우선합니다.
 
-`scripts/example.py`를 고유한 Ruff 설정과 함께 공유하려면 인라인 메타데이터에 [`[tool.ruff]`](https://docs.astral.sh/ruff/settings/) 테이블을
+`scripts/example.py`를 고유한 Ruff 설정과 함께 공유하려면 인라인 메타데이터에 [`[tool.ruff]`](settings.md) 테이블을
 추가하세요. 이 테이블은 `pyproject.toml`에서와 같은 구문을 사용합니다.
 
 ```python title="scripts/example.py"
@@ -367,8 +367,8 @@ type Color = Literal['red', 'green', 'blue']
 
 ## Python 파일 검색
 
-명령줄에서 경로를 전달하면 Ruff는 각 디렉터리의 구성 파일에 있는 [`exclude`](https://docs.astral.sh/ruff/settings/#exclude)와
-[`extend-exclude`](https://docs.astral.sh/ruff/settings/#extend-exclude) 설정을 고려하여 그 경로의 모든 Python 파일을 자동으로 찾습니다.
+명령줄에서 경로를 전달하면 Ruff는 각 디렉터리의 구성 파일에 있는 [`exclude`](settings.md#exclude)와
+[`extend-exclude`](settings.md#extend-exclude) 설정을 고려하여 그 경로의 모든 Python 파일을 자동으로 찾습니다.
 
 `exclude` 설정의 범위를 도구별 구성 테이블로 한정하여 파일을 린팅이나 형식 지정에서 선택적으로 제외할 수도 있습니다. 예를 들어
 다음은 `ruff`가 `.pyi` 파일의 형식을 지정하지 않게 하지만 린팅에는 계속 포함합니다.
@@ -388,9 +388,9 @@ type Color = Literal['red', 'green', 'blue']
     ```
 
 기본적으로 Ruff는 `.ignore`, `.gitignore`, `.git/info/exclude`, 전역 `gitignore` 파일로 제외된 파일도 건너뜁니다(참고:
-[`respect-gitignore`](https://docs.astral.sh/ruff/settings/#respect-gitignore)).
+[`respect-gitignore`](settings.md#respect-gitignore)).
 
-`ruff`에 직접 전달된 파일은 [`force-exclude`](https://docs.astral.sh/ruff/settings/#force-exclude)도 (CLI나 설정 파일로) 활성화하지 않는 한 위 기준과
+`ruff`에 직접 전달된 파일은 [`force-exclude`](settings.md#force-exclude)도 (CLI나 설정 파일로) 활성화하지 않는 한 위 기준과
 관계없이 항상 분석됩니다. 예를 들어 `force-exclude`를 활성화하지 않으면 `ruff check /path/to/excluded/file.py`는 항상
 `file.py`를 린트합니다.
 
@@ -399,8 +399,8 @@ type Color = Literal['red', 'green', 'blue']
 기본적으로 Ruff는 `*.py`, `*.pyi`, `*.ipynb`, `*.md`, `pyproject.toml`, `ruff.toml`, `.ruff.toml`과 일치하는 파일을
 찾습니다. [미리 보기](preview.md) 모드에서는 기본적으로 `*.pyw`도 찾습니다.
 
-다른 파일 확장자를 가진 파일을 린트하거나 형식을 지정하려면 [`extend-include`](https://docs.astral.sh/ruff/settings/#extend-include) 설정을 사용하세요.
-[`include`](https://docs.astral.sh/ruff/settings/#include) 설정을 사용하여 기본 선택을 변경할 수도 있습니다.
+다른 파일 확장자를 가진 파일을 린트하거나 형식을 지정하려면 [`extend-include`](settings.md#extend-include) 설정을 사용하세요.
+[`include`](settings.md#include) 설정을 사용하여 기본 선택을 변경할 수도 있습니다.
 
 
 === "pyproject.toml"
@@ -457,7 +457,7 @@ Notebook 파일을 린트만 하고 형식은 지정하지 않습니다.
     exclude = ["*.ipynb"]
     ```
 
-[`extend-exclude`](https://docs.astral.sh/ruff/settings/#extend-exclude) 설정을 업데이트하여 Jupyter Notebook 지원을 완전히 비활성화할 수 있습니다.
+[`extend-exclude`](settings.md#extend-exclude) 설정을 업데이트하여 Jupyter Notebook 지원을 완전히 비활성화할 수 있습니다.
 
 === "pyproject.toml"
 
@@ -472,7 +472,7 @@ Notebook 파일을 린트만 하고 형식은 지정하지 않습니다.
     extend-exclude = ["*.ipynb"]
     ```
 
-Jupyter Notebook 파일에 대해서만 특정 규칙을 무시하려면 [`per-file-ignores`](https://docs.astral.sh/ruff/settings/#per-file-ignores) 설정을 사용하면
+Jupyter Notebook 파일에 대해서만 특정 규칙을 무시하려면 [`per-file-ignores`](settings.md#per-file-ignores) 설정을 사용하면
 됩니다.
 
 === "pyproject.toml"
@@ -490,7 +490,7 @@ Jupyter Notebook 파일에 대해서만 특정 규칙을 무시하려면 [`per-f
     ```
 
 일부 규칙은 Jupyter Notebook 파일에 적용될 때 다르게 동작합니다. 예를 들어 `.py` 파일에 적용될 때
-[`module-import-not-at-top-of-file` (`E402`)](https://docs.astral.sh/ruff/rules/module-import-not-at-top-of-file/) 규칙은 파일의 맨 위에 있지 않은
+[`module-import-not-at-top-of-file` (`E402`)](rules/module-import-not-at-top-of-file.md) 규칙은 파일의 맨 위에 있지 않은
 임포트를 감지합니다. 노트북에서는 이 검사를 각 **셀**에 적용합니다. 특정 규칙이 Jupyter Notebook 파일에 적용될 때 다르게
 동작한다면, 그 규칙의 문서에 항상 명시되어 있습니다.
 

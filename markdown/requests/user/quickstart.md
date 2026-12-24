@@ -7,7 +7,7 @@
 먼저 다음을 확인하세요:
 
 - Requests가 [설치](install.md#install)되어 있습니다
-- Requests가 [최신 상태](https://requests.readthedocs.io/en/latest/community/updates/#updates)입니다
+- Requests가 [최신 상태](../community/updates.md#updates)입니다
 
 간단한 예제로 시작해 봅시다.
 

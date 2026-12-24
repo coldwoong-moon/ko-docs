@@ -14,7 +14,7 @@ Comment for build stage or argument should follow the format: `# <arg/stage name
 
 ## 설명
 
-`docker build` 명령의 [`--call=outline`](https://docs.docker.com/reference/cli/docker/buildx/build/#call-outline)과 [`--call=targets`](https://docs.docker.com/reference/cli/docker/buildx/build/#call-outline) 플래그는 빌드 타깃과 인수의 설명을 출력합니다. 설명은 `FROM`이나 `ARG` 지시어 바로 앞에 오고 빌드 단계나 인수의 이름으로 시작하는 [Dockerfile 주석](https://docs.docker.com/reference/cli/docker/buildx/build/#descriptions)에서 생성됩니다. 예를 들면 다음과 같습니다.
+`docker build` 명령의 [`--call=outline`](../cli/docker/buildx/build.md#call-outline)과 [`--call=targets`](../cli/docker/buildx/build.md#call-outline) 플래그는 빌드 타깃과 인수의 설명을 출력합니다. 설명은 `FROM`이나 `ARG` 지시어 바로 앞에 오고 빌드 단계나 인수의 이름으로 시작하는 [Dockerfile 주석](../cli/docker/buildx/build.md#descriptions)에서 생성됩니다. 예를 들면 다음과 같습니다.
 
 ```dockerfile
 # build-cli builds the CLI binary

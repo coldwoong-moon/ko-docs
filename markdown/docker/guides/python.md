@@ -26,7 +26,7 @@ Python 언어별 가이드는 Docker를 사용해 Python 애플리케이션을 �
 
 이 절에서는 간단한 [FastAPI](https://fastapi.tiangolo.com) 웹 애플리케이션을 컨테이너화합니다. 이미지를 빌드하는 방법을 기술하는 `Dockerfile`을 작성하고, Docker가 컨테이너를 실행하는 방법을 정의하는 `compose.yaml` 파일을 추가한 다음, 명령 하나로 애플리케이션을 빌드하고 시작합니다.
 
-베이스로는 [Docker Hardened Images](https://docs.docker.com/dhi/)를 사용합니다. Docker가 유지 관리하는 최소한의 안전한 Python 이미지입니다.
+베이스로는 [Docker Hardened Images](../dhi/index.md)를 사용합니다. Docker가 유지 관리하는 최소한의 안전한 Python 이미지입니다.
 
 ### 애플리케이션 만들기
 
@@ -234,7 +234,7 @@ $ docker login dhi.io
 
 !!! tip "Tip"
 
-    Docker의 AI 어시스턴트인 [Gordon](https://docs.docker.com/ai/gordon/)이 프로젝트에 맞는 Docker 자산을 생성할 수 있습니다. Gordon에게 애플리케이션에 맞춘 Dockerfile, Compose 파일, `.dockerignore`를 만들어 달라고 요청하세요.
+    Docker의 AI 어시스턴트인 [Gordon](../ai/gordon/index.md)이 프로젝트에 맞는 Docker 자산을 생성할 수 있습니다. Gordon에게 애플리케이션에 맞춘 Dockerfile, Compose 파일, `.dockerignore`를 만들어 달라고 요청하세요.
 
 ```python title="python-docker-example/app.py"
 # A minimal FastAPI application.
@@ -644,7 +644,7 @@ OpenAPI 문서를 보려면 [http://localhost:8000/docs](http://localhost:8000/d
 $ docker compose down
 ```
 
-Compose 명령에 대한 자세한 내용은 [Compose CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/compose/)를 참고하세요.
+Compose 명령에 대한 자세한 내용은 [Compose CLI 레퍼런스](../reference/cli/docker/compose/index.md)를 참고하세요.
 
 ## Python 개발에 컨테이너 사용하기
 
@@ -1888,7 +1888,7 @@ __DOCKER_DOCS_SCAFFOLD_EOF__
 
 `Dockerfile`의 builder 단계에는 이제 `COPY . .`와 `CMD` 지시어가 포함되어 직접 실행할 수 있습니다. 그래서 개발 중에 Compose가 프로덕션 단계를 다시 빌드하지 않고 builder 단계를 대상으로 지정할 수 있습니다. 맨 아래의 프로덕션 단계는 바뀌지 않았으며, 여전히 배포용으로 루트가 아닌 사용자로 실행되는 최소한의 런타임 이미지를 만듭니다.
 
-`compose.yaml`의 새로운 `target: builder` 줄은 개발 중에 Compose가 Dockerfile의 builder 단계를 빌드하고 실행하게 합니다. 최소한의 프로덕션 이미지와 달리 개발 이미지에는 디버깅을 쉽게 해 주는 셸과 추가 도구가 포함됩니다. 실행 중인 프로덕션 컨테이너에 셸이 필요하다면 대신 [Docker Debug](https://docs.docker.com/reference/cli/docker/debug/)를 사용하세요.
+`compose.yaml`의 새로운 `target: builder` 줄은 개발 중에 Compose가 Dockerfile의 builder 단계를 빌드하고 실행하게 합니다. 최소한의 프로덕션 이미지와 달리 개발 이미지에는 디버깅을 쉽게 해 주는 셸과 추가 도구가 포함됩니다. 실행 중인 프로덕션 컨테이너에 셸이 필요하다면 대신 [Docker Debug](../reference/cli/docker/debug.md)를 사용하세요.
 
 ### 로컬 데이터베이스를 추가하고 데이터 유지하기
 

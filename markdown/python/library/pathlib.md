@@ -820,7 +820,7 @@ file URI는 [파일 시스템 인코딩](os.md#filesystem-encoding)이 다른 �
   'file:///c:/Windows'
   ```
 
-  Deprecated since version 3.14, will be removed in version 3.19: [`Path`](#pathlib.Path "pathlib.Path") 대신 [`PurePath`](#pathlib.PurePath "pathlib.PurePath")에서 이 메서드를 호출하는 것은 가능하지만 폐지되었습니다. 이 메서드는 [`os.fsencode()`](os.md#os.fsencode "os.fsencode")를 사용하므로 엄밀히 말해 순수하지 않습니다.
+  버전 3.14부터 폐지됨, 버전 3.19에서 제거 예정: [`Path`](#pathlib.Path "pathlib.Path") 대신 [`PurePath`](#pathlib.PurePath "pathlib.PurePath")에서 이 메서드를 호출하는 것은 가능하지만 폐지되었습니다. 이 메서드는 [`os.fsencode()`](os.md#os.fsencode "os.fsencode")를 사용하므로 엄밀히 말해 순수하지 않습니다.
 
 ### 경로 확장과 결정
 

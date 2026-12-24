@@ -365,7 +365,7 @@ target "app" {
 - `outline`: 타깃의 빌드 인수와 (있는 경우) 기본값을 표시합니다.
 - `targets`: 로드된 정의의 모든 Bake 타깃을 [설명](#targetdescription)과 함께 나열합니다.
 
-프런트엔드 메서드에 대한 자세한 내용은 [`docker buildx build --call`](https://docs.docker.com/reference/cli/docker/buildx/build/#call)의 CLI 레퍼런스를 참고하세요.
+프런트엔드 메서드에 대한 자세한 내용은 [`docker buildx build --call`](../../reference/cli/docker/buildx/build.md#call)의 CLI 레퍼런스를 참고하세요.
 
 ### `target.context`
 
@@ -856,7 +856,7 @@ target "default" {
 
 ### `target.resources`
 
-빌드 중에 `RUN` 지시어를 실행하는 컨테이너의 cgroup 자원 제한을 설정합니다. 지원하는 키는 `memory`, `memory-swap`, `cpu-shares`, `cpu-period`, `cpu-quota`, `cpuset-cpus`, `cpuset-mems`입니다. 이들은 해당하는 `docker build` 플래그와 `docker buildx build`의 [`--resource`](https://docs.docker.com/reference/cli/docker/buildx/build/#resource) 플래그에 매핑됩니다.
+빌드 중에 `RUN` 지시어를 실행하는 컨테이너의 cgroup 자원 제한을 설정합니다. 지원하는 키는 `memory`, `memory-swap`, `cpu-shares`, `cpu-period`, `cpu-quota`, `cpuset-cpus`, `cpuset-mems`입니다. 이들은 해당하는 `docker build` 플래그와 `docker buildx build`의 [`--resource`](../../reference/cli/docker/buildx/build.md#resource) 플래그에 매핑됩니다.
 
 ```hcl
 target "default" {

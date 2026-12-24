@@ -80,7 +80,7 @@ CLI나 Docker Desktop의 그래픽 인터페이스를 사용해 볼륨을 만들
             $ docker run -dp 127.0.0.1:3000:3000 --mount type=volume,src=todo-db,target=//etc/todos getting-started
             ```
 
-            Git Bash의 문법 차이에 대한 자세한 내용은 [Git Bash 사용하기](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/topics/#docker-commands-failing-in-git-bash)를 참고하세요.
+            Git Bash의 문법 차이에 대한 자세한 내용은 [Git Bash 사용하기](../../desktop/troubleshoot-and-support/troubleshoot/topics.md#docker-commands-failing-in-git-bash)를 참고하세요.
 
 === "Docker Desktop"
 
@@ -160,7 +160,7 @@ $ docker volume inspect todo-db
 
 관련 정보:
 
-- [docker CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/)
+- [docker CLI 레퍼런스](../../reference/cli/docker/index.md)
 - [볼륨](../../engine/storage/volumes.md)
 
 ## 다음 단계

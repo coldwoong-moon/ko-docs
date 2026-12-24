@@ -53,10 +53,10 @@ config를 더 쉽게 업데이트하거나 롤백하려면 config 이름에 버�
 
 다음 링크를 사용해 특정 명령에 대해 읽어 보거나 [서비스에서 config를 사용하는 예](#advanced-example-use-configs-with-a-nginx-service)로 계속 진행하세요.
 
-- [`docker config create`](https://docs.docker.com/reference/cli/docker/config/create/)
-- [`docker config inspect`](https://docs.docker.com/reference/cli/docker/config/inspect/)
-- [`docker config ls`](https://docs.docker.com/reference/cli/docker/config/ls/)
-- [`docker config rm`](https://docs.docker.com/reference/cli/docker/config/rm/)
+- [`docker config create`](../../reference/cli/docker/config/create.md)
+- [`docker config inspect`](../../reference/cli/docker/config/inspect.md)
+- [`docker config ls`](../../reference/cli/docker/config/ls.md)
+- [`docker config rm`](../../reference/cli/docker/config/rm.md)
 
 ## 예제
 

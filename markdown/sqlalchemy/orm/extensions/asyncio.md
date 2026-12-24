@@ -12,7 +12,7 @@ Python asyncio 지원입니다. asyncio와 호환되는 방언을 사용하는 C
 
 더 보기
 
-[Asynchronous IO Support for Core and ORM](https://docs.sqlalchemy.org/en/21/changelog/migration_14.html#change-3414) - 최초 기능 발표
+[Core 및 ORM의 비동기 IO 지원](../../changelog/migration_14.md#change-3414) - 최초 기능 발표
 
 [Asyncio 통합](../examples.md#examples-asyncio) - asyncio 확장 안에서 Core와 ORM을 사용하는 작동하는 예제를 보여 주는 예제 스크립트.
 
@@ -399,7 +399,7 @@ new data
 
   더 보기
 
-  [“Dynamic” relationship loaders superseded by “Write Only”](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-dynamic-loaders) - 2.0 스타일로의 마이그레이션에 관한 참고 사항
+  [“Dynamic” 관계 로더가 “Write Only”로 대체됨](../../changelog/migration_20.md#migration-20-dynamic-loaders) - 2.0 스타일로의 마이그레이션에 관한 참고 사항
 - MySQL 8처럼 RETURNING을 지원하지 않는 데이터베이스에서 asyncio를 사용하는 경우, [`Mapper.eager_defaults`](../mapping_api.md#sqlalchemy.orm.Mapper.params.eager_defaults "sqlalchemy.orm.Mapper") 옵션을 사용하지 않으면 새로 플러시된 객체에서 생성된 타임스탬프 같은 서버 기본값을 사용할 수 없습니다. SQLAlchemy 2.0에서 이 동작은 행이 INSERT될 때 RETURNING을 사용하여 새 값을 가져오는 PostgreSQL, SQLite, MariaDB 같은 백엔드에 자동으로 적용됩니다.
 
 ### asyncio에서 동기 메서드와 함수 실행하기
@@ -1566,7 +1566,7 @@ asyncio.run(async_main())
 
     더 보기
 
-    [ORM Query Unified with Core Select](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-unify-select)
+    [ORM Query가 Core Select와 통합됨](../../changelog/migration_20.md#migration-20-unify-select)
 
     **반환:**
       [`Row`](../../core/connections.md#sqlalchemy.engine.Row "sqlalchemy.engine.Row") 객체, 또는 남은 행이 없으면 None입니다.
@@ -1722,7 +1722,7 @@ asyncio.run(async_main())
 
     더 보기
 
-    [Row now represents individual column types directly without Tuple](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
+    [Row가 이제 Tuple 없이 개별 열 타입을 직접 나타냄](../../changelog/migration_21.md#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
 
   ***method* [`sqlalchemy.ext.asyncio.AsyncResult.`](#sqlalchemy.ext.asyncio.AsyncResult)tuples() → [AsyncTupleResult](#sqlalchemy.ext.asyncio.AsyncTupleResult "sqlalchemy.ext.asyncio.result.AsyncTupleResult")[Tuple[Unpack[_Ts]]]**
     반환되는 행에 “타입이 지정된 튜플” 타이핑 필터를 적용합니다.
@@ -1738,7 +1738,7 @@ asyncio.run(async_main())
 
     더 보기
 
-    [Row now represents individual column types directly without Tuple](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
+    [Row가 이제 Tuple 없이 개별 열 타입을 직접 나타냄](../../changelog/migration_21.md#change-10635) - SQLAlchemy 2.1을 위한, 이 우회 방법으로부터의 마이그레이션 경로를 설명합니다.
 
     [`AsyncResult.t`](#sqlalchemy.ext.asyncio.AsyncResult.t "sqlalchemy.ext.asyncio.AsyncResult.t") - 더 짧은 동의어
 

@@ -46,7 +46,7 @@ uv는 Python 3.11.6을 사용할 수 있게 한 다음(필요하면 다운로드
 - `<executable-name>` (e.g., `mypython3`)
 - `<install-dir>` (e.g., `/some/environment/`)
 
-Python 버전과 별개로 아키텍처를 선택하려면 [`UV_PYTHON_ARCH`](https://docs.astral.sh/uv/reference/environment/#uv_python_arch)를
+Python 버전과 별개로 아키텍처를 선택하려면 [`UV_PYTHON_ARCH`](../reference/environment.md#uv_python_arch)를
 사용하세요. 예를 들어 `UV_PYTHON_ARCH=x86_64`를 설정하면 `uv sync`는 프로젝트의 Python 버전 요청을 따르면서 `x86_64`
 인터프리터를 사용합니다. 아키텍처를 포함하거나 인터프리터 실행 파일을 지정하는 요청이 우선합니다.
 
@@ -59,10 +59,10 @@ Python 버전과 별개로 아키텍처를 선택하려면 [`UV_PYTHON_ARCH`](ht
 `.python-version` 파일을 검색합니다. 찾지 못하면 사용자 수준 구성 디렉터리를 확인합니다. 위에서 설명한 요청 형식을
 모두 사용할 수 있지만, 다른 도구와의 상호 운용성을 위해 버전 번호를 사용하는 것을 권장합니다.
 
-[`uv python pin`](https://docs.astral.sh/uv/reference/cli/#uv-python-pin) 명령으로 현재 디렉터리에 `.python-version` 파일을 만들 수
+[`uv python pin`](../reference/cli.md#uv-python-pin) 명령으로 현재 디렉터리에 `.python-version` 파일을 만들 수
 있습니다.
 
-[`uv python pin --global`](https://docs.astral.sh/uv/reference/cli/#uv-python-pin) 명령으로 사용자 구성 디렉터리에 전역
+[`uv python pin --global`](../reference/cli.md#uv-python-pin) 명령으로 사용자 구성 디렉터리에 전역
 `.python-version` 파일을 만들 수 있습니다.
 
 `--no-config`로 `.python-version` 파일의 탐색을 비활성화할 수 있습니다.
@@ -249,7 +249,7 @@ $ uv python list --all-platforms
 $ uv python list --only-installed
 ```
 
-자세한 내용은 [`uv python list`](https://docs.astral.sh/uv/reference/cli/#uv-python-list) 레퍼런스를 참조하세요.
+자세한 내용은 [`uv python list`](../reference/cli.md#uv-python-list) 레퍼런스를 참조하세요.
 
 ## Python 실행 파일 찾기
 
@@ -349,7 +349,7 @@ uv는 디버그 어서션이 활성화된 Python [디버그 빌드](https://docs
 
 기본적으로 uv는 필요할 때 자동으로 Python 버전을 다운로드합니다.
 
-[`python-downloads`](https://docs.astral.sh/uv/reference/settings/#python-downloads) 옵션을 사용하여 이 동작을 비활성화할 수 있습니다.
+[`python-downloads`](../reference/settings.md#python-downloads) 옵션을 사용하여 이 동작을 비활성화할 수 있습니다.
 기본값은 `automatic`이며, `manual`로 설정하면 `uv python install`을 실행할 때만 Python 다운로드가 허용됩니다.
 
 !!! tip
@@ -378,7 +378,7 @@ $ uv python list --no-managed-python
 
 ## Python 버전 우선순위 조정하기
 
-[`python-preference`](https://docs.astral.sh/uv/reference/settings/#python-preference) 설정은 시스템에 이미 있는 Python 설치본을 우선할지,
+[`python-preference`](../reference/settings.md#python-preference) 설정은 시스템에 이미 있는 Python 설치본을 우선할지,
 uv가 다운로드하고 설치한 것을 우선할지 결정합니다.
 
 기본적으로 `python-preference`는 `managed`로 설정되어 있으며, 시스템 Python 설치본보다 관리되는 Python 설치본을
@@ -457,7 +457,7 @@ macOS와 Windows는 모두 투명한 에뮬레이션을 통해 aarch64에서 x86
 아키텍처용 패키지가 필요합니다.
 
 에뮬레이션된 `x86_64` Python을 강제로 사용하려면
-[`UV_PYTHON_ARCH`](https://docs.astral.sh/uv/reference/environment/#uv_python_arch)를 `x86_64`로 설정하거나
+[`UV_PYTHON_ARCH`](../reference/environment.md#uv_python_arch)를 `x86_64`로 설정하거나
 `cpython-3.14-windows-x86_64`처럼 [명시적인 아키텍처를 요청](#requesting-a-version)하세요.
 
 ## Windows 레지스트리 등록

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CPU 디스패처는 어떻게 동작하나요? | NumPy 2.5.5 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="numpy/reference/simd/how-it-works.html" data-col="numpy">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>NumPy 2.5.5</span><span class="st ok">완료</span><a href="https://numpy.org/doc/stable/reference/simd/how-it-works.html" rel="noopener">영어 원문</a><a href="../../../markdown/numpy/reference/simd/how-it-works.md">Markdown</a></div>
+<article><div><section id="how-does-the-cpu-dispatcher-work">
+<h1>CPU 디스패처는 어떻게 동작하나요?</h1>
+<p>NumPy 디스패처는 다중 소스 컴파일에 기반합니다. 즉 특정 소스를 서로 다른 컴파일러 플래그와, 코드 경로에 영향을 주는 서로 다른 <strong>C</strong> 정의로 여러 번 컴파일합니다. 이를 통해 필요한 최적화에 따라 컴파일된 각 오브젝트에 특정 명령어 집합을 활성화하고, 마지막으로 반환된 오브젝트들을 함께 링크합니다.</p>
+<figure class="align-default">
+<img alt="../../../_images/opt-infra.png" src="../../_images/opt-infra.png.webp" loading="lazy">
+</figure>
+<p>이 메커니즘은 모든 컴파일러를 지원하며 컴파일러별 확장이 필요하지 않지만, 동시에 일반적인 컴파일에 몇 가지 단계를 추가합니다. 이 단계는 다음과 같이 설명할 수 있습니다.</p>
+<section id="configuration">
+<h2>1- 구성<a class="anchor" href="#configuration" aria-label="이 절의 링크">#</a></h2>
+<p>위에서 설명한 대로, 사용자가 소스 파일 빌드를 시작하기 전에 두 가지 명령 인수로 필요한 최적화를 구성합니다.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">--cpu-baseline</span></code>: 필요한 최적화의 최소 집합입니다.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--cpu-dispatch</span></code>: 디스패치되는 추가 최적화 집합입니다.</p></li>
+</ul>
+</section>
+<section id="discovering-the-environment">
+<h2>2- 환경 탐색<a class="anchor" href="#discovering-the-environment" aria-label="이 절의 링크">#</a></h2>
+<p>이 부분에서는 컴파일러와 플랫폼 아키텍처를 확인하고, 재빌드 속도를 높이기 위해 일부 중간 결과를 캐시합니다.</p>
+</section>
+<section id="validating-the-requested-optimizations">
+<h2>3- 요청된 최적화 검증<a class="anchor" href="#validating-the-requested-optimizations" aria-label="이 절의 링크">#</a></h2>
+<p>요청된 최적화를 컴파일러로 시험해, 그중 컴파일러가 무엇을 지원할 수 있는지 확인합니다.</p>
+</section>
+<section id="generating-the-main-configuration-header">
+<h2>4- 기본 구성 헤더 생성<a class="anchor" href="#generating-the-main-configuration-header" aria-label="이 절의 링크">#</a></h2>
+<p>생성된 헤더 <code class="docutils literal notranslate"><span class="pre">_cpu_dispatch.h</span></code>에는 이전 단계에서 검증된 필요한 최적화에 대한 명령어 집합의 모든 정의와 헤더가 들어 있습니다.</p>
+<p>또한 NumPy의 Python 수준 모듈 어트리뷰트 <code class="docutils literal notranslate"><span class="pre">__cpu_baseline__</span></code>과 <code class="docutils literal notranslate"><span class="pre">__cpu_dispatch__</span></code>를 정의하는 데 사용되는 추가 C 정의도 들어 있습니다.</p>
+<p><strong>이 헤더에는 무엇이 들어 있나요?</strong></p>
+<p>이 예제 헤더는 X86 머신에서 gcc로 동적으로 생성된 것입니다. 컴파일러는 <code class="docutils literal notranslate"><span class="pre">--cpu-baseline="sse</span> <span class="pre">sse2</span> <span class="pre">sse3"</span></code>와 <code class="docutils literal notranslate"><span class="pre">--cpu-dispatch="ssse3</span> <span class="pre">sse41"</span></code>을 지원하며, 결과는 아래와 같습니다.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="c1">// The header should be located at numpy/numpy/_core/src/common/_cpu_dispatch.h</span>
+<span class="cm">/**NOTE</span>
+<span class="cm"> ** C definitions prefixed with "NPY_HAVE_" represent</span>
+<span class="cm"> ** the required optimizations.</span>
+<span class="cm"> **</span>
+<span class="cm"> ** C definitions prefixed with 'NPY__CPU_TARGET_' are protected and</span>
+<span class="cm"> ** shouldn't be used by any NumPy C sources.</span>
+<span class="cm"> */</span>
+<span class="cm">/******* baseline features *******/</span>
+<span class="cm">/** SSE **/</span>
+<span class="cp">#define NPY_HAVE_SSE 1</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;xmmintrin.h&gt;</span>
+<span class="cm">/** SSE2 **/</span>
+<span class="cp">#define NPY_HAVE_SSE2 1</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;emmintrin.h&gt;</span>
+<span class="cm">/** SSE3 **/</span>
+<span class="cp">#define NPY_HAVE_SSE3 1</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;pmmintrin.h&gt;</span>
+
+<span class="cm">/******* dispatch-able features *******/</span>
+<span class="cp">#ifdef NPY__CPU_TARGET_SSSE3</span>
+<span class="w">  </span><span class="cm">/** SSSE3 **/</span>
+<span class="w">  </span><span class="cp">#define NPY_HAVE_SSSE3 1</span>
+<span class="w">  </span><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;tmmintrin.h&gt;</span>
+<span class="cp">#endif</span>
+<span class="cp">#ifdef NPY__CPU_TARGET_SSE41</span>
+<span class="w">  </span><span class="cm">/** SSE41 **/</span>
+<span class="w">  </span><span class="cp">#define NPY_HAVE_SSE41 1</span>
+<span class="w">  </span><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;smmintrin.h&gt;</span>
+<span class="cp">#endif</span>
+</pre></div>
+</div>
+<p><strong>기준 기능</strong>은 <code class="docutils literal notranslate"><span class="pre">--cpu-baseline</span></code>으로 구성한 필요한 최적화의 최소 집합입니다. 전처리기 가드가 없고 항상 켜져 있으므로 어떤 소스에서든 사용할 수 있습니다.</p>
+<p>그렇다면 NumPy의 인프라가 기준 기능의 컴파일러 플래그를 모든 소스에 전달한다는 뜻인가요?</p>
+<p>물론 그렇습니다. 그러나 <a class="reference internal" href="#dispatchable-sources"><span class="std std-ref">디스패치 가능한 소스</span></a>는 다르게 처리됩니다.</p>
+<p>사용자가 빌드할 때 특정 <strong>기준 기능</strong>을 지정했지만 런타임에 머신이 그 기능조차 지원하지 않으면 어떻게 되나요? 컴파일된 코드가 이 정의들 중 하나를 통해 호출되거나, 제공된 명령줄 컴파일러 플래그에 따라 컴파일러 자체가 특정 코드 조각을 자동 생성/벡터화했을 수도 있을까요?</p>
+<p>NumPy 모듈을 로드하는 동안 이러한 동작을 감지하는 검증 단계가 있습니다. 이 단계는 사용자에게 알리기 위해 Python 런타임 오류를 발생시킵니다. 이는 CPU가 잘못된 명령어 오류에 이르러 세그멘테이션 오류를 일으키는 것을 막기 위한 것입니다.</p>
+<p><strong>디스패치 가능한 기능</strong>은 <code class="docutils literal notranslate"><span class="pre">--cpu-dispatch</span></code>로 구성한, 디스패치되는 추가 최적화 집합입니다. 이 기능은 기본적으로 활성화되지 않으며, 항상 <code class="docutils literal notranslate"><span class="pre">NPY__CPU_TARGET_</span></code> 접두사가 붙은 다른 C 정의로 보호됩니다. C 정의 <code class="docutils literal notranslate"><span class="pre">NPY__CPU_TARGET_</span></code>은 <strong>디스패치 가능한 소스</strong> 안에서만 활성화됩니다.</p>
+</section>
+<section id="dispatch-able-sources-and-configuration-statements">
+<span id="dispatchable-sources"></span><h2>5- 디스패치 가능한 소스와 구성 문<a class="anchor" href="#dispatch-able-sources-and-configuration-statements" aria-label="이 절의 링크">#</a></h2>
+<p>디스패치 가능한 소스는 서로 다른 컴파일러 플래그와 서로 다른 <strong>C</strong> 정의로 여러 번 컴파일할 수 있는 특수한 <strong>C</strong> 파일입니다. 이들은 코드 경로에 영향을 주어, “<strong>구성 문</strong>”에 따라 컴파일된 각 오브젝트에 특정 명령어 집합을 활성화합니다. 구성 문은 각 디스패치 가능한 소스의 맨 위에 <strong>C</strong> 주석<code class="docutils literal notranslate"><span class="pre">(/**/)</span></code> 사이에 선언해야 하며 특수 표시 <strong>@targets</strong>로 시작해야 합니다. 동시에, 명령 인수 <code class="docutils literal notranslate"><span class="pre">--disable-optimization</span></code>으로 최적화가 비활성화된 경우 디스패치 가능한 소스는 일반 <strong>C</strong> 소스로 취급됩니다.</p>
+<p><strong>구성 문이란 무엇인가요?</strong></p>
+<p>구성 문은 디스패치 가능한 소스에 필요한 최적화를 결정하기 위해 함께 결합된 일종의 키워드입니다.</p>
+<p>예:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cm">/*@targets avx2 avx512f vsx2 vsx3 asimd asimdhp */</span>
+<span class="c1">// C code</span>
+</pre></div>
+</div>
+<p>키워드는 주로 <code class="docutils literal notranslate"><span class="pre">--cpu-dispatch</span></code>로 구성한 추가 최적화를 나타내지만, 다음과 같은 다른 옵션을 나타낼 수도 있습니다.</p>
+<ul class="simple">
+<li><p>대상 그룹: 디스패치 가능한 소스 외부에서 필요한 최적화를 관리하는 데 사용하는, 미리 구성된 구성 문입니다.</p></li>
+<li><p>정책: 기본 동작을 바꾸거나 컴파일러가 특정 작업을 수행하도록 강제하는 데 사용하는 옵션 모음입니다.</p></li>
+<li><p>“baseline”: <code class="docutils literal notranslate"><span class="pre">--cpu-baseline</span></code>으로 구성한 최소 최적화를 나타내는 고유한 키워드입니다</p></li>
+</ul>
+<p><strong>Numpy의 인프라는 디스패치 가능한 소스를 네 단계로 처리합니다</strong>:</p>
+<ul>
+<li><p><strong>(A) 인식</strong>: 소스 템플릿이나 F2PY와 마찬가지로, 디스패치 가능한 소스에는 C 디스패치 가능 소스 파일임을 표시하는 특수 확장자 <code class="docutils literal notranslate"><span class="pre">*.dispatch.c</span></code>가 필요하며, C++의 경우 <code class="docutils literal notranslate"><span class="pre">*.dispatch.cpp</span></code> 또는 <code class="docutils literal notranslate"><span class="pre">*.dispatch.cxx</span></code>가 필요합니다. <strong>참고</strong>: C++는 아직 지원되지 않습니다.</p></li>
+<li><p><strong>(B) 파싱과 검증</strong>: 이 단계에서는 이전 단계에서 걸러진 디스패치 가능한 소스를 하나씩 각각의 구성 문에 따라 파싱하고 검증해 필요한 최적화를 결정합니다.</p></li>
+<li><p><strong>(C) 래핑</strong>: 이것은 NumPy의 인프라가 취하는 접근 방식으로, 코드 경로에 영향을 주는 서로 다른 <strong>C</strong> 정의와 플래그로 단일 소스를 여러 번 컴파일하기에 충분히 유연하다는 것이 입증되었습니다. 이 과정은 추가 최적화와 관련된 필요한 최적화마다 임시 <strong>C</strong> 소스를 생성하는 방식으로 이루어집니다. 이 임시 소스에는 <strong>C</strong> 정의의 선언이 들어 있으며, <strong>C</strong> 지시문 <strong>#include</strong>를 통해 해당 소스를 포함합니다. 더 명확히 이해하려면 AVX512F에 대한 다음 코드를 살펴보세요.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cm">/*</span>
+<span class="cm"> * this definition is used by NumPy utilities as suffixes for the</span>
+<span class="cm"> * exported symbols</span>
+<span class="cm"> */</span>
+<span class="cp">#define NPY__CPU_TARGET_CURRENT AVX512F</span>
+<span class="cm">/*</span>
+<span class="cm"> * The following definitions enable</span>
+<span class="cm"> * definitions of the dispatch-able features that are defined within the main</span>
+<span class="cm"> * configuration header. These are definitions for the implied features.</span>
+<span class="cm"> */</span>
+<span class="cp">#define NPY__CPU_TARGET_SSE</span>
+<span class="cp">#define NPY__CPU_TARGET_SSE2</span>
+<span class="cp">#define NPY__CPU_TARGET_SSE3</span>
+<span class="cp">#define NPY__CPU_TARGET_SSSE3</span>
+<span class="cp">#define NPY__CPU_TARGET_SSE41</span>
+<span class="cp">#define NPY__CPU_TARGET_POPCNT</span>
+<span class="cp">#define NPY__CPU_TARGET_SSE42</span>
+<span class="cp">#define NPY__CPU_TARGET_AVX</span>
+<span class="cp">#define NPY__CPU_TARGET_F16C</span>
+<span class="cp">#define NPY__CPU_TARGET_FMA3</span>
+<span class="cp">#define NPY__CPU_TARGET_AVX2</span>
+<span class="cp">#define NPY__CPU_TARGET_AVX512F</span>
+<span class="c1">// our dispatch-able source</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"/the/absolute/path/of/hello.dispatch.c"</span>
+</pre></div>
+</div>
+</li>
+<li><p><strong>(D) 디스패치 가능한 구성 헤더</strong>: 인프라는 디스패치 가능한 각 소스에 대해 구성 헤더를 생성합니다. 이 헤더에는 주로 생성된 오브젝트를 식별하는 데 사용되는 두 개의 추상 <strong>C</strong> 매크로가 들어 있으며, 이를 통해 어떤 <strong>C</strong> 소스에서든 생성된 오브젝트의 특정 심볼을 런타임에 디스패치할 수 있습니다. 전방 선언에도 사용됩니다.</p>
+<p>생성된 헤더의 이름은 디스패치 가능한 소스의 이름에서 확장자를 제외하고 <code class="docutils literal notranslate"><span class="pre">.h</span></code>로 바꾼 것입니다. 예를 들어 <code class="docutils literal notranslate"><span class="pre">hello.dispatch.c</span></code>라는 디스패치 가능한 소스가 있고 그 내용이 다음과 같다고 가정해 봅시다.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="c1">// hello.dispatch.c</span>
+<span class="cm">/*@targets baseline sse42 avx512f */</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"numpy/utils.h"</span><span class="w"> </span><span class="c1">// NPY_CAT, NPY_TOSTR</span>
+
+<span class="cp">#ifndef NPY__CPU_TARGET_CURRENT</span>
+<span class="w">  </span><span class="c1">// wrapping the dispatch-able source only happens to the additional optimizations</span>
+<span class="w">  </span><span class="c1">// but if the keyword 'baseline' provided within the configuration statements,</span>
+<span class="w">  </span><span class="c1">// the infrastructure will add extra compiling for the dispatch-able source by</span>
+<span class="w">  </span><span class="c1">// passing it as-is to the compiler without any changes.</span>
+<span class="w">  </span><span class="cp">#define CURRENT_TARGET(X) X</span>
+<span class="w">  </span><span class="cp">#define NPY__CPU_TARGET_CURRENT baseline </span><span class="c1">// for printing only</span>
+<span class="cp">#else</span>
+<span class="w">  </span><span class="c1">// since we reach to this point, that's mean we're dealing with</span>
+<span class="w">    </span><span class="c1">// the additional optimizations, so it could be SSE42 or AVX512F</span>
+<span class="w">  </span><span class="cp">#define CURRENT_TARGET(X) NPY_CAT(NPY_CAT(X, _), NPY__CPU_TARGET_CURRENT)</span>
+<span class="cp">#endif</span>
+<span class="c1">// Macro 'CURRENT_TARGET' adding the current target as suffix to the exported symbols,</span>
+<span class="c1">// to avoid linking duplications, NumPy already has a macro called</span>
+<span class="c1">// 'NPY_CPU_DISPATCH_CURFX' similar to it, located at</span>
+<span class="c1">// numpy/numpy/_core/src/common/npy_cpu_dispatch.h</span>
+<span class="c1">// NOTE: we tend to not adding suffixes to the baseline exported symbols</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">CURRENT_TARGET</span><span class="p">(</span><span class="n">simd_whoami</span><span class="p">)(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">extra_info</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"I'm "</span><span class="w"> </span><span class="n">NPY_TOSTR</span><span class="p">(</span><span class="n">NPY__CPU_TARGET_CURRENT</span><span class="p">)</span><span class="w"> </span><span class="s">", %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">extra_info</span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>이제 <strong>hello.dispatch.c</strong>를 소스 트리에 추가했다고 가정하면, 인프라는 소스 트리의 모든 소스에서 접근할 수 있는 <strong>hello.dispatch.h</strong>라는 임시 구성 헤더를 생성하며, 그 내용은 다음과 같아야 합니다.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cp">#ifndef NPY__CPU_DISPATCH_EXPAND_</span>
+<span class="w">  </span><span class="c1">// To expand the macro calls in this header</span>
+<span class="w">    </span><span class="cp">#define NPY__CPU_DISPATCH_EXPAND_(X) X</span>
+<span class="cp">#endif</span>
+<span class="c1">// Undefining the following macros, due to the possibility of including config headers</span>
+<span class="c1">// multiple times within the same source and since each config header represents</span>
+<span class="c1">// different required optimizations according to the specified configuration</span>
+<span class="c1">// statements in the dispatch-able source that derived from it.</span>
+<span class="cp">#undef NPY__CPU_DISPATCH_BASELINE_CALL</span>
+<span class="cp">#undef NPY__CPU_DISPATCH_CALL</span>
+<span class="c1">// nothing strange here, just a normal preprocessor callback</span>
+<span class="c1">// enabled only if 'baseline' specified within the configuration statements</span>
+<span class="cp">#define NPY__CPU_DISPATCH_BASELINE_CALL(CB, ...) \</span>
+<span class="cp">  NPY__CPU_DISPATCH_EXPAND_(CB(__VA_ARGS__))</span>
+<span class="c1">// 'NPY__CPU_DISPATCH_CALL' is an abstract macro is used for dispatching</span>
+<span class="c1">// the required optimizations that specified within the configuration statements.</span>
+<span class="c1">//</span>
+<span class="c1">// @param CHK, Expected a macro that can be used to detect CPU features</span>
+<span class="c1">// in runtime, which takes a CPU feature name without string quotes and</span>
+<span class="c1">// returns the testing result in a shape of boolean value.</span>
+<span class="c1">// NumPy already has macro called "NPY_CPU_HAVE", which fits this requirement.</span>
+<span class="c1">//</span>
+<span class="c1">// @param CB, a callback macro that expected to be called multiple times depending</span>
+<span class="c1">// on the required optimizations, the callback should receive the following arguments:</span>
+<span class="c1">//  1- The pending calls of @param CHK filled up with the required CPU features,</span>
+<span class="c1">//     that need to be tested first in runtime before executing call belong to</span>
+<span class="c1">//     the compiled object.</span>
+<span class="c1">//  2- The required optimization name, same as in 'NPY__CPU_TARGET_CURRENT'</span>
+<span class="c1">//  3- Extra arguments in the macro itself</span>
+<span class="c1">//</span>
+<span class="c1">// By default the callback calls are sorted depending on the highest interest</span>
+<span class="c1">// unless the policy "$keep_sort" was in place within the configuration statements</span>
+<span class="c1">// see "Dive into the CPU dispatcher" for more clarification.</span>
+<span class="cp">#define NPY__CPU_DISPATCH_CALL(CHK, CB, ...) \</span>
+<span class="cp">  NPY__CPU_DISPATCH_EXPAND_(CB((CHK(AVX512F)), AVX512F, __VA_ARGS__)) \</span>
+<span class="cp">  NPY__CPU_DISPATCH_EXPAND_(CB((CHK(SSE)&amp;&amp;CHK(SSE2)&amp;&amp;CHK(SSE3)&amp;&amp;CHK(SSSE3)&amp;&amp;CHK(SSE41)), SSE41, __VA_ARGS__))</span>
+</pre></div>
+</div>
+<p>위 내용을 바탕으로 구성 헤더를 사용하는 예는 다음과 같습니다.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="c1">// NOTE: The following macros are only defined for demonstration purposes only.</span>
+<span class="c1">// NumPy already has a collections of macros located at</span>
+<span class="c1">// numpy/numpy/_core/src/common/npy_cpu_dispatch.h, that covers all dispatching</span>
+<span class="c1">// and declarations scenarios.</span>
+
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"numpy/npy_cpu_features.h"</span><span class="w"> </span><span class="c1">// NPY_CPU_HAVE</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"numpy/utils.h"</span><span class="w"> </span><span class="c1">// NPY_CAT, NPY_EXPAND</span>
+
+<span class="c1">// An example for setting a macro that calls all the exported symbols at once</span>
+<span class="c1">// after checking if they're supported by the running machine.</span>
+<span class="cp">#define DISPATCH_CALL_ALL(FN, ARGS) \</span>
+<span class="cp">    NPY__CPU_DISPATCH_CALL(NPY_CPU_HAVE, DISPATCH_CALL_ALL_CB, FN, ARGS) \</span>
+<span class="cp">    NPY__CPU_DISPATCH_BASELINE_CALL(DISPATCH_CALL_BASELINE_ALL_CB, FN, ARGS)</span>
+<span class="c1">// The preprocessor callbacks.</span>
+<span class="c1">// The same suffixes as we define it in the dispatch-able source.</span>
+<span class="cp">#define DISPATCH_CALL_ALL_CB(CHECK, TARGET_NAME, FN, ARGS) \</span>
+<span class="cp">  if (CHECK) { NPY_CAT(NPY_CAT(FN, _), TARGET_NAME) ARGS; }</span>
+<span class="cp">#define DISPATCH_CALL_BASELINE_ALL_CB(FN, ARGS) \</span>
+<span class="cp">  FN NPY_EXPAND(ARGS);</span>
+
+<span class="c1">// An example for setting a macro that calls the exported symbols of highest</span>
+<span class="c1">// interest optimization, after checking if they're supported by the running machine.</span>
+<span class="cp">#define DISPATCH_CALL_HIGH(FN, ARGS) \</span>
+<span class="cp">  if (0) {} \</span>
+<span class="cp">    NPY__CPU_DISPATCH_CALL(NPY_CPU_HAVE, DISPATCH_CALL_HIGH_CB, FN, ARGS) \</span>
+<span class="cp">    NPY__CPU_DISPATCH_BASELINE_CALL(DISPATCH_CALL_BASELINE_HIGH_CB, FN, ARGS)</span>
+<span class="c1">// The preprocessor callbacks</span>
+<span class="c1">// The same suffixes as we define it in the dispatch-able source.</span>
+<span class="cp">#define DISPATCH_CALL_HIGH_CB(CHECK, TARGET_NAME, FN, ARGS) \</span>
+<span class="cp">  else if (CHECK) { NPY_CAT(NPY_CAT(FN, _), TARGET_NAME) ARGS; }</span>
+<span class="cp">#define DISPATCH_CALL_BASELINE_HIGH_CB(FN, ARGS) \</span>
+<span class="cp">  else { FN NPY_EXPAND(ARGS); }</span>
+
+<span class="c1">// NumPy has a macro called 'NPY_CPU_DISPATCH_DECLARE' can be used</span>
+<span class="c1">// for forward declarations any kind of prototypes based on</span>
+<span class="c1">// 'NPY__CPU_DISPATCH_CALL' and 'NPY__CPU_DISPATCH_BASELINE_CALL'.</span>
+<span class="c1">// However in this example, we just handle it manually.</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">simd_whoami</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">extra_info</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">simd_whoami_AVX512F</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">extra_info</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">simd_whoami_SSE41</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">extra_info</span><span class="p">);</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">trigger_me</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="c1">// bring the auto-generated config header</span>
+<span class="w">    </span><span class="c1">// which contains config macros 'NPY__CPU_DISPATCH_CALL' and</span>
+<span class="w">    </span><span class="c1">// 'NPY__CPU_DISPATCH_BASELINE_CALL'.</span>
+<span class="w">    </span><span class="c1">// it is highly recommended to include the config header before executing</span>
+<span class="w">  </span><span class="c1">// the dispatching macros in case if there's another header in the scope.</span>
+<span class="w">    </span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"hello.dispatch.h"</span>
+<span class="w">    </span><span class="n">DISPATCH_CALL_ALL</span><span class="p">(</span><span class="n">simd_whoami</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="s">"all"</span><span class="p">))</span>
+<span class="w">    </span><span class="n">DISPATCH_CALL_HIGH</span><span class="p">(</span><span class="n">simd_whoami</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="s">"the highest interest"</span><span class="p">))</span>
+<span class="w">    </span><span class="c1">// An example of including multiple config headers in the same source</span>
+<span class="w">    </span><span class="c1">// #include "hello2.dispatch.h"</span>
+<span class="w">    </span><span class="c1">// DISPATCH_CALL_HIGH(another_function, ("the highest interest"))</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</li>
+</ul>
+</section>
+</section>
+</div></article>
+<div id="pn"></div><footer>원문: <a href="https://numpy.org/doc/stable/reference/simd/how-it-works.html" rel="noopener">https://numpy.org/doc/stable/reference/simd/how-it-works.html</a><br>라이선스: BSD-3-Clause (<a href="../../../numpy/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#configuration">1- 구성</a><a class="h2" href="#discovering-the-environment">2- 환경 탐색</a><a class="h2" href="#validating-the-requested-optimizations">3- 요청된 최적화 검증</a><a class="h2" href="#generating-the-main-configuration-header">4- 기본 구성 헤더 생성</a><a class="h2" href="#dispatch-able-sources-and-configuration-statements">5- 디스패치 가능한 소스와 구성 문</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

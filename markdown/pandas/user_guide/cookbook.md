@@ -1991,8 +1991,8 @@ In [238]: %timeit pd.to_datetime((df.year * 10000 + df.month * 100 + df.day).ast
    .....: ds.head()
    .....: %timeit pd.to_datetime(ds)
    .....: 
-2.08 ms +- 44.7 us per loop (mean +- std. dev. of 7 runs, 1,000 loops each)
-1.83 ms +- 10.1 us per loop (mean +- std. dev. of 7 runs, 1,000 loops each)
+2.44 ms +- 143 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+2.55 ms +- 317 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
 #### 머리글과 데이터 사이의 행 건너뛰기

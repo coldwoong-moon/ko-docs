@@ -4,7 +4,7 @@
 
 Docker Hub MCP 서버는 Docker Hub API와 연동해 풍부한 이미지 메타데이터를 LLM이 이용할 수 있게 하는 Model Context Protocol(MCP) 서버로, 지능적인 콘텐츠 탐색과 저장소 관리를 가능하게 합니다.
 
-MCP 개념과 MCP 서버의 동작 방식에 대한 자세한 내용은 [Docker MCP Catalog 및 Toolkit](https://docs.docker.com/ai/mcp-catalog-and-toolkit/) 개요 페이지를 참고하세요.
+MCP 개념과 MCP 서버의 동작 방식에 대한 자세한 내용은 [Docker MCP Catalog 및 Toolkit](../desktop/features/mcp-catalog-and-toolkit/index.md) 개요 페이지를 참고하세요.
 
 ## 주요 기능
 
@@ -19,7 +19,7 @@ MCP 개념과 MCP 서버의 동작 방식에 대한 자세한 내용은 [Docker 
 3. **Profiles** 탭을 선택하고 Docker Hub를 추가한 프로필을 선택한 다음, Docker Hub MCP 서버의 구성 아이콘을 선택합니다. Docker Hub 사용자 이름과 개인 액세스 토큰(PAT)을 입력합니다.
 4. 같은 프로필의 **Clients** 섹션에서 이미 연결된 클라이언트가 있으면 자동으로 연결됩니다. 그렇지 않으면 더하기 아이콘을 선택해 클라이언트를 추가합니다.
 
-프로필을 설정하고 클라이언트를 연결하는 방법에 대한 자세한 내용은 [Docker MCP Toolkit 시작하기](https://docs.docker.com/ai/mcp-catalog-and-toolkit/get-started/)를 참고하세요.
+프로필을 설정하고 클라이언트를 연결하는 방법에 대한 자세한 내용은 [Docker MCP Toolkit 시작하기](../desktop/features/mcp-catalog-and-toolkit/get-started.md)를 참고하세요.
 
 ## Claude Desktop을 클라이언트로 사용하기
 

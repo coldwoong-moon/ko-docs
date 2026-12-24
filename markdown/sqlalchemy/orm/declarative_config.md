@@ -258,7 +258,7 @@ def before_declare_first(registry):
 
 리스너는 특정 [`registry`](mapping_api.md#sqlalchemy.orm.registry "sqlalchemy.orm.registry")에 국한되므로, 훅은 그 레지스트리가 구성될 때만 호출되며 폐기된 레지스트리에 대해서는 전혀 호출되지 않습니다. 훅은 클래스가 레지스트리에 추가될 때 찾아지므로 [`registry.map_imperatively()`](mapping_api.md#sqlalchemy.orm.registry.map_imperatively "sqlalchemy.orm.registry.map_imperatively")를 사용해 매핑한 클래스에도 적용됩니다.
 
-버전 2.1에서 변경: `__declare_first__()` 훅과 `__declare_last__()` 훅은 매핑된 클래스마다 한 번씩 설정되는 [`Mapper`](mapping_api.md#sqlalchemy.orm.Mapper "sqlalchemy.orm.Mapper") 전역 리스너가 아니라 [`registry`](mapping_api.md#sqlalchemy.orm.registry "sqlalchemy.orm.registry") 로컬 [`RegistryEvents`](events.md#sqlalchemy.orm.RegistryEvents "sqlalchemy.orm.RegistryEvents") 리스너가 호출합니다. [Declarative __declare_first__() and __declare_last__() use registry events](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-9147)을 참고하세요.
+버전 2.1에서 변경: `__declare_first__()` 훅과 `__declare_last__()` 훅은 매핑된 클래스마다 한 번씩 설정되는 [`Mapper`](mapping_api.md#sqlalchemy.orm.Mapper "sqlalchemy.orm.Mapper") 전역 리스너가 아니라 [`registry`](mapping_api.md#sqlalchemy.orm.registry "sqlalchemy.orm.registry") 로컬 [`RegistryEvents`](events.md#sqlalchemy.orm.RegistryEvents "sqlalchemy.orm.RegistryEvents") 리스너가 호출합니다. [Declarative의 __declare_first__()와 __declare_last__()가 레지스트리 이벤트를 사용함](../changelog/migration_21.md#change-9147)을 참고하세요.
 
 ### `metadata`
 

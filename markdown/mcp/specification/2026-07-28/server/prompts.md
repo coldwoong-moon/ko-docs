@@ -22,7 +22,7 @@ Model Context Protocol(MCP)은 서버가 프롬프트 템플릿을 클라이언�
 
 ## 지원 기능
 
-프롬프트를 지원하는 서버는 [`DiscoverResult`](https://modelcontextprotocol.io/specification/2026-07-28/schema#discoverresult)에 `prompts` 지원 기능을 반드시 선언해야 합니다(**MUST**).
+프롬프트를 지원하는 서버는 [`DiscoverResult`](../schema.md#discoverresult)에 `prompts` 지원 기능을 반드시 선언해야 합니다(**MUST**).
 
 ```json
 {

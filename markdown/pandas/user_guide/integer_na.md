@@ -8,7 +8,7 @@
 
 ## 구성
 
-pandas는 [`arrays.IntegerArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.IntegerArray.html#pandas.arrays.IntegerArray "(pandasref에서)")를 사용해 결측값이 있을 수 있는 정수 데이터를 나타낼 수 있습니다. 이는 pandas 안에 구현된 [확장 타입](https://pandas.pydata.org/docs/development/extending.html#extending-extension-types "(pandasref에서)")입니다.
+pandas는 [`arrays.IntegerArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.IntegerArray.html#pandas.arrays.IntegerArray "(pandasref에서)")를 사용해 결측값이 있을 수 있는 정수 데이터를 나타낼 수 있습니다. 이는 pandas 안에 구현된 [확장 타입](../development/extending.md#extending-extension-types)입니다.
 
 ```ipython
 In [1]: arr = pd.array([1, 2, None], dtype=pd.Int64Dtype())

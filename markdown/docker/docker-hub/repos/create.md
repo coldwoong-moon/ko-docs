@@ -28,7 +28,7 @@
 7. 기본 공개 여부를 선택합니다.
 
     - **Public**: 저장소가 Docker Hub 검색 결과에 나타나며 누구나 가져올 수 있습니다.
-    - **Private**: 저장소가 Docker Hub 검색 결과에 나타나지 않으며 본인과 협력자만 접근할 수 있습니다. 또한 조직의 네임스페이스를 선택했다면 해당하는 역할이나 권한이 있는 사람도 저장소에 접근할 수 있습니다. 자세한 내용은 [역할과 권한](https://docs.docker.com/security/roles-and-permissions/)을 참고하세요.
+    - **Private**: 저장소가 Docker Hub 검색 결과에 나타나지 않으며 본인과 협력자만 접근할 수 있습니다. 또한 조직의 네임스페이스를 선택했다면 해당하는 역할이나 권한이 있는 사람도 저장소에 접근할 수 있습니다. 자세한 내용은 [역할과 권한](../../security/roles-and-permissions/index.md)을 참고하세요.
 
     !!! note "Note"
 

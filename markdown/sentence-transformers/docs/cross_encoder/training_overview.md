@@ -55,7 +55,7 @@ model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L6-v2")
 
     !!! info "문서"
 
-        - [`sentence_transformers.cross_encoder.model.CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)
+        - [`sentence_transformers.cross_encoder.model.CrossEncoder`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)
 
     ```python
     from sentence_transformers import CrossEncoder
@@ -71,7 +71,7 @@ model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L6-v2")
     )
     ```
 
-    재순위화나 그 밖의 회귀 방식 작업에는 모델이 쌍마다 점수 하나를 출력하도록 `num_labels=1`을 사용하세요. [`BinaryCrossEntropyLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.BinaryCrossEntropyLoss) 같은 손실과 잘 맞습니다. 다중 클래스 또는 다중 레이블 쌍 분류에는 `num_labels`를 클래스 수에 맞추고 적절한 분류 손실을 사용하세요.
+    재순위화나 그 밖의 회귀 방식 작업에는 모델이 쌍마다 점수 하나를 출력하도록 `num_labels=1`을 사용하세요. [`BinaryCrossEntropyLoss`](../package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.BinaryCrossEntropyLoss) 같은 손실과 잘 맞습니다. 다중 클래스 또는 다중 레이블 쌍 분류에는 `num_labels`를 클래스 수에 맞추고 적절한 분류 손실을 사용하세요.
 
     메모리가 충분하다면, 나중에 혼합 정밀도나 fp16을 사용할 계획이더라도 학습할 때는 모델을 fp32 정밀도로 불러오는 편이 나은 경우가 많습니다. 그러지 않으면 (학습이 끝날 무렵에 흔한) 작은 업데이트가 0으로 반올림됩니다. 위에서 보인 것처럼 `model_kwargs={"torch_dtype": "float32"}` 인수로 설정할 수 있습니다.
 
@@ -87,12 +87,12 @@ model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L6-v2")
 
 === "Decoder / text-generation checkpoints"
 
-    CrossEncoder는 설정이 `ForCausalLM`으로 끝나는 텍스트 생성/인과 언어 모델도 감쌀 수 있습니다. 이 경우 텍스트 생성 백본을 사용하고 [`sentence_transformers.cross_encoder.modules.LogitScore`](https://www.sbert.net/docs/package_reference/cross_encoder/modules.html#sentence_transformers.cross_encoder.modules.LogitScore)를 추가합니다. 이 모듈은 특정 "true"/"false" 토큰(예: "yes"와 "no" 또는 "1"과 "0")을 살펴보고 인과 로짓을 입력 쌍마다 하나의 스칼라 점수로 변환합니다.
+    CrossEncoder는 설정이 `ForCausalLM`으로 끝나는 텍스트 생성/인과 언어 모델도 감쌀 수 있습니다. 이 경우 텍스트 생성 백본을 사용하고 [`sentence_transformers.cross_encoder.modules.LogitScore`](../package_reference/cross_encoder/modules.md#sentence_transformers.cross_encoder.modules.LogitScore)를 추가합니다. 이 모듈은 특정 "true"/"false" 토큰(예: "yes"와 "no" 또는 "1"과 "0")을 살펴보고 인과 로짓을 입력 쌍마다 하나의 스칼라 점수로 변환합니다.
 
     !!! info "문서"
 
-        - [`sentence_transformers.cross_encoder.model.CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)
-        - [`sentence_transformers.cross_encoder.modules.LogitScore`](https://www.sbert.net/docs/package_reference/cross_encoder/modules.html#sentence_transformers.cross_encoder.modules.LogitScore)
+        - [`sentence_transformers.cross_encoder.model.CrossEncoder`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)
+        - [`sentence_transformers.cross_encoder.modules.LogitScore`](../package_reference/cross_encoder/modules.md#sentence_transformers.cross_encoder.modules.LogitScore)
 
     ```python
     from sentence_transformers import CrossEncoder
@@ -195,7 +195,7 @@ model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L6-v2")
 2. [손실 개요](loss_overview.md) 표에 따라 손실 함수에 *레이블*이 필요하다면, 데이터세트에 **이름이 "label", "labels", "score", "scores" 중 하나인 열**이 있어야 합니다. 이 열이 자동으로 레이블로 사용됩니다.
 3. 모델 출력 레이블의 수가 [손실 개요](loss_overview.md) 표에서 그 손실에 요구하는 수와 일치해야 합니다.
 
-예를 들어 열이 `["text1", "text2", "label"]`이고 "label" 열에 0부터 1까지의 부동소수점 유사도 점수가 있는 데이터세트와 레이블 1개를 출력하는 모델은 [`BinaryCrossEntropyLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.BinaryCrossEntropyLoss)와 함께 사용할 수 있습니다. 그 이유는 다음과 같습니다.
+예를 들어 열이 `["text1", "text2", "label"]`이고 "label" 열에 0부터 1까지의 부동소수점 유사도 점수가 있는 데이터세트와 레이블 1개를 출력하는 모델은 [`BinaryCrossEntropyLoss`](../package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.BinaryCrossEntropyLoss)와 함께 사용할 수 있습니다. 그 이유는 다음과 같습니다.
 
 1. 데이터세트에 이 손실 함수에 필요한 "label" 열이 있습니다.
 2. 데이터세트에서 레이블이 아닌 열이 이 손실 함수에 필요한 수와 정확히 같은 2개입니다.
@@ -260,14 +260,14 @@ CrossEncoder 모델 학습의 성공은 *네거티브*, 즉 쿼리-네거티브 
 - **소프트 네거티브**: The Cache River Bridge is a Parker pony truss that spans the Cache River between Walnut Ridge and Paragould, Arkansas.
 - **어려운 네거티브**: The Fuji apple is an apple cultivar developed in the late 1930s, and brought to market in 1962.
 
-가장 강력한 CrossEncoder 모델은 일반적으로 어려운 네거티브를 인식하도록 학습되므로, 어려운 네거티브를 "마이닝"할 수 있으면 유용합니다. Sentence Transformers는 쿼리-답변 쌍 데이터세트가 주어졌을 때 도움이 되는 강력한 [`mine_hard_negatives()`](https://www.sbert.net/docs/package_reference/util/hard_negatives.html#sentence_transformers.util.hard_negatives.mine_hard_negatives) 함수를 지원합니다.
+가장 강력한 CrossEncoder 모델은 일반적으로 어려운 네거티브를 인식하도록 학습되므로, 어려운 네거티브를 "마이닝"할 수 있으면 유용합니다. Sentence Transformers는 쿼리-답변 쌍 데이터세트가 주어졌을 때 도움이 되는 강력한 [`mine_hard_negatives()`](../package_reference/util/hard_negatives.md#sentence_transformers.util.hard_negatives.mine_hard_negatives) 함수를 지원합니다.
 
 !!! info "문서"
 
     - [sentence-transformers/gooaq](https://huggingface.co/datasets/sentence-transformers/gooaq)
     - [sentence-transformers/static-retrieval-mrl-en-v1](https://huggingface.co/sentence-transformers/static-retrieval-mrl-en-v1)
-    - [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)
-    - [`mine_hard_negatives()`](https://www.sbert.net/docs/package_reference/util/hard_negatives.html#sentence_transformers.util.hard_negatives.mine_hard_negatives)
+    - [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)
+    - [`mine_hard_negatives()`](../package_reference/util/hard_negatives.md#sentence_transformers.util.hard_negatives.mine_hard_negatives)
 
 ```python
 from datasets import load_dataset
@@ -342,12 +342,12 @@ print(hard_train_dataset[1])
 
 아쉽게도 모든 사용 사례에 가장 잘 맞는 단 하나의 손실 함수는 없습니다. 어떤 손실 함수를 사용할지는 사용할 수 있는 데이터와 목표 작업에 크게 좌우됩니다. 어떤 데이터세트가 어떤 손실 함수에 유효한지는 [데이터세트 형식](#dataset-format)을 참고하세요. 선택지를 알아보는 데는 [손실 개요](loss_overview.md)가 가장 큰 도움이 됩니다.
 
-대부분의 손실 함수는 다음과 같이 학습할 [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)와 몇 가지 선택적 매개변수만으로 초기화할 수 있습니다.
+대부분의 손실 함수는 다음과 같이 학습할 [`CrossEncoder`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)와 몇 가지 선택적 매개변수만으로 초기화할 수 있습니다.
 
 !!! info "문서"
 
-    - [`sentence_transformers.cross_encoder.losses.MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.MultipleNegativesRankingLoss)
-    - [손실 API 레퍼런스](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html)
+    - [`sentence_transformers.cross_encoder.losses.MultipleNegativesRankingLoss`](../package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.MultipleNegativesRankingLoss)
+    - [손실 API 레퍼런스](../package_reference/cross_encoder/losses.md)
     - [손실 개요](loss_overview.md)
 
 ```python
@@ -369,7 +369,7 @@ train_dataset = load_dataset("sentence-transformers/gooaq", split="train")
 
 ## 학습 인수
 
-[`CrossEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/cross_encoder/training_args.html#sentence_transformers.cross_encoder.training_args.CrossEncoderTrainingArguments) 클래스로 학습 성능에 영향을 주는 매개변수를 지정하고 추적/디버깅 매개변수를 정의할 수 있습니다. 선택 사항이지만 여러 유용한 인수를 실험해 보기를 강력히 권장합니다.
+[`CrossEncoderTrainingArguments`](../package_reference/cross_encoder/training_args.md#sentence_transformers.cross_encoder.training_args.CrossEncoderTrainingArguments) 클래스로 학습 성능에 영향을 주는 매개변수를 지정하고 추적/디버깅 매개변수를 정의할 수 있습니다. 선택 사항이지만 여러 유용한 인수를 실험해 보기를 강력히 권장합니다.
 
 
 **학습 성능을 높이는 주요 학습 인수**
@@ -378,7 +378,7 @@ train_dataset = load_dataset("sentence-transformers/gooaq", split="train")
 **학습 성능을 관찰하는 주요 학습 인수**
 
 
-[`CrossEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/cross_encoder/training_args.html#sentence_transformers.cross_encoder.training_args.CrossEncoderTrainingArguments)를 초기화하는 예는 다음과 같습니다.
+[`CrossEncoderTrainingArguments`](../package_reference/cross_encoder/training_args.md#sentence_transformers.cross_encoder.training_args.CrossEncoderTrainingArguments)를 초기화하는 예는 다음과 같습니다.
 
 
 ```python
@@ -409,18 +409,18 @@ args = CrossEncoderTrainingArguments(
 
 ## 평가기
 
-학습 중 평가 손실을 얻기 위해 [`CrossEncoderTrainer`](https://www.sbert.net/docs/package_reference/cross_encoder/trainer.html#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)에 `eval_dataset`을 제공할 수 있지만, 학습 중에 더 구체적인 지표를 얻는 것도 유용할 수 있습니다. 이를 위해 평가기로 학습 전, 학습 중, 학습 후에 유용한 지표로 모델의 성능을 평가할 수 있습니다. `eval_dataset`과 평가기를 둘 다 사용하거나, 하나만 사용하거나, 둘 다 사용하지 않을 수 있습니다. 이들은 `eval_strategy`와 `eval_steps` [학습 인수](#training-arguments)에 따라 평가합니다. [분산 데이터 병렬(DDP) 학습](../sentence_transformer/training/distributed.md) 중에는 트레이너가 평가기의 추론을 학습 프로세스 전체에 자동으로 분배합니다.
+학습 중 평가 손실을 얻기 위해 [`CrossEncoderTrainer`](../package_reference/cross_encoder/trainer.md#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)에 `eval_dataset`을 제공할 수 있지만, 학습 중에 더 구체적인 지표를 얻는 것도 유용할 수 있습니다. 이를 위해 평가기로 학습 전, 학습 중, 학습 후에 유용한 지표로 모델의 성능을 평가할 수 있습니다. `eval_dataset`과 평가기를 둘 다 사용하거나, 하나만 사용하거나, 둘 다 사용하지 않을 수 있습니다. 이들은 `eval_strategy`와 `eval_steps` [학습 인수](#training-arguments)에 따라 평가합니다. [분산 데이터 병렬(DDP) 학습](../sentence_transformer/training/distributed.md) 중에는 트레이너가 평가기의 추론을 학습 프로세스 전체에 자동으로 분배합니다.
 
 Cross Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평가기는 다음과 같습니다.
 
 | 평가기 | 필요한 데이터 |
 |---|---|
-| [`CrossEncoderClassificationEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderClassificationEvaluator) | 클래스 레이블(이진 또는 다중 클래스)이 있는 쌍. |
-| [`CrossEncoderCorrelationEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderCorrelationEvaluator) | 유사도 점수가 있는 쌍. |
-| [`CrossEncoderNanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderNanoBEIREvaluator) | 데이터가 필요하지 않음. |
-| [`CrossEncoderRerankingEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator) | `{'query': '...', 'positive': [...], 'negative': [...]}` 딕셔너리의 리스트. 네거티브는 [`mine_hard_negatives()`](https://www.sbert.net/docs/package_reference/util/hard_negatives.html#sentence_transformers.util.hard_negatives.mine_hard_negatives)로 마이닝할 수 있음. |
+| [`CrossEncoderClassificationEvaluator`](../package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderClassificationEvaluator) | 클래스 레이블(이진 또는 다중 클래스)이 있는 쌍. |
+| [`CrossEncoderCorrelationEvaluator`](../package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderCorrelationEvaluator) | 유사도 점수가 있는 쌍. |
+| [`CrossEncoderNanoBEIREvaluator`](../package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderNanoBEIREvaluator) | 데이터가 필요하지 않음. |
+| [`CrossEncoderRerankingEvaluator`](../package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator) | `{'query': '...', 'positive': [...], 'negative': [...]}` 딕셔너리의 리스트. 네거티브는 [`mine_hard_negatives()`](../package_reference/util/hard_negatives.md#sentence_transformers.util.hard_negatives.mine_hard_negatives)로 마이닝할 수 있음. |
 
-또한 여러 평가기를 [`CrossEncoderTrainer`](https://www.sbert.net/docs/package_reference/cross_encoder/trainer.html#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)에 전달할 수 있는 하나의 평가기로 결합하려면 [`SequentialEvaluator`](https://www.sbert.net/docs/package_reference/base/evaluation.html#sentence_transformers.base.evaluation.SequentialEvaluator)를 사용해야 합니다.
+또한 여러 평가기를 [`CrossEncoderTrainer`](../package_reference/cross_encoder/trainer.md#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)에 전달할 수 있는 하나의 평가기로 결합하려면 [`SequentialEvaluator`](../package_reference/base/evaluation.md#sentence_transformers.base.evaluation.SequentialEvaluator)를 사용해야 합니다.
 
 이런 평가기를 직접 준비하는 데 필요한 평가 데이터가 없어도, 일반적인 벤치마크에서 모델의 성능이 얼마나 좋은지 추적하고 싶을 때가 있습니다. 이런 경우 Hugging Face의 데이터로 다음 평가기를 사용할 수 있습니다.
 
@@ -429,7 +429,7 @@ Cross Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
     !!! info "문서"
 
         - [cross-encoder/ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2)
-        - [`sentence_transformers.cross_encoder.evaluation.CrossEncoderNanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderNanoBEIREvaluator)
+        - [`sentence_transformers.cross_encoder.evaluation.CrossEncoderNanoBEIREvaluator`](../package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderNanoBEIREvaluator)
 
     ```python
     from sentence_transformers import CrossEncoder
@@ -447,9 +447,9 @@ Cross Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
 
 === "CrossEncoderRerankingEvaluator with GooAQ mined negatives"
 
-    [`CrossEncoderRerankingEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator)에 쓸 데이터는 쿼리-포지티브 데이터 외에 네거티브도 필요하므로 준비하기 어려울 수 있습니다.
+    [`CrossEncoderRerankingEvaluator`](../package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator)에 쓸 데이터는 쿼리-포지티브 데이터 외에 네거티브도 필요하므로 준비하기 어려울 수 있습니다.
 
-    [`mine_hard_negatives()`](https://www.sbert.net/docs/package_reference/util/hard_negatives.html#sentence_transformers.util.hard_negatives.mine_hard_negatives) 함수에는 편리한 `include_positives` 매개변수가 있으며, `True`로 설정하면 포지티브 텍스트도 마이닝합니다. 그 결과를 (1. 순위가 매겨져 있고 2. 포지티브를 포함해야 하는) `documents`로 [`CrossEncoderRerankingEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator)에 제공하면, 평가기는 CrossEncoder의 재순위화 성능뿐 아니라 마이닝에 사용한 임베딩 모델의 원래 순위도 평가합니다.
+    [`mine_hard_negatives()`](../package_reference/util/hard_negatives.md#sentence_transformers.util.hard_negatives.mine_hard_negatives) 함수에는 편리한 `include_positives` 매개변수가 있으며, `True`로 설정하면 포지티브 텍스트도 마이닝합니다. 그 결과를 (1. 순위가 매겨져 있고 2. 포지티브를 포함해야 하는) `documents`로 [`CrossEncoderRerankingEvaluator`](../package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator)에 제공하면, 평가기는 CrossEncoder의 재순위화 성능뿐 아니라 마이닝에 사용한 임베딩 모델의 원래 순위도 평가합니다.
 
     예:
 
@@ -462,9 +462,9 @@ Cross Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
     NDCG@10:  59.12 -> 71.35
     ```
 
-    기본적으로 [`CrossEncoderRerankingEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator)를 `documents`와 함께 사용하면, 평가기는 포지티브가 documents에 없더라도 *모든* 포지티브를 포함해 재순위화합니다. 평가기에서 더 강한 신호를 얻는 데는 유용하지만 다소 비현실적인 성능이 나옵니다. 보통은 첫 단계 검색기가 포지티브를 실제로 검색했는지에 따라 최대 성능이 제한되는데, 이 경우에는 최대 성능이 100이 되기 때문입니다.
+    기본적으로 [`CrossEncoderRerankingEvaluator`](../package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator)를 `documents`와 함께 사용하면, 평가기는 포지티브가 documents에 없더라도 *모든* 포지티브를 포함해 재순위화합니다. 평가기에서 더 강한 신호를 얻는 데는 유용하지만 다소 비현실적인 성능이 나옵니다. 보통은 첫 단계 검색기가 포지티브를 실제로 검색했는지에 따라 최대 성능이 제한되는데, 이 경우에는 최대 성능이 100이 되기 때문입니다.
 
-    [`CrossEncoderRerankingEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator)를 초기화할 때 `always_rerank_positives=False`로 설정하면 현실적인 동작을 활성화할 수 있습니다. 같은 스크립트를 이 현실적인 2단계 성능으로 다시 실행하면 결과는 다음과 같습니다.
+    [`CrossEncoderRerankingEvaluator`](../package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator)를 초기화할 때 `always_rerank_positives=False`로 설정하면 현실적인 동작을 활성화할 수 있습니다. 같은 스크립트를 이 현실적인 2단계 성능으로 다시 실행하면 결과는 다음과 같습니다.
 
     ```text
     CrossEncoderRerankingEvaluator: Evaluating the model on the gooaq-dev dataset:
@@ -479,8 +479,8 @@ Cross Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
 
         - [cross-encoder/ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2)
         - [sentence-transformers/gooaq](https://huggingface.co/datasets/sentence-transformers/gooaq)
-        - [`sentence_transformers.util.hard_negatives.mine_hard_negatives`](https://www.sbert.net/docs/package_reference/util/hard_negatives.html#sentence_transformers.util.hard_negatives.mine_hard_negatives)
-        - [`sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator)
+        - [`sentence_transformers.util.hard_negatives.mine_hard_negatives`](../package_reference/util/hard_negatives.md#sentence_transformers.util.hard_negatives.mine_hard_negatives)
+        - [`sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator`](../package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator)
 
     ```python
     from datasets import load_dataset
@@ -556,7 +556,7 @@ Cross Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
 
         - [cross-encoder/stsb-TinyBERT-L4](https://huggingface.co/cross-encoder/stsb-TinyBERT-L4)
         - [sentence-transformers/stsb](https://huggingface.co/datasets/sentence-transformers/stsb)
-        - [`sentence_transformers.cross_encoder.evaluation.CrossEncoderCorrelationEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderCorrelationEvaluator)
+        - [`sentence_transformers.cross_encoder.evaluation.CrossEncoderCorrelationEvaluator`](../package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderCorrelationEvaluator)
 
     ```python
     from datasets import load_dataset
@@ -586,7 +586,7 @@ Cross Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
 
         - [cross-encoder/nli-deberta-v3-base](https://huggingface.co/cross-encoder/nli-deberta-v3-base)
         - [sentence-transformers/all-nli](https://huggingface.co/datasets/sentence-transformers/all-nli)
-        - [`sentence_transformers.sentence_transformer.evaluation.TripletEvaluator`](https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html#sentence_transformers.sentence_transformer.evaluation.TripletEvaluator)
+        - [`sentence_transformers.sentence_transformer.evaluation.TripletEvaluator`](../package_reference/sentence_transformer/evaluation.md#sentence_transformers.sentence_transformer.evaluation.TripletEvaluator)
 
     ```python
     from datasets import load_dataset
@@ -618,33 +618,33 @@ Cross Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
 
 ## 트레이너
 
-[`CrossEncoderTrainer`](https://www.sbert.net/docs/package_reference/cross_encoder/trainer.html#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)는 앞의 모든 구성 요소가 합쳐지는 곳입니다. 트레이너에 모델, 학습 인수(선택 사항), 학습 데이터세트, 평가 데이터세트(선택 사항), 손실 함수, 평가기(선택 사항)를 지정하기만 하면 학습을 시작할 수 있습니다. 이 모든 구성 요소가 합쳐진 스크립트를 살펴보겠습니다.
+[`CrossEncoderTrainer`](../package_reference/cross_encoder/trainer.md#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)는 앞의 모든 구성 요소가 합쳐지는 곳입니다. 트레이너에 모델, 학습 인수(선택 사항), 학습 데이터세트, 평가 데이터세트(선택 사항), 손실 함수, 평가기(선택 사항)를 지정하기만 하면 학습을 시작할 수 있습니다. 이 모든 구성 요소가 합쳐진 스크립트를 살펴보겠습니다.
 
 === "Simple Example"
 
     !!! info "문서"
 
-        1. [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)
+        1. [`CrossEncoder`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)
 
-        2. [`CrossEncoderModelCardData`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model_card.CrossEncoderModelCardData)
+        2. [`CrossEncoderModelCardData`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model_card.CrossEncoderModelCardData)
 
         3. [`load_dataset()`](https://huggingface.co/docs/datasets/main/en/package_reference/loading_methods#datasets.load_dataset)
 
         4. [sentence-transformers/gooaq](https://huggingface.co/datasets/sentence-transformers/gooaq)
 
-        5. [`CachedMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.CachedMultipleNegativesRankingLoss)
+        5. [`CachedMultipleNegativesRankingLoss`](../package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.CachedMultipleNegativesRankingLoss)
 
-        6. [`CrossEncoderNanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderNanoBEIREvaluator)
+        6. [`CrossEncoderNanoBEIREvaluator`](../package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderNanoBEIREvaluator)
 
-        7. [`CrossEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/cross_encoder/training_args.html#sentence_transformers.cross_encoder.training_args.CrossEncoderTrainingArguments)
+        7. [`CrossEncoderTrainingArguments`](../package_reference/cross_encoder/training_args.md#sentence_transformers.cross_encoder.training_args.CrossEncoderTrainingArguments)
 
-        8. [`CrossEncoderTrainer`](https://www.sbert.net/docs/package_reference/cross_encoder/trainer.html#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)
+        8. [`CrossEncoderTrainer`](../package_reference/cross_encoder/trainer.md#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)
 
-        9. [`CrossEncoderTrainer.train()`](https://www.sbert.net/docs/package_reference/cross_encoder/trainer.html#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer.train)
+        9. [`CrossEncoderTrainer.train()`](../package_reference/cross_encoder/trainer.md#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer.train)
 
-        10. [`CrossEncoder.save_pretrained()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.save_pretrained)
+        10. [`CrossEncoder.save_pretrained()`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.save_pretrained)
 
-        11. [`CrossEncoder.push_to_hub()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.push_to_hub)
+        11. [`CrossEncoder.push_to_hub()`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.push_to_hub)
 
         학습한 모델을 `push_to_hub()`로 업로드하려면 대상 저장소에 대한 쓰기 권한이 있는 자격 증명으로 [Hugging Face에 로그인](../installation.md#log-in-to-hugging-face)하세요.
 
@@ -767,35 +767,35 @@ Cross Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
 
     !!! info "문서"
 
-        1. [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)
+        1. [`CrossEncoder`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)
 
-        2. [`CrossEncoderModelCardData`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model_card.CrossEncoderModelCardData)
+        2. [`CrossEncoderModelCardData`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model_card.CrossEncoderModelCardData)
 
         3. [`load_dataset()`](https://huggingface.co/docs/datasets/main/en/package_reference/loading_methods#datasets.load_dataset)
 
         4. [sentence-transformers/gooaq](https://huggingface.co/datasets/sentence-transformers/gooaq)
 
-        5. [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)
+        5. [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)
 
-        6. [`mine_hard_negatives`](https://www.sbert.net/docs/package_reference/util/hard_negatives.html#sentence_transformers.util.hard_negatives.mine_hard_negatives)
+        6. [`mine_hard_negatives`](../package_reference/util/hard_negatives.md#sentence_transformers.util.hard_negatives.mine_hard_negatives)
 
-        7. [`BinaryCrossEntropyLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.BinaryCrossEntropyLoss)
+        7. [`BinaryCrossEntropyLoss`](../package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.BinaryCrossEntropyLoss)
 
-        8. [`CrossEncoderNanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderNanoBEIREvaluator)
+        8. [`CrossEncoderNanoBEIREvaluator`](../package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderNanoBEIREvaluator)
 
         9. `CrossEncoderRerankingEvaluators`
 
-        10. [`SequentialEvaluator`](https://www.sbert.net/docs/package_reference/base/evaluation.html#sentence_transformers.base.evaluation.SequentialEvaluator)
+        10. [`SequentialEvaluator`](../package_reference/base/evaluation.md#sentence_transformers.base.evaluation.SequentialEvaluator)
 
-        11. [`CrossEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/cross_encoder/training_args.html#sentence_transformers.cross_encoder.training_args.CrossEncoderTrainingArguments)
+        11. [`CrossEncoderTrainingArguments`](../package_reference/cross_encoder/training_args.md#sentence_transformers.cross_encoder.training_args.CrossEncoderTrainingArguments)
 
-        12. [`CrossEncoderTrainer`](https://www.sbert.net/docs/package_reference/cross_encoder/trainer.html#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)
+        12. [`CrossEncoderTrainer`](../package_reference/cross_encoder/trainer.md#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)
 
-        13. [`CrossEncoderTrainer.train()`](https://www.sbert.net/docs/package_reference/cross_encoder/trainer.html#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer.train)
+        13. [`CrossEncoderTrainer.train()`](../package_reference/cross_encoder/trainer.md#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer.train)
 
-        14. [`CrossEncoder.save_pretrained()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.save_pretrained)
+        14. [`CrossEncoder.save_pretrained()`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.save_pretrained)
 
-        15. [`CrossEncoder.push_to_hub()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.push_to_hub)
+        15. [`CrossEncoder.push_to_hub()`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.push_to_hub)
 
         학습한 모델을 `push_to_hub()`로 업로드하려면 대상 저장소에 대한 쓰기 권한이 있는 자격 증명으로 [Hugging Face에 로그인](../installation.md#log-in-to-hugging-face)하세요.
 
@@ -999,12 +999,12 @@ Cross Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
 
 ## 다중 데이터세트 학습
 
-최고 성능의 모델은 여러 데이터세트를 한꺼번에 사용해 학습합니다. 보통은 데이터세트마다 형식이 달라 상당히 까다롭습니다. 그러나 [`CrossEncoderTrainer`](https://www.sbert.net/docs/package_reference/cross_encoder/trainer.html#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)는 각 데이터세트를 같은 형식으로 변환하지 않고도 여러 데이터세트로 학습할 수 있습니다. 데이터세트마다 다른 손실 함수를 적용할 수도 있습니다. 여러 데이터세트로 학습하는 단계는 다음과 같습니다.
+최고 성능의 모델은 여러 데이터세트를 한꺼번에 사용해 학습합니다. 보통은 데이터세트마다 형식이 달라 상당히 까다롭습니다. 그러나 [`CrossEncoderTrainer`](../package_reference/cross_encoder/trainer.md#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)는 각 데이터세트를 같은 형식으로 변환하지 않고도 여러 데이터세트로 학습할 수 있습니다. 데이터세트마다 다른 손실 함수를 적용할 수도 있습니다. 여러 데이터세트로 학습하는 단계는 다음과 같습니다.
 
 - `train_dataset`(그리고 선택적으로 `eval_dataset`)으로 [`Dataset`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.Dataset) 인스턴스의 딕셔너리(또는 [`DatasetDict`](https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.DatasetDict))를 사용합니다.
 - (선택 사항) 데이터세트 이름을 손실에 매핑하는 손실 함수 딕셔너리를 사용합니다. 데이터세트마다 다른 손실 함수를 사용하려는 경우에만 필요합니다.
 
-각 학습/평가 배치에는 데이터세트 중 하나의 샘플만 들어갑니다. 여러 데이터세트에서 배치를 샘플링하는 순서는 [`MultiDatasetBatchSamplers`](https://www.sbert.net/docs/package_reference/base/sampler.html#sentence_transformers.base.sampler.MultiDatasetBatchSamplers) 열거형으로 정의하며, `multi_dataset_batch_sampler`를 통해 [`CrossEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/cross_encoder/training_args.html#sentence_transformers.cross_encoder.training_args.CrossEncoderTrainingArguments)에 전달할 수 있습니다. 유효한 옵션은 다음과 같습니다.
+각 학습/평가 배치에는 데이터세트 중 하나의 샘플만 들어갑니다. 여러 데이터세트에서 배치를 샘플링하는 순서는 [`MultiDatasetBatchSamplers`](../package_reference/base/sampler.md#sentence_transformers.base.sampler.MultiDatasetBatchSamplers) 열거형으로 정의하며, `multi_dataset_batch_sampler`를 통해 [`CrossEncoderTrainingArguments`](../package_reference/cross_encoder/training_args.md#sentence_transformers.cross_encoder.training_args.CrossEncoderTrainingArguments)에 전달할 수 있습니다. 유효한 옵션은 다음과 같습니다.
 
 - `MultiDatasetBatchSamplers.ROUND_ROBIN`: 데이터세트 하나가 소진될 때까지 각 데이터세트에서 라운드 로빈 방식으로 샘플링합니다. 이 전략에서는 각 데이터세트의 모든 샘플이 사용되지 않을 수 있지만, 각 데이터세트에서 똑같이 샘플링합니다.
 - `MultiDatasetBatchSamplers.PROPORTIONAL`(기본값): 각 데이터세트에서 크기에 비례해 샘플링합니다. 이 전략에서는 각 데이터세트의 모든 샘플이 사용되며, 큰 데이터세트에서 더 자주 샘플링합니다.
@@ -1014,18 +1014,18 @@ Cross Encoder 모델용으로 Sentence Transformers에 구현되어 있는 평�
 
 Cross Encoder 모델에는 고유한 특성이 있으므로 도움이 될 만한 팁을 소개합니다.
 
-1. [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 모델은 상당히 빨리 과적합됩니다. 따라서 [`CrossEncoderNanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderNanoBEIREvaluator)나 [`CrossEncoderRerankingEvaluator`](https://www.sbert.net/docs/package_reference/cross_encoder/evaluation.html#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator) 같은 평가기를 `load_best_model_at_end` 및 `metric_for_best_model` 학습 인수와 함께 사용해, 학습 후 평가 성능이 가장 좋은 모델을 불러오는 것을 권장합니다.
+1. [`CrossEncoder`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 모델은 상당히 빨리 과적합됩니다. 따라서 [`CrossEncoderNanoBEIREvaluator`](../package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderNanoBEIREvaluator)나 [`CrossEncoderRerankingEvaluator`](../package_reference/cross_encoder/evaluation.md#sentence_transformers.cross_encoder.evaluation.CrossEncoderRerankingEvaluator) 같은 평가기를 `load_best_model_at_end` 및 `metric_for_best_model` 학습 인수와 함께 사용해, 학습 후 평가 성능이 가장 좋은 모델을 불러오는 것을 권장합니다.
 
-2. [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)는 강한 어려운 네거티브([`mine_hard_negatives()`](https://www.sbert.net/docs/package_reference/util/hard_negatives.html#sentence_transformers.util.hard_negatives.mine_hard_negatives))에 특히 잘 반응합니다. 어려운 네거티브는 모델을 매우 엄격하게 만들어, 예를 들어 질문에 답하는 구절과 질문에 관련되기만 한 구절을 구별할 때 유용합니다.
+2. [`CrossEncoder`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)는 강한 어려운 네거티브([`mine_hard_negatives()`](../package_reference/util/hard_negatives.md#sentence_transformers.util.hard_negatives.mine_hard_negatives))에 특히 잘 반응합니다. 어려운 네거티브는 모델을 매우 엄격하게 만들어, 예를 들어 질문에 답하는 구절과 질문에 관련되기만 한 구절을 구별할 때 유용합니다.
 
-    > 1.  어려운 네거티브만 사용하면 [모델이 더 쉬운 작업에서 예상외로 성능이 떨어질 수 있습니다](https://huggingface.co/papers/2411.11767). 이 경우 첫 단계 검색 시스템(예: [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델)의 상위 200개 결과를 재순위화한 것이 상위 100개를 재순위화한 것보다 실제로 더 나쁜 상위 10개 결과를 낼 수 있습니다. 어려운 네거티브와 함께 무작위 네거티브로 학습하면 이를 완화할 수 있습니다.
+    > 1.  어려운 네거티브만 사용하면 [모델이 더 쉬운 작업에서 예상외로 성능이 떨어질 수 있습니다](https://huggingface.co/papers/2411.11767). 이 경우 첫 단계 검색 시스템(예: [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델)의 상위 200개 결과를 재순위화한 것이 상위 100개를 재순위화한 것보다 실제로 더 나쁜 상위 10개 결과를 낼 수 있습니다. 어려운 네거티브와 함께 무작위 네거티브로 학습하면 이를 완화할 수 있습니다.
 
-3. [`BinaryCrossEntropyLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.BinaryCrossEntropyLoss)를 과소평가하지 마세요. 순위 학습([`LambdaLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.LambdaLoss), [`ListNetLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.ListNetLoss)) 손실이나 배치 내 네거티브([`CachedMultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.CachedMultipleNegativesRankingLoss), [`MultipleNegativesRankingLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.MultipleNegativesRankingLoss)) 손실보다 단순하지만 여전히 매우 강력한 선택지이며, 특히 [`mine_hard_negatives()`](https://www.sbert.net/docs/package_reference/util/hard_negatives.html#sentence_transformers.util.hard_negatives.mine_hard_negatives)를 사용하면 데이터를 준비하기도 쉽습니다.
+3. [`BinaryCrossEntropyLoss`](../package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.BinaryCrossEntropyLoss)를 과소평가하지 마세요. 순위 학습([`LambdaLoss`](../package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.LambdaLoss), [`ListNetLoss`](../package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.ListNetLoss)) 손실이나 배치 내 네거티브([`CachedMultipleNegativesRankingLoss`](../package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.CachedMultipleNegativesRankingLoss), [`MultipleNegativesRankingLoss`](../package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.MultipleNegativesRankingLoss)) 손실보다 단순하지만 여전히 매우 강력한 선택지이며, 특히 [`mine_hard_negatives()`](../package_reference/util/hard_negatives.md#sentence_transformers.util.hard_negatives.mine_hard_negatives)를 사용하면 데이터를 준비하기도 쉽습니다.
 
 
 ## 사용 중단된 학습 방식
 
-Sentence Transformers v4.0 릴리스 이전에는 [`CrossEncoder.fit()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.fit) 메서드와 `InputExample`의 [`DataLoader`](https://pytorch.org/docs/stable/generated/torch.utils.data.DataLoader.html)로 모델을 학습했으며, 다음과 같은 모습이었습니다.
+Sentence Transformers v4.0 릴리스 이전에는 [`CrossEncoder.fit()`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.fit) 메서드와 `InputExample`의 [`DataLoader`](https://pytorch.org/docs/stable/generated/torch.utils.data.DataLoader.html)로 모델을 학습했으며, 다음과 같은 모습이었습니다.
 
 ```python
 from sentence_transformers import CrossEncoder, InputExample
@@ -1047,18 +1047,18 @@ train_dataloader = DataLoader(train_examples, shuffle=True, batch_size=16)
 model.fit(train_dataloader=train_dataloader, epochs=1, warmup_steps=100)
 ```
 
-v4.0 릴리스 이후에도 [`CrossEncoder.fit()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.fit)을 사용할 수 있지만 내부적으로 [`CrossEncoderTrainer`](https://www.sbert.net/docs/package_reference/cross_encoder/trainer.html#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)를 초기화합니다. [`CrossEncoderTrainingArguments`](https://www.sbert.net/docs/package_reference/cross_encoder/training_args.html#sentence_transformers.cross_encoder.training_args.CrossEncoderTrainingArguments)로 더 세밀하게 제어할 수 있으므로 Trainer를 직접 사용하는 것을 권장하지만, [`CrossEncoder.fit()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.fit)에 의존하는 기존 학습 스크립트도 계속 동작할 것입니다.
+v4.0 릴리스 이후에도 [`CrossEncoder.fit()`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.fit)을 사용할 수 있지만 내부적으로 [`CrossEncoderTrainer`](../package_reference/cross_encoder/trainer.md#sentence_transformers.cross_encoder.trainer.CrossEncoderTrainer)를 초기화합니다. [`CrossEncoderTrainingArguments`](../package_reference/cross_encoder/training_args.md#sentence_transformers.cross_encoder.training_args.CrossEncoderTrainingArguments)로 더 세밀하게 제어할 수 있으므로 Trainer를 직접 사용하는 것을 권장하지만, [`CrossEncoder.fit()`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.fit)에 의존하는 기존 학습 스크립트도 계속 동작할 것입니다.
 
-업데이트된 [`CrossEncoder.fit()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.fit)에 문제가 있다면 대신 [`CrossEncoder.old_fit()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.old_fit)을 호출해 이전과 똑같은 동작을 얻을 수도 있습니다. 다만 이 메서드는 앞으로 완전히 사용 중단될 예정입니다.
+업데이트된 [`CrossEncoder.fit()`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.fit)에 문제가 있다면 대신 [`CrossEncoder.old_fit()`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.old_fit)을 호출해 이전과 똑같은 동작을 얻을 수도 있습니다. 다만 이 메서드는 앞으로 완전히 사용 중단될 예정입니다.
 
 
 ## SentenceTransformer 학습과의 비교
 
-[`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 모델 학습은 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델 학습과 매우 비슷하지만 몇 가지 주요 차이가 있습니다.
+[`CrossEncoder`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 모델 학습은 [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델 학습과 매우 비슷하지만 몇 가지 주요 차이가 있습니다.
 
-- [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 학습에서는 학습/평가 데이터세트의 열에 입력(예: 텍스트)의 리스트를 사용할 수 없습니다. [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder) 학습에서는 한 열에 (크기가 가변적인) 텍스트 리스트를 사용할 수 **있습니다**. 예를 들어 [`ListNetLoss`](https://www.sbert.net/docs/package_reference/cross_encoder/losses.html#sentence_transformers.cross_encoder.losses.ListNetLoss) 클래스에는 이것이 필요합니다.
+- [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 학습에서는 학습/평가 데이터세트의 열에 입력(예: 텍스트)의 리스트를 사용할 수 없습니다. [`CrossEncoder`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder) 학습에서는 한 열에 (크기가 가변적인) 텍스트 리스트를 사용할 수 **있습니다**. 예를 들어 [`ListNetLoss`](../package_reference/cross_encoder/losses.md#sentence_transformers.cross_encoder.losses.ListNetLoss) 클래스에는 이것이 필요합니다.
 
-[`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델 학습에 관한 자세한 내용은 [Sentence Transformer > 학습 개요](../sentence_transformer/training_overview.md) 문서를 참고하세요.
+[`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델 학습에 관한 자세한 내용은 [Sentence Transformer > 학습 개요](../sentence_transformer/training_overview.md) 문서를 참고하세요.
 
 
 ## 전체 과정 예제

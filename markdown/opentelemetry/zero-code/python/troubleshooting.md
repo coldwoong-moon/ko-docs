@@ -31,7 +31,6 @@ Python 패키지를 설치하려면 `gcc`와 `gcc-c++`가 필요하며, CentOS�
     ```
 
 
-{#bootstrap-using-uv}
 
 ### uv로 부트스트랩하기 {#uv로-부트스트랩하기}
 

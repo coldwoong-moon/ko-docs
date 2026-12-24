@@ -122,13 +122,13 @@ Dockerfile의 세부 내용은 이후 절에서 배우므로 지금은 신경 �
 
     브라우저에서 [http://localhost:8080](http://localhost:8080)에 접속해 컨테이너가 동작하는지 확인할 수 있습니다.
 
-6. [`docker tag`](https://docs.docker.com/reference/cli/docker/image/tag/) 명령으로 Docker 이미지에 태그를 붙입니다. Docker 태그를 사용하면 이미지에 레이블을 붙이고 버전을 관리할 수 있습니다.
+6. [`docker tag`](../../../reference/cli/docker/image/tag.md) 명령으로 Docker 이미지에 태그를 붙입니다. Docker 태그를 사용하면 이미지에 레이블을 붙이고 버전을 관리할 수 있습니다.
 
     ```console
     docker tag <YOUR_DOCKER_USERNAME>/docker-quickstart <YOUR_DOCKER_USERNAME>/docker-quickstart:1.0
     ```
 
-7. 마지막으로 [`docker push`](https://docs.docker.com/reference/cli/docker/image/push/) 명령을 사용해 새로 빌드한 이미지를 Docker Hub 저장소로 푸시합니다.
+7. 마지막으로 [`docker push`](../../../reference/cli/docker/image/push.md) 명령을 사용해 새로 빌드한 이미지를 Docker Hub 저장소로 푸시합니다.
 
     ```console
     docker push <YOUR_DOCKER_USERNAME>/docker-quickstart:1.0

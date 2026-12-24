@@ -100,4 +100,4 @@ Docker를 실행하는 호스트에서 방화벽을 실행하고 다른 원격 �
 
 ## 추가 정보
 
-데몬 원격 접근의 구성 옵션에 대한 자세한 정보는 [dockerd CLI 레퍼런스](https://docs.docker.com/reference/cli/dockerd/#bind-docker-to-another-hostport-or-a-unix-socket)를 참고하세요.
+데몬 원격 접근의 구성 옵션에 대한 자세한 정보는 [dockerd CLI 레퍼런스](../../reference/cli/dockerd.md#bind-docker-to-another-hostport-or-a-unix-socket)를 참고하세요.

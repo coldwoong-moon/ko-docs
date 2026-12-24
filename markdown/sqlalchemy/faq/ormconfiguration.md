@@ -285,7 +285,7 @@ SQLAlchemy에서 여러 해 동안 그래 왔듯이 [`MappedAsDataclass`](../orm
 
 ### 2부 - MappedAsDataclass로 데이터클래스 지원 사용하기
 
-버전 2.1에서 변경: 데이터클래스를 사용할 때 열 수준 기본값의 동작이 바뀌어, 올바른 INSERT 동작을 제공하는 Core 수준 열 기본값과 함께, 클래스 동작을 제공하는 클래스 수준 디스크립터를 사용하는 방식을 사용합니다. 배경 설명은 [ORM Mapped Dataclasses no longer populate implicit default, collection-based default_factory in __dict__](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html#change-12168)을 참고하세요.
+버전 2.1에서 변경: 데이터클래스를 사용할 때 열 수준 기본값의 동작이 바뀌어, 올바른 INSERT 동작을 제공하는 Core 수준 열 기본값과 함께, 클래스 동작을 제공하는 클래스 수준 디스크립터를 사용하는 방식을 사용합니다. 배경 설명은 [ORM 매핑 데이터클래스가 더 이상 암시적 default와 컬렉션 기반 default_factory를 __dict__에 채우지 않음](../changelog/migration_21.md#change-12168)을 참고하세요.
 
 [`MappedAsDataclass`](../orm/mapping_api.md#sqlalchemy.orm.MappedAsDataclass "sqlalchemy.orm.MappedAsDataclass")를, 즉 [선언적 데이터클래스 매핑](../orm/dataclasses.md#orm-declarative-native-dataclasses)에서 사용하는 특정 형식의 매핑을 **사용할** 때는 [`mapped_column.default`](../orm/mapping_api.md#sqlalchemy.orm.mapped_column.params.default "sqlalchemy.orm.mapped_column") 키워드의 의미가 바뀝니다. 이 이름의 동작이 바뀌는 것이 이상적이지 않다는 점은 인식하고 있지만, PEP-681에서 [`mapped_column.default`](../orm/mapping_api.md#sqlalchemy.orm.mapped_column.params.default "sqlalchemy.orm.mapped_column")가 이 의미를 가질 것을 요구하므로 대안이 없었습니다.
 

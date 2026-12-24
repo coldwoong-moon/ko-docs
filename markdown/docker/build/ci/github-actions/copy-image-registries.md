@@ -2,7 +2,7 @@
 
 # GitHub Actions로 레지스트리 간에 이미지 복사하기
 
-Buildx로 빌드한 [다중 플랫폼 이미지](../../building/multi-platform.md)는 [`buildx imagetools create` 명령](https://docs.docker.com/reference/cli/docker/buildx/imagetools/create/)을 사용해 한 레지스트리에서 다른 레지스트리로 복사할 수 있습니다.
+Buildx로 빌드한 [다중 플랫폼 이미지](../../building/multi-platform.md)는 [`buildx imagetools create` 명령](../../../reference/cli/docker/buildx/imagetools/create.md)을 사용해 한 레지스트리에서 다른 레지스트리로 복사할 수 있습니다.
 
 ```yaml
 name: ci

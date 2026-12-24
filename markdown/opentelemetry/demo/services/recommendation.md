@@ -117,22 +117,22 @@ recommendations.add(productIds.size(), CATALOG_RECOMMENDATION);
 #### 커스텀 메트릭 {#custom-metrics}
 
 - `demo.recommendation.requests`: 추천 상품 수를 세는 카운터로,
-  `recommendation.type` 속성을 `catalog`로 설정한다.
+    `recommendation.type` 속성을 `catalog`로 설정한다.
 
 #### 자동 계측된 메트릭 {#auto-instrumented-metrics}
 
 - 스타터에서 제공하는
-  [JVM 런타임 메트릭](https://opentelemetry.io/docs/specs/semconv/runtime/jvm-metrics/).
-  `recommendationCacheFailure` 피처 플래그가 켜져 있을 때 메모리 증가를
-  보여준다.
+    [JVM 런타임 메트릭](https://opentelemetry.io/docs/specs/semconv/runtime/jvm-metrics/).
+    `recommendationCacheFailure` 피처 플래그가 켜져 있을 때 메모리 증가를
+    보여준다.
 - gRPC 계측 라이브러리에서 제공하는
-  [RPC 지연 시간 메트릭](https://opentelemetry.io/docs/specs/semconv/rpc/rpc-metrics/). 서버와
-  클라이언트 호출 모두에 대한 메트릭이다.
+    [RPC 지연 시간 메트릭](https://opentelemetry.io/docs/specs/semconv/rpc/rpc-metrics/). 서버와
+    클라이언트 호출 모두에 대한 메트릭이다.
 - 서비스에서 `OTEL_EXPERIMENTAL_SDK_TELEMETRY_VERSION=latest`를 설정하므로
-  제공되는
-  [SDK 자체 옵저버빌리티 메트릭](https://opentelemetry.io/docs/specs/semconv/otel/sdk-metrics/).
-  [자체 옵저버빌리티 대시보드](../self-observability-dashboard/index.md)를
-  참고한다.
+    제공되는
+    [SDK 자체 옵저버빌리티 메트릭](https://opentelemetry.io/docs/specs/semconv/otel/sdk-metrics/).
+    [자체 옵저버빌리티 대시보드](../self-observability-dashboard/index.md)를
+    참고한다.
 
 ## 로그 {#logs}
 

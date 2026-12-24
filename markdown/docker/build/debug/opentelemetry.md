@@ -22,7 +22,7 @@ $ docker buildx create --use \
   --driver-opt "env.JAEGER_TRACE=localhost:6831"
 ```
 
-[`mybuilder`](https://docs.docker.com/reference/cli/docker/buildx/inspect/)를 부팅하고 검사합니다.
+[`mybuilder`](../../reference/cli/docker/buildx/inspect.md)를 부팅하고 검사합니다.
 
 ```console
 $ docker buildx inspect --bootstrap

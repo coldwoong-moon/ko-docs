@@ -8,7 +8,7 @@
 
     Swarm을 프로덕션 런타임 환경으로 사용하려는 경우 Swarm 모드를 사용하세요.
 
-    Swarm으로 배포할 계획이 없다면 대신 [Docker Compose](../../compose/index.md)를 사용하세요. Kubernetes 배포용으로 개발하고 있다면 Docker Desktop의 [통합 Kubernetes 기능](https://docs.docker.com/desktop/use-desktop/kubernetes/)을 사용하는 것을 고려하세요.
+    Swarm으로 배포할 계획이 없다면 대신 [Docker Compose](../../compose/index.md)를 사용하세요. Kubernetes 배포용으로 개발하고 있다면 Docker Desktop의 [통합 Kubernetes 기능](../../desktop/use-desktop/kubernetes.md)을 사용하는 것을 고려하세요.
 
 현재 버전의 Docker에는 Swarm이라는 Docker Engine 클러스터를 네이티브로 관리하는 Swarm 모드가 포함되어 있습니다. Docker CLI를 사용해 Swarm을 만들고, 애플리케이션 서비스를 Swarm에 배포하고, Swarm 동작을 관리합니다.
 
@@ -62,12 +62,12 @@ Swarm의 각 노드는 자신과 다른 모든 노드 사이의 통신을 보호
 * [Swarm 모드 튜토리얼](swarm-tutorial/index.md)로 시작하세요.
 * Swarm 모드 CLI 명령을 살펴보세요.
 
-    * [swarm init](https://docs.docker.com/reference/cli/docker/swarm/init/)
-    * [swarm join](https://docs.docker.com/reference/cli/docker/swarm/join/)
-    * [service create](https://docs.docker.com/reference/cli/docker/service/create/)
-    * [service inspect](https://docs.docker.com/reference/cli/docker/service/inspect/)
-    * [service ls](https://docs.docker.com/reference/cli/docker/service/ls/)
-    * [service rm](https://docs.docker.com/reference/cli/docker/service/rm/)
-    * [service scale](https://docs.docker.com/reference/cli/docker/service/scale/)
-    * [service ps](https://docs.docker.com/reference/cli/docker/service/ps/)
-    * [service update](https://docs.docker.com/reference/cli/docker/service/update/)
+    * [swarm init](../../reference/cli/docker/swarm/init.md)
+    * [swarm join](../../reference/cli/docker/swarm/join.md)
+    * [service create](../../reference/cli/docker/service/create.md)
+    * [service inspect](../../reference/cli/docker/service/inspect.md)
+    * [service ls](../../reference/cli/docker/service/ls.md)
+    * [service rm](../../reference/cli/docker/service/rm.md)
+    * [service scale](../../reference/cli/docker/service/scale.md)
+    * [service ps](../../reference/cli/docker/service/ps.md)
+    * [service update](../../reference/cli/docker/service/update.md)

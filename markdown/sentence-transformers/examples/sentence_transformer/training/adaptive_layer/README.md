@@ -45,7 +45,7 @@ base_loss = CoSENTLoss(model=model)
 loss = AdaptiveLayerLoss(model=model, loss=base_loss)
 ```
 
-- **레퍼런스**: [`AdaptiveLayerLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#adaptivelayerloss)
+- **레퍼런스**: [`AdaptiveLayerLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#adaptivelayerloss)
 
 `AdaptiveLayerLoss`로 학습해도 사용하지 않을 때보다 눈에 띄게 느리지는 않습니다.
 
@@ -61,7 +61,7 @@ base_loss = CoSENTLoss(model=model)
 loss = Matryoshka2dLoss(model=model, loss=base_loss, matryoshka_dims=[768, 512, 256, 128, 64])
 ```
 
-- **레퍼런스**: [`Matryoshka2dLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#matryoshka2dloss)
+- **레퍼런스**: [`Matryoshka2dLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#matryoshka2dloss)
 
 ## 추론
 
@@ -127,7 +127,7 @@ new_num_layers = 3
 model.transformers_model.encoder.layer = model.transformers_model.encoder.layer[:new_num_layers]
 ```
 
-그런 다음 [`SentenceTransformers.encode`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)를 사용해 추론을 실행할 수 있습니다.
+그런 다음 [`SentenceTransformers.encode`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.encode)를 사용해 추론을 실행할 수 있습니다.
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -174,18 +174,18 @@ class MPNetLayerEvaluator(EmbeddingSimilarityEvaluator):
             encoder.layer = all_layers
 ```
 
-[adaptive_layer_sts.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/adaptive_layer/adaptive_layer_sts.py)의 `dev_evaluator`처럼 만들되 `num_layers`를 추가하고 트레이너에 전달하세요. 여러 레이어 수를 평가하려면 이름이 서로 다른 평가기들을 [SequentialEvaluator](https://www.sbert.net/docs/package_reference/base/evaluation.html)로 결합하세요.
+[adaptive_layer_sts.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/adaptive_layer/adaptive_layer_sts.py)의 `dev_evaluator`처럼 만들되 `num_layers`를 추가하고 트레이너에 전달하세요. 여러 레이어 수를 평가하려면 이름이 서로 다른 평가기들을 [SequentialEvaluator](../../../../docs/package_reference/base/evaluation.md)로 결합하세요.
 
 이 서브클래스는 단일 프로세스 학습에만 사용하세요. [DDP](../../../../docs/sentence_transformer/training/distributed.md)에서는 0번 프로세스만 모델을 잘라 내므로, 평가할 때 레이어 수가 다른 임베딩이 섞이게 됩니다.
 
 ## 코드 예제
 
-[`AdaptiveLayerLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#adaptivelayerloss)를 실제로 적용하는 예제로 다음 스크립트를 참고하세요.
+[`AdaptiveLayerLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#adaptivelayerloss)를 실제로 적용하는 예제로 다음 스크립트를 참고하세요.
 
 - **[adaptive_layer_nli.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/adaptive_layer/adaptive_layer_nli.py)**: 이 예제는 `MultipleNegativesRankingLoss`와 `AdaptiveLayerLoss`를 함께 사용해 자연어 추론(NLI) 데이터로 강력한 임베딩 모델을 학습합니다. [NLI](../nli/README.md) 문서를 응용한 것입니다.
 - **[adaptive_layer_sts.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/adaptive_layer/adaptive_layer_sts.py)**: 이 예제는 CoSENTLoss와 AdaptiveLayerLoss를 함께 사용해 STSBenchmark 데이터세트의 학습 세트로 임베딩 모델을 학습합니다. [STS](../sts/README.md) 문서를 응용한 것입니다.
 
-[`Matryoshka2dLoss`](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#matryoshka2dloss)를 적용하는 방법은 다음 스크립트를 참고하세요.
+[`Matryoshka2dLoss`](../../../../docs/package_reference/sentence_transformer/losses.md#matryoshka2dloss)를 적용하는 방법은 다음 스크립트를 참고하세요.
 
 - **[2d_matryoshka_nli.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/matryoshka/2d_matryoshka_nli.py)**: 이 예제는 `MultipleNegativesRankingLoss`와 `Matryoshka2dLoss`를 함께 사용해 자연어 추론(NLI) 데이터로 강력한 임베딩 모델을 학습합니다. [NLI](../nli/README.md) 문서를 응용한 것입니다.
 - **[2d_matryoshka_sts.py](https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/sentence_transformer/training/matryoshka/2d_matryoshka_sts.py)**: 이 예제는 `CoSENTLoss`와 `Matryoshka2dLoss`를 함께 사용해 STSBenchmark 데이터세트의 학습 세트로 임베딩 모델을 학습합니다. [STS](../sts/README.md) 문서를 응용한 것입니다.

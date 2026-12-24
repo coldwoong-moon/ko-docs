@@ -142,8 +142,8 @@ Requests는 공식적으로 Python 3.10 이상을 지원하며, PyPy에서도 �
   - [핫픽스 릴리스](community/release-process.md#hotfix-releases)
   - [이유](community/release-process.md#reasoning)
 
-- [Community Updates](https://requests.readthedocs.io/en/latest/community/updates/)
-- [릴리스 이력](https://requests.readthedocs.io/en/latest/community/updates/#release-history)
+- [커뮤니티 업데이트](community/updates.md)
+- [릴리스 이력](community/updates.md#release-history)
 
 ## API 문서 / 가이드
 

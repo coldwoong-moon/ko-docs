@@ -13,8 +13,8 @@ Docker Build는 이미지를 빌드하는 명령 이상의 것이며, 코드를 
 - [다중 플랫폼 이미지](building/multi-platform.md): 서로 다른 컴퓨터 아키텍처에서 이미지를 매끄럽게 빌드, 푸시, 풀, 실행합니다.
 - [BuildKit](buildkit/index.md): 오픈 소스 빌드 엔진인 BuildKit을 살펴봅니다.
 - [빌드 드라이버](builders/drivers/index.md): 빌드를 어디에서 어떻게 실행할지 구성합니다.
-- [Docker Build Cloud](https://docs.docker.com/build-cloud/): 공유 캐시를 갖춘 관리형 클라우드 빌더에서 빌드를 실행합니다.
+- [Docker Build Cloud](../build-cloud/index.md): 공유 캐시를 갖춘 관리형 클라우드 빌더에서 빌드를 실행합니다.
 - [익스포터](exporters/index.md): Docker 이미지뿐 아니라 원하는 어떤 아티팩트든 내보냅니다.
 - [빌드 캐싱](cache/index.md): 패키지 설치처럼 비용이 큰 작업을 불필요하게 반복하지 않게 합니다.
 - [Bake](bake/index.md): Bake로 빌드를 오케스트레이션합니다.
-- [CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/buildx/): 이미지를 빌드하고 빌더를 관리하기 위한 Buildx 명령과 옵션을 찾아봅니다.
+- [CLI 레퍼런스](../reference/cli/docker/buildx/index.md): 이미지를 빌드하고 빌더를 관리하기 위한 Buildx 명령과 옵션을 찾아봅니다.

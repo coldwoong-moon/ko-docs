@@ -27,7 +27,7 @@
 
 애플리케이션 개발에 바인드 마운트를 사용하는 방법을 살펴보기 전에, 바인드 마운트가 어떻게 동작하는지 실제로 이해하기 위해 간단한 실험을 해 볼 수 있습니다.
 
-1. `getting-started-app` 디렉터리가 Docker Desktop의 파일 공유 설정에 정의된 디렉터리 안에 있는지 확인합니다. 이 설정은 파일 시스템에서 컨테이너와 공유할 수 있는 부분을 정의합니다. 설정에 접근하는 방법은 [파일 공유](https://docs.docker.com/desktop/settings-and-maintenance/settings/#file-sharing)를 참고하세요.
+1. `getting-started-app` 디렉터리가 Docker Desktop의 파일 공유 설정에 정의된 디렉터리 안에 있는지 확인합니다. 이 설정은 파일 시스템에서 컨테이너와 공유할 수 있는 부분을 정의합니다. 설정에 접근하는 방법은 [파일 공유](../../desktop/settings-and-maintenance/settings.md#file-sharing)를 참고하세요.
 
     !!! note "Note"
 
@@ -347,7 +347,7 @@ Docker는 볼륨 마운트와 바인드 마운트 외에도 더 복잡하고 특
 
 관련 정보:
 
-- [docker CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/)
+- [docker CLI 레퍼런스](../../reference/cli/docker/index.md)
 - [Docker에서 데이터 관리하기](../../engine/storage/index.md)
 
 ## 다음 단계

@@ -248,7 +248,7 @@ $ uv pip install chumpy --no-build-isolation-package chumpy
 ### 이전 버전의 패키지가 빌드됨
 
 해결 중에 패키지 빌드가 실패했고 빌드에 실패한 버전이 사용하려는 버전보다 오래되었다면, 하한(예: `numpy>=1.17`)이 있는
-[제약 조건](https://docs.astral.sh/uv/reference/settings/#constraint-dependencies)을 추가해 보세요. 알고리즘의 한계로 인해 uv 리졸버가 지나치게
+[제약 조건](../settings.md#constraint-dependencies)을 추가해 보세요. 알고리즘의 한계로 인해 uv 리졸버가 지나치게
 오래된 패키지를 사용하여 맞는 버전을 찾으려고 하는 경우가 있는데, 하한을 사용하면 이를 방지할 수 있습니다.
 
 예를 들어 Python 3.10에서 다음 의존성을 해결할 때 uv는 `apache-beam`의 이전 버전을 빌드하려고 시도합니다.
@@ -272,13 +272,13 @@ apache-beam<=2.49.0
 하한 제약 조건(예: `apache-beam<=2.49.0,>2.30.0`)을 추가하면 uv가 `apache-beam`의 이전 버전을 사용하지 않으므로 이
 빌드 실패가 해결됩니다.
 
-`constraints.txt` 파일이나 [`constraint-dependencies`](https://docs.astral.sh/uv/reference/settings/#constraint-dependencies) 설정을 사용하여
+`constraints.txt` 파일이나 [`constraint-dependencies`](../settings.md#constraint-dependencies) 설정을 사용하여
 간접 의존성에 대한 제약 조건도 정의할 수 있습니다.
 
 ### 이전 버전의 빌드 의존성이 사용됨
 
 `uv`가 호환되지 않거나 오래된 버전의 빌드 시점 의존성을 선택하여 패키지 빌드에 실패한다면, 빌드 의존성에만 제약 조건을
-강제할 수 있습니다. [`build-constraint-dependencies`](https://docs.astral.sh/uv/reference/settings/#build-constraint-dependencies) 설정(또는
+강제할 수 있습니다. [`build-constraint-dependencies`](../settings.md#build-constraint-dependencies) 설정(또는
 이와 유사한 `build-constraints.txt` 파일)을 사용하면 `uv`가 주어진 빌드 요구 사항의 적절한 버전을 선택하도록 할 수
 있습니다.
 
@@ -313,5 +313,5 @@ numpy<1.23; python_version < "3.10"
 ### 특정 플랫폼에서만 사용할 수 있는 패키지
 
 다른 플랫폼에서만 사용할 수 있는 패키지를 빌드하다가 고정에 실패한다면,
-[의존성 메타데이터를 수동으로 제공](https://docs.astral.sh/uv/reference/settings/#dependency-metadata)하여 빌드를 건너뛸 수 있습니다. uv는 이 정보를
+[의존성 메타데이터를 수동으로 제공](../settings.md#dependency-metadata)하여 빌드를 건너뛸 수 있습니다. uv는 이 정보를
 검증할 수 없으므로 이 재정의를 사용할 때는 올바른 메타데이터를 지정하는 것이 중요합니다.

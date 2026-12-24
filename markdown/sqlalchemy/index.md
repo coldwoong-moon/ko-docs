@@ -20,16 +20,16 @@ SQLAlchemy를 처음 쓰는 사용자는 물론 이전 SQLAlchemy 릴리스 계�
 
 SQLAlchemy 버전 2.1로 업그레이드하는 사용자는 다음 문서를 읽어 보세요.
 
-- [SQLAlchemy 2.1의 새로운 기능](https://docs.sqlalchemy.org/en/21/changelog/migration_21.html) - 버전 2.1의 새로운 기능과 동작
+- [SQLAlchemy 2.1의 새로운 기능](changelog/migration_21.md) - 버전 2.1의 새로운 기능과 동작
 
 SQLAlchemy 1.x 버전(예: 버전 1.4)에서 전환하는 사용자는 먼저 버전 2.0으로 전환한 다음, 2.0에서 2.1로 가는 더 작은 전환에 필요한 추가 변경을 진행해야 합니다. 1.x에서 2.x로 전환할 때의 주요 문서는 다음과 같습니다.
 
-- [SQLAlchemy 2.0으로 마이그레이션하기](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html) - 1.3 또는 1.4에서 2.0으로 마이그레이션하는 데 필요한 전체 배경 설명
-- [SQLAlchemy 2.0의 새로운 기능](https://docs.sqlalchemy.org/en/21/changelog/whatsnew_20.html) - 1.x 마이그레이션 외에 버전 2.0에서 도입된 새로운 기능과 동작
+- [SQLAlchemy 2.0으로 마이그레이션하기](changelog/migration_20.md) - 1.3 또는 1.4에서 2.0으로 마이그레이션하는 데 필요한 전체 배경 설명
+- [SQLAlchemy 2.0의 새로운 기능](changelog/whatsnew_20.md) - 1.x 마이그레이션 외에 버전 2.0에서 도입된 새로운 기능과 동작
 
 모든 변경 내역과 마이그레이션 문서의 색인은 다음에서 볼 수 있습니다.
 
-- [변경 내역 목록](https://docs.sqlalchemy.org/en/21/changelog/index.html) - 모든 SQLAlchemy 버전의 상세한 변경 내역
+- [변경 내역 목록](changelog/index.md) - 모든 SQLAlchemy 버전의 상세한 변경 내역
 
 레퍼런스와 사용 방법
 

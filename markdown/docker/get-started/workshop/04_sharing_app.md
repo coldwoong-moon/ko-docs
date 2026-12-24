@@ -73,7 +73,7 @@
 
 관련 정보:
 
-- [docker CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/)
+- [docker CLI 레퍼런스](../../reference/cli/docker/index.md)
 - [다중 플랫폼 이미지](../../build/building/multi-platform.md)
 - [Docker Hub 개요](../../docker-hub/index.md)
 

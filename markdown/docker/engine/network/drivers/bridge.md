@@ -80,7 +80,7 @@ Docker를 시작하면 [기본 브리지 네트워크](#use-the-default-bridge-n
 | `com.docker.network.driver.mtu`                  | `--mtu`     |
 | `com.docker.network.container_iface_prefix`      | -           |
 
-Docker 데몬은 자체 `docker0` 브리지를 정의하는 데 사용할 수 있는 `--bridge` 플래그를 지원합니다. 같은 호스트에서 여러 데몬 인스턴스를 실행하려면 이 옵션을 사용하세요. 자세한 내용은 [여러 데몬 실행하기](https://docs.docker.com/reference/cli/dockerd/#run-multiple-daemons)를 참고하세요.
+Docker 데몬은 자체 `docker0` 브리지를 정의하는 데 사용할 수 있는 `--bridge` 플래그를 지원합니다. 같은 호스트에서 여러 데몬 인스턴스를 실행하려면 이 옵션을 사용하세요. 자세한 내용은 [여러 데몬 실행하기](../../../reference/cli/dockerd.md#run-multiple-daemons)를 참고하세요.
 
 ### 기본 호스트 바인딩 주소
 
@@ -104,7 +104,7 @@ Docker 데몬은 자체 `docker0` 브리지를 정의하는 데 사용할 수 �
 $ docker network create my-net
 ```
 
-서브넷, IP 주소 범위, 게이트웨이, 그 밖의 옵션을 지정할 수 있습니다. 자세한 내용은 [docker network create](https://docs.docker.com/reference/cli/docker/network/create/#specify-advanced-options) 레퍼런스나 `docker network create --help`의 출력을 참고하세요.
+서브넷, IP 주소 범위, 게이트웨이, 그 밖의 옵션을 지정할 수 있습니다. 자세한 내용은 [docker network create](../../../reference/cli/docker/network/create.md#specify-advanced-options) 레퍼런스나 `docker network create --help`의 출력을 참고하세요.
 
 사용자 정의 브리지 네트워크를 제거하려면 `docker network rm` 명령을 사용합니다. 현재 네트워크에 연결된 컨테이너가 있으면 먼저 [연결을 끊으세요](#disconnect-a-container-from-a-user-defined-bridge).
 

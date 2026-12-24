@@ -23,9 +23,9 @@
 
 다음 언어에서 자동 계측을 사용할 수 있다.
 
-- [.NET](https://opentelemetry.io/docs/zero-code/dotnet/)
-- [Go](https://opentelemetry.io/docs/zero-code/go/)
-- [Java](https://opentelemetry.io/docs/zero-code/java/)
-- [JavaScript](https://opentelemetry.io/docs/zero-code/js/)
-- [PHP](https://opentelemetry.io/docs/zero-code/php/)
+- [.NET](../../../zero-code/dotnet/index.md)
+- [Go](../../../zero-code/go/index.md)
+- [Java](../../../zero-code/java/index.md)
+- [JavaScript](../../../zero-code/js/index.md)
+- [PHP](../../../zero-code/php/index.md)
 - [Python](../../../zero-code/python/index.md)

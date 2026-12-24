@@ -682,7 +682,7 @@ jack.posts.append(Post("new post"))
 
     더 보기
 
-    [2.0 Migration - ORM Usage](https://docs.sqlalchemy.org/en/21/changelog/migration_20.html#migration-20-query-usage)
+    [2.0 마이그레이션 - ORM 사용법](../changelog/migration_20.md#migration-20-query-usage)
 
   ***method* [`sqlalchemy.orm.AppenderQuery.`](#sqlalchemy.orm.AppenderQuery)extend(*iterator: Iterable[_T]*) → None**
     *상속 원본*: `sqlalchemy.orm.dynamic._AppenderMixin`의 `sqlalchemy.orm.dynamic._AppenderMixin.extend` 메서드

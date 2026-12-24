@@ -71,7 +71,7 @@ model = FlagModel('BAAI/bge-base-en-v1.5', devices=0)
 
 유용한 링크:
 
-[API](https://bge-model.com/API/inference/embedder/encoder_only/BaseEmbedder.html)
+[API](../API/inference/embedder/encoder_only/BaseEmbedder.md)
 
 [튜토리얼](https://github.com/FlagOpen/FlagEmbedding/blob/master/Tutorials/1_Embedding/1.2.3_BGE_v1%261.5.ipynb)
 

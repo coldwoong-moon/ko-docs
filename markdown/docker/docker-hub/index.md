@@ -21,7 +21,7 @@ Docker Hub의 주요 기능은 다음과 같습니다.
 - [라이브러리](image-library/index.md): 운영 체제, 프레임워크, 데이터베이스 등을 위한 수백만 개의 이미지를 제공하는 콘텐츠 라이브러리를 살펴보세요.
 - [저장소](repos/index.md): 저장소를 만들어 팀, 고객, Docker 커뮤니티와 이미지를 공유하세요.
 - [설정](settings.md): Docker Hub의 설정에 대해 알아보세요.
-- [조직](https://docs.docker.com/accounts/organization/): 조직 관리에 대해 알아보세요.
+- [조직](../accounts/organization/index.md): 조직 관리에 대해 알아보세요.
 - [사용량과 제한](usage/index.md): 사용량 제한과 Docker Hub를 더 잘 활용하는 방법을 살펴보세요.
 - [MCP 서버](mcp-server.md): Docker Hub MCP 서버를 사용해 AI 에이전트로 이미지 메타데이터에 접근하고 저장소를 관리하세요.
 - [릴리스 노트](https://docs.docker.com/docker-hub/release-notes/): 새 기능, 개선 사항, 버그 수정에 대해 알아보세요.

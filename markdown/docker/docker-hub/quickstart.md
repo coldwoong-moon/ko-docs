@@ -63,7 +63,7 @@ Docker Hub에서 콘텐츠를 검색하거나 둘러보려면 다음과 같이 �
         $ docker search --filter is-official=true nginx
         ```
 
-        Docker Hub와 Docker Desktop 인터페이스와 달리 `docker search` 명령으로는 카테고리별로 둘러볼 수 없습니다. 이 명령에 대한 자세한 내용은 [docker search](https://docs.docker.com/reference/cli/docker/search/)를 참고하세요.
+        Docker Hub와 Docker Desktop 인터페이스와 달리 `docker search` 명령으로는 카테고리별로 둘러볼 수 없습니다. 이 명령에 대한 자세한 내용은 [docker search](../reference/cli/docker/search.md)를 참고하세요.
 
 이제 이미지를 찾았으니 장치에서 이미지를 가져와 실행할 차례입니다.
 
@@ -102,7 +102,7 @@ CLI나 Docker Desktop Dashboard를 사용해 Docker Hub의 이미지를 실행�
         $ docker run -p 8080:80 --rm nginx
         ```
 
-        `docker run` 명령은 먼저 `docker pull`을 실행할 필요 없이 이미지를 자동으로 가져와 실행합니다. 이 명령과 옵션에 대해 자세히 알아보려면 [`docker run` CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/container/run/)를 참고하세요. 명령을 실행하면 다음과 비슷한 출력이 표시됩니다.
+        `docker run` 명령은 먼저 `docker pull`을 실행할 필요 없이 이미지를 자동으로 가져와 실행합니다. 이 명령과 옵션에 대해 자세히 알아보려면 [`docker run` CLI 레퍼런스](../reference/cli/docker/container/run.md)를 참고하세요. 명령을 실행하면 다음과 비슷한 출력이 표시됩니다.
 
         ```console
         Unable to find image 'nginx:latest' locally
@@ -160,7 +160,7 @@ Docker Hub의 이미지를 확장해 특정 요구에 맞는 자체 이미지를
     $ docker build -t <YOUR-USERNAME>/nginx-custom .
     ```
 
-    이 명령은 이미지를 빌드하고, Docker가 Docker Hub의 어느 저장소에 푸시할지 알 수 있도록 태그를 지정합니다. 이 명령과 옵션에 대해 자세히 알아보려면 [`docker build` CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/buildx/build/)를 참고하세요. 명령을 실행하면 다음과 비슷한 출력이 표시됩니다.
+    이 명령은 이미지를 빌드하고, Docker가 Docker Hub의 어느 저장소에 푸시할지 알 수 있도록 태그를 지정합니다. 이 명령과 옵션에 대해 자세히 알아보려면 [`docker build` CLI 레퍼런스](../reference/cli/docker/buildx/build.md)를 참고하세요. 명령을 실행하면 다음과 비슷한 출력이 표시됩니다.
 
     ```console
     [+] Building 0.6s (6/6) FINISHED                      docker:desktop-linux
@@ -199,7 +199,7 @@ Docker Hub의 이미지를 확장해 특정 요구에 맞는 자체 이미지를
 
         Docker Desktop이나 명령줄을 통해 Docker Hub에 로그인해야 하며, 위 단계에 따라 이미지 이름도 올바르게 지정해야 합니다.
 
-    이 명령은 이미지를 Docker Hub에 푸시하고 저장소가 없으면 자동으로 만듭니다. 이 명령에 대해 자세히 알아보려면 [`docker push` CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/image/push/)를 참고하세요. 명령을 실행하면 다음과 비슷한 출력이 표시됩니다.
+    이 명령은 이미지를 Docker Hub에 푸시하고 저장소가 없으면 자동으로 만듭니다. 이 명령에 대해 자세히 알아보려면 [`docker push` CLI 레퍼런스](../reference/cli/docker/image/push.md)를 참고하세요. 명령을 실행하면 다음과 비슷한 출력이 표시됩니다.
 
     ```console
     Using default tag: latest

@@ -55,7 +55,7 @@
 
   *attrs*의 의미는 [`output()`](#http.cookies.BaseCookie.output "http.cookies.BaseCookie.output")과 같습니다.
 
-  Deprecated since version 3.15, will be removed in version 3.19: 이 메서드는 브라우저에서 쿠키를 설정하는 JavaScript 조각을 생성하는데, 이는 더는 표준이거나 권장되는 접근법으로 간주되지 않습니다. 대신 [`output()`](#http.cookies.BaseCookie.output "http.cookies.BaseCookie.output")을 사용해서 HTTP 헤더를 생성하세요.
+  버전 3.15부터 폐지됨, 버전 3.19에서 제거 예정: 이 메서드는 브라우저에서 쿠키를 설정하는 JavaScript 조각을 생성하는데, 이는 더는 표준이거나 권장되는 접근법으로 간주되지 않습니다. 대신 [`output()`](#http.cookies.BaseCookie.output "http.cookies.BaseCookie.output")을 사용해서 HTTP 헤더를 생성하세요.
 
 **BaseCookie.load(*rawdata*)**
   *rawdata*가 문자열이면, `HTTP_COOKIE`로 구문 분석하고 거기에 있는 값을 [`Morsel`](#http.cookies.Morsel "http.cookies.Morsel")로 추가합니다. 딕셔너리면, 다음과 동등합니다:
@@ -135,7 +135,7 @@
 
   *attrs*의 의미는 [`output()`](#http.cookies.Morsel.output "http.cookies.Morsel.output")과 같습니다.
 
-  Deprecated since version 3.15, will be removed in version 3.19: 이 메서드는 브라우저에서 쿠키를 설정하는 JavaScript 조각을 생성하는데, 이는 더는 표준이거나 권장되는 접근법으로 간주되지 않습니다. 대신 [`output()`](#http.cookies.Morsel.output "http.cookies.Morsel.output")을 사용해서 HTTP 헤더를 생성하세요.
+  버전 3.15부터 폐지됨, 버전 3.19에서 제거 예정: 이 메서드는 브라우저에서 쿠키를 설정하는 JavaScript 조각을 생성하는데, 이는 더는 표준이거나 권장되는 접근법으로 간주되지 않습니다. 대신 [`output()`](#http.cookies.Morsel.output "http.cookies.Morsel.output")을 사용해서 HTTP 헤더를 생성하세요.
 
 **Morsel.OutputString(*attrs=None*)**
   둘러싸는 HTTP나 자바스크립트 없이 Morsel을 표현하는 문자열을 반환합니다.

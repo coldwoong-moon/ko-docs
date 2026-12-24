@@ -41,7 +41,7 @@ sequenceDiagram
 
 #### InputRequests
 
-[`InputRequests`](https://modelcontextprotocol.io/specification/2026-07-28/schema#inputrequests) 객체는 서버에서 클라이언트로의 요청을 담은 맵입니다. 키는 서버가 할당한 문자열 식별자이고, 값은 요청 객체(예: [`ElicitRequest`](https://modelcontextprotocol.io/specification/2026-07-28/schema#elicitrequest), [`CreateMessageRequest`](https://modelcontextprotocol.io/specification/2026-07-28/schema#createmessagerequest), [`ListRootsRequest`](https://modelcontextprotocol.io/specification/2026-07-28/schema#listrootsrequest))입니다.
+[`InputRequests`](../../schema.md#inputrequests) 객체는 서버에서 클라이언트로의 요청을 담은 맵입니다. 키는 서버가 할당한 문자열 식별자이고, 값은 요청 객체(예: [`ElicitRequest`](../../schema.md#elicitrequest), [`CreateMessageRequest`](../../schema.md#createmessagerequest), [`ListRootsRequest`](../../schema.md#listrootsrequest))입니다.
 
 ```json
 {
@@ -80,7 +80,7 @@ sequenceDiagram
 
 #### InputResponses
 
-[`InputResponses`](https://modelcontextprotocol.io/specification/2026-07-28/schema#inputresponses) 객체는 서버 요청에 대한 클라이언트 응답을 담은 맵입니다. 키는 `InputRequests` 맵의 키에 대응하고, 값은 각 요청에 대한 클라이언트의 결과(예: [`ElicitResult`](https://modelcontextprotocol.io/specification/2026-07-28/schema#elicitresult), [`CreateMessageResult`](https://modelcontextprotocol.io/specification/2026-07-28/schema#createmessageresult), [`ListRootsResult`](https://modelcontextprotocol.io/specification/2026-07-28/schema#listrootsresult))입니다.
+[`InputResponses`](../../schema.md#inputresponses) 객체는 서버 요청에 대한 클라이언트 응답을 담은 맵입니다. 키는 `InputRequests` 맵의 키에 대응하고, 값은 각 요청에 대한 클라이언트의 결과(예: [`ElicitResult`](../../schema.md#elicitresult), [`CreateMessageResult`](../../schema.md#createmessageresult), [`ListRootsResult`](../../schema.md#listrootsresult))입니다.
 
 ```json
 {
@@ -104,9 +104,9 @@ sequenceDiagram
 
 #### InputRequiredResult
 
-[`InputRequiredResult`](https://modelcontextprotocol.io/specification/2026-07-28/schema#inputrequiredresult)는 요청을 완료하기 전에 추가 입력이 필요함을 나타내는 [`Result`](../index.md#responses) 타입입니다.
+[`InputRequiredResult`](../../schema.md#inputrequiredresult)는 요청을 완료하기 전에 추가 입력이 필요함을 나타내는 [`Result`](../index.md#responses) 타입입니다.
 
-- `inputRequests` *(선택)*: 클라이언트가 처리해야 하는, 서버가 시작한 요청을 담은 [`InputRequests`](https://modelcontextprotocol.io/specification/2026-07-28/schema#inputrequests) 맵입니다.
+- `inputRequests` *(선택)*: 클라이언트가 처리해야 하는, 서버가 시작한 요청을 담은 [`InputRequests`](../../schema.md#inputrequests) 맵입니다.
 - `requestState` *(선택)*: 서버에만 의미가 있는 불투명한 문자열입니다. 클라이언트는 그 내용을 검사하거나, 파싱하거나, 수정하거나, 어떤 가정도 해서는 안 됩니다(**MUST NOT**).
 
 ```json
@@ -203,7 +203,7 @@ sequenceDiagram
 1. 서버는 모든 [지원되는 클라이언트 요청](#supported-requests)에 `InputRequiredResult`로 응답할 수 있습니다(**MAY**).
 1. `InputRequiredResult`는 `inputRequests` 필드를 포함할 수 있습니다(**MAY**).
     - `inputRequests`의 키는 서버가 할당한 식별자이며 요청 범위 안에서 반드시 고유해야 합니다(**MUST**).
-    - `inputRequests`의 값은 반드시 [`ElicitRequest`](https://modelcontextprotocol.io/specification/2026-07-28/schema#elicitrequest), [`CreateMessageRequest`](https://modelcontextprotocol.io/specification/2026-07-28/schema#createmessagerequest), [`ListRootsRequest`](https://modelcontextprotocol.io/specification/2026-07-28/schema#listrootsrequest) 중 하나인 요청 객체여야 합니다(**MUST**)
+    - `inputRequests`의 값은 반드시 [`ElicitRequest`](../../schema.md#elicitrequest), [`CreateMessageRequest`](../../schema.md#createmessagerequest), [`ListRootsRequest`](../../schema.md#listrootsrequest) 중 하나인 요청 객체여야 합니다(**MUST**)
 
 1. `InputRequiredResult`는 `requestState` 필드를 포함할 수 있습니다(**MAY**). 지정하면 이 필드는 서버에만 의미가 있는 불투명한 문자열입니다. 서버는 어떤 형식으로든(예: base64로 인코딩한 JSON, 암호화된 JWT, 직렬화된 바이너리) 자유롭게 상태를 인코딩할 수 있습니다.
 1. 클라이언트 요청에 `requestState` 필드가 있으면 서버는 `requestState`를 반드시 공격자가 제어하는 입력으로 취급해야 합니다(**MUST**). `requestState`가 인가, 리소스 접근, 비즈니스 로직에 영향을 주면 서버는 반드시 그 무결성을 보호하고(예: HMAC 또는 AEAD)(**MUST**) 검증에 실패한 상태를 반드시 거부해야 합니다(**MUST**). 변조가 요청 실패보다 나쁜 결과를 일으킬 수 없을 때에만 무결성 보호를 생략할 수 있습니다(**MAY**).

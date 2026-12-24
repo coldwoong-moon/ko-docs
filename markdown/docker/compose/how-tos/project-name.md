@@ -8,7 +8,7 @@
 
 !!! note "Note"
 
-    기본 프로젝트 디렉터리는 Compose 파일의 기준 디렉터리입니다. [`--project-directory` 명령줄 옵션](https://docs.docker.com/reference/cli/docker/compose/#options)으로 사용자 지정 값을 설정할 수도 있습니다.
+    기본 프로젝트 디렉터리는 Compose 파일의 기준 디렉터리입니다. [`--project-directory` 명령줄 옵션](../../reference/cli/docker/compose/index.md#options)으로 사용자 지정 값을 설정할 수도 있습니다.
 
 ## 사용 사례 예
 

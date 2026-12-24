@@ -103,7 +103,7 @@ $ sudo zpool add zpool-docker /dev/xvdh
 }
 ```
 
-각 스토리지 드라이버의 모든 스토리지 옵션은 [데몬 레퍼런스 문서](https://docs.docker.com/reference/cli/dockerd/#daemon-storage-driver)를 참고하세요.
+각 스토리지 드라이버의 모든 스토리지 옵션은 [데몬 레퍼런스 문서](../../../reference/cli/dockerd.md#daemon-storage-driver)를 참고하세요.
 
 파일을 저장하고 닫은 다음 Docker를 다시 시작합니다.
 

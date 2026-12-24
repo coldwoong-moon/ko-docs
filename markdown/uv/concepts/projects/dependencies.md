@@ -40,7 +40,7 @@ dependencies = ["httpx>=0.27.2"]
 [`--optional`](#optional-dependencies) 플래그를 사용하여 다른 필드에 의존성을 추가할 수 있습니다.
 
 의존성에는 패키지의 호환되는 가장 최근 버전에 대한 제약 조건(예: `>=0.27.2`)이 포함됩니다. 경계의 종류는
-[`--bounds`](https://docs.astral.sh/uv/reference/settings/#add-bounds)로 조정할 수 있으며, 제약 조건을 직접 제공할 수도 있습니다:
+[`--bounds`](../../reference/settings.md#add-bounds)로 조정할 수 있으며, 제약 조건을 직접 제공할 수도 있습니다:
 
 ```console
 $ uv add "httpx>=0.20"
@@ -852,7 +852,7 @@ uv에서는 의존성이 "가상(virtual)"일 수 있습니다. 이 경우 의�
 기본적으로 의존성은 절대 가상이 아닙니다.
 
 [`path` 소스](#path)를 사용하는 의존성은
-[`tool.uv.package = false`](https://docs.astral.sh/uv/reference/settings/#package)를 명시적으로 설정하면 가상이 될 수 있습니다. 이
+[`tool.uv.package = false`](../../reference/settings.md#package)를 명시적으로 설정하면 가상이 될 수 있습니다. 이
 설정이 없으면 uv는 경로 의존성을 일반 패키지로 취급하며, 프로젝트가
 [빌드 시스템](config.md#build-systems)을 선언하지 않더라도 빌드하려고 시도합니다.
 
@@ -877,7 +877,7 @@ bar = { path = "../projects/bar", package = true }
 ```
 
 마찬가지로 [`workspace` 소스](#workspace-member)를 사용하는 의존성은
-[`tool.uv.package = false`](https://docs.astral.sh/uv/reference/settings/#package)를 명시적으로 설정하면 가상이 될 수 있습니다. 이
+[`tool.uv.package = false`](../../reference/settings.md#package)를 명시적으로 설정하면 가상이 될 수 있습니다. 이
 설정이 없으면 [빌드 시스템](config.md#build-systems)이 선언되지 않았더라도 워크스페이스 멤버가 빌드됩니다.
 
 의존성이 _아닌_ 워크스페이스 멤버는 기본적으로 가상일 수 있습니다. 예를 들어 상위 `pyproject.toml`이 다음과 같고:

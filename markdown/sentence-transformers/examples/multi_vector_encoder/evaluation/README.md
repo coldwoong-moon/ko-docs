@@ -16,7 +16,7 @@
 
 | 평가기 | 평가 스크립트 |
 |---|---|
-| [`MultiVectorNanoBEIREvaluator`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/evaluation.html#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorNanoBEIREvaluator) | [nano_beir.py](https://github.com/huggingface/sentence-transformers/blob/main/examples/multi_vector_encoder/evaluation/nano_beir.py) |
+| [`MultiVectorNanoBEIREvaluator`](../../../docs/package_reference/multi_vector_encoder/evaluation.md#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorNanoBEIREvaluator) | [nano_beir.py](https://github.com/huggingface/sentence-transformers/blob/main/examples/multi_vector_encoder/evaluation/nano_beir.py) |
 
 
 ## NanoBEIR 평가 예제
@@ -64,10 +64,10 @@ if __name__ == "__main__":
 
 | 평가기 | 필요한 데이터 |
 |---|---|
-| [`MultiVectorInformationRetrievalEvaluator`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/evaluation.html#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorInformationRetrievalEvaluator) | 쿼리(qid => question), 말뭉치(cid => document), 관련 문서(qid => set[cid]). |
-| [`MultiVectorRerankingEvaluator`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/evaluation.html#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorRerankingEvaluator) | `{'query': '...', 'positive': [...], 'negative': [...]}` 딕셔너리의 리스트. |
-| [`MultiVectorTripletEvaluator`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/evaluation.html#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorTripletEvaluator) | (anchor, positive, negative) 트리플렛. |
-| [`MultiVectorDistillationEvaluator`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/evaluation.html#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorDistillationEvaluator) | 후보 문서와 교사 점수가 있는 쿼리. |
+| [`MultiVectorInformationRetrievalEvaluator`](../../../docs/package_reference/multi_vector_encoder/evaluation.md#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorInformationRetrievalEvaluator) | 쿼리(qid => question), 말뭉치(cid => document), 관련 문서(qid => set[cid]). |
+| [`MultiVectorRerankingEvaluator`](../../../docs/package_reference/multi_vector_encoder/evaluation.md#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorRerankingEvaluator) | `{'query': '...', 'positive': [...], 'negative': [...]}` 딕셔너리의 리스트. |
+| [`MultiVectorTripletEvaluator`](../../../docs/package_reference/multi_vector_encoder/evaluation.md#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorTripletEvaluator) | (anchor, positive, negative) 트리플렛. |
+| [`MultiVectorDistillationEvaluator`](../../../docs/package_reference/multi_vector_encoder/evaluation.md#sentence_transformers.multi_vector_encoder.evaluation.MultiVectorDistillationEvaluator) | 후보 문서와 교사 점수가 있는 쿼리. |
 
 
 `MultiVectorInformationRetrievalEvaluator`는 `MultiVectorNanoBEIREvaluator`가 하위 집합마다 실행하는 평가기이므로, 자체 말뭉치에도 같은 지표 및 메모리 옵션을 사용할 수 있습니다. `MultiVectorRerankingEvaluator`는 쿼리마다 고정된 후보 목록에 대해 MAP, MRR@k, NDCG@k를 보고하며, 다중 벡터 모델을 두 번째 단계 리랭커로 사용할 때의 구성입니다. `MultiVectorTripletEvaluator`는 앵커와 포지티브의 점수가 네거티브의 점수보다 높은 비율을 확인합니다. `MultiVectorDistillationEvaluator`는 지식 증류 실행을 추적하기 위해 학생 점수와 교사 점수를 KL 발산과 스피어만 순위 상관으로 비교합니다.

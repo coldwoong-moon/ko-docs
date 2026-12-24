@@ -95,7 +95,7 @@ scores = model.predict([("It's a wonderful day outside.", "It's so sunny today!"
 
 !!! note
 
-    이 모델은 질문 유사도에는 동작하지 않습니다. "How to learn Java?"와 "How to learn Python?"은 중복 질문이 아니므로 낮은 점수를 받습니다. 질문 유사도에는 Quora 데이터세트로 학습한 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)가 훨씬 의미 있는 결과를 냅니다.
+    이 모델은 질문 유사도에는 동작하지 않습니다. "How to learn Java?"와 "How to learn Python?"은 중복 질문이 아니므로 낮은 점수를 받습니다. 질문 유사도에는 Quora 데이터세트로 학습한 [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)가 훨씬 의미 있는 결과를 냅니다.
 
 
 ## NLI
@@ -129,7 +129,7 @@ labels = [label_mapping[score_max] for score_max in scores.argmax(axis=1)]
 
 ## 멀티모달 리랭커
 
-멀티모달 리랭커는 이미지, 비디오, 오디오, 텍스트 등 서로 다른 모달리티가 포함된 쌍의 점수를 계산할 수 있습니다. 이 모델들은 텍스트 전용 디코더 리랭커와 같은 [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) + [`LogitScore`](https://www.sbert.net/docs/package_reference/cross_encoder/modules.html#sentence_transformers.cross_encoder.modules.LogitScore) 아키텍처를 사용하지만, 텍스트가 아닌 입력을 처리할 수 있는 멀티모달 백본을 씁니다. 모델이 특정 모달리티를 지원하는지는 [`modalities`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.modalities)와 [`supports()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.supports)로 확인할 수 있습니다.
+멀티모달 리랭커는 이미지, 비디오, 오디오, 텍스트 등 서로 다른 모달리티가 포함된 쌍의 점수를 계산할 수 있습니다. 이 모델들은 텍스트 전용 디코더 리랭커와 같은 [`Transformer`](../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) + [`LogitScore`](../package_reference/cross_encoder/modules.md#sentence_transformers.cross_encoder.modules.LogitScore) 아키텍처를 사용하지만, 텍스트가 아닌 입력을 처리할 수 있는 멀티모달 백본을 씁니다. 모델이 특정 모달리티를 지원하는지는 [`modalities`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.modalities)와 [`supports()`](../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.supports)로 확인할 수 있습니다.
 
 
 !!! note "참고"

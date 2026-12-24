@@ -2,7 +2,7 @@
 
 # 익스포터
 
-텔레메트리가 올바르게 내보내지는지 확인하려면 [오픈텔레메트리 컬렉터](https://opentelemetry.io/docs/collector/)로 텔레메트리를 전송한다. 프로덕션 환경에서는 컬렉터를 사용하는 것이 모범 사례이다. 텔레메트리를 시각화하려면 [Jaeger](https://jaegertracing.io/), [Zipkin](https://zipkin.io/), [Prometheus](https://prometheus.io/) 또는 [벤더별](https://opentelemetry.io/ecosystem/vendors/) 백엔드로 내보낸다.
+텔레메트리가 올바르게 내보내지는지 확인하려면 [오픈텔레메트리 컬렉터](../../collector/index.md)로 텔레메트리를 전송한다. 프로덕션 환경에서는 컬렉터를 사용하는 것이 모범 사례이다. 텔레메트리를 시각화하려면 [Jaeger](https://jaegertracing.io/), [Zipkin](https://zipkin.io/), [Prometheus](https://prometheus.io/) 또는 [벤더별](https://opentelemetry.io/ecosystem/vendors/) 백엔드로 내보낸다.
 
 
 
@@ -82,7 +82,7 @@ service:
 docker run -p 4317:4317 -p 4318:4318 --rm -v $(pwd)/collector-config.yaml:/etc/otelcol/config.yaml otel/opentelemetry-collector
 ```
 
-이제 이 컬렉터는 OTLP로 텔레메트리를 받을 수 있다. 나중에 텔레메트리를 옵저버빌리티 백엔드로 전송하도록 [컬렉터를 구성](https://opentelemetry.io/docs/collector/configuration/)할 수 있다.
+이제 이 컬렉터는 OTLP로 텔레메트리를 받을 수 있다. 나중에 텔레메트리를 옵저버빌리티 백엔드로 전송하도록 [컬렉터를 구성](../../collector/configuration.md)할 수 있다.
 
 ## 의존성 {#otlp-dependencies}
 
@@ -222,26 +222,26 @@ metrics.set_meter_provider(meterProvider)
     이 환경 변수에 사용할 수 있는 값과 그에 해당하는 설정은 다음과 같다.
 
     - `CUMULATIVE`
-      - `Counter`: `CUMULATIVE`
-      - `UpDownCounter`: `CUMULATIVE`
-      - `Histogram`: `CUMULATIVE`
-      - `ObservableCounter`: `CUMULATIVE`
-      - `ObservableUpDownCounter`: `CUMULATIVE`
-      - `ObservableGauge`: `CUMULATIVE`
+        - `Counter`: `CUMULATIVE`
+        - `UpDownCounter`: `CUMULATIVE`
+        - `Histogram`: `CUMULATIVE`
+        - `ObservableCounter`: `CUMULATIVE`
+        - `ObservableUpDownCounter`: `CUMULATIVE`
+        - `ObservableGauge`: `CUMULATIVE`
     - `DELTA`
-      - `Counter`: `DELTA`
-      - `UpDownCounter`: `CUMULATIVE`
-      - `Histogram`: `DELTA`
-      - `ObservableCounter`: `DELTA`
-      - `ObservableUpDownCounter`: `CUMULATIVE`
-      - `ObservableGauge`: `CUMULATIVE`
+        - `Counter`: `DELTA`
+        - `UpDownCounter`: `CUMULATIVE`
+        - `Histogram`: `DELTA`
+        - `ObservableCounter`: `DELTA`
+        - `ObservableUpDownCounter`: `CUMULATIVE`
+        - `ObservableGauge`: `CUMULATIVE`
     - `LOWMEMORY`
-      - `Counter`: `DELTA`
-      - `UpDownCounter`: `CUMULATIVE`
-      - `Histogram`: `DELTA`
-      - `ObservableCounter`: `CUMULATIVE`
-      - `ObservableUpDownCounter`: `CUMULATIVE`
-      - `ObservableGauge`: `CUMULATIVE`
+        - `Counter`: `DELTA`
+        - `UpDownCounter`: `CUMULATIVE`
+        - `Histogram`: `DELTA`
+        - `ObservableCounter`: `CUMULATIVE`
+        - `ObservableUpDownCounter`: `CUMULATIVE`
+        - `ObservableGauge`: `CUMULATIVE`
 
     `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE`를 `CUMULATIVE`, `DELTA`, `LOWMEMORY` 이외의 값으로 설정하면 경고를 로그로 남기고 이 환경 변수를 `CUMULATIVE`로 설정한다.
 

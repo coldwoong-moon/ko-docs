@@ -168,7 +168,7 @@ $ docker service remove my_web
 
 다음 절에서는 서비스 구성에 관한 세부 정보를 제공합니다. 이 주제에서 모든 플래그나 시나리오를 다루지는 않습니다. 서비스를 만들 때 구성을 정의할 수 있는 거의 모든 경우, 기존 서비스의 구성도 비슷한 방식으로 업데이트할 수 있습니다.
 
-[`docker service create`](https://docs.docker.com/reference/cli/docker/service/create/)와 [`docker service update`](https://docs.docker.com/reference/cli/docker/service/update/)의 명령줄 레퍼런스를 참고하거나, 이 명령 중 하나를 `--help` 플래그와 함께 실행하세요.
+[`docker service create`](../../reference/cli/docker/service/create.md)와 [`docker service update`](../../reference/cli/docker/service/update.md)의 명령줄 레퍼런스를 참고하거나, 이 명령 중 하나를 `--help` 플래그와 함께 실행하세요.
 
 ### 런타임 환경 구성하기
 
@@ -464,7 +464,7 @@ $ docker service create \
   alpine top
 ```
 
-서비스 제약을 사용하면 스케줄러가 노드에 서비스를 배포하기 전에 노드가 충족해야 하는 기준을 설정할 수 있습니다. 노드 속성과 메타데이터 또는 엔진 메타데이터를 기반으로 서비스에 제약을 적용할 수 있습니다. 제약에 대한 자세한 내용은 `docker service create` [CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/service/create/)를 참고하세요.
+서비스 제약을 사용하면 스케줄러가 노드에 서비스를 배포하기 전에 노드가 충족해야 하는 기준을 설정할 수 있습니다. 노드 속성과 메타데이터 또는 엔진 메타데이터를 기반으로 서비스에 제약을 적용할 수 있습니다. 제약에 대한 자세한 내용은 `docker service create` [CLI 레퍼런스](../../reference/cli/docker/service/create.md)를 참고하세요.
 
 #### 서비스를 위한 메모리 또는 CPU 예약하기
 
@@ -503,7 +503,7 @@ $ docker service create \
 
 배치 제약을 배치 선호도와 CPU/메모리 제약과 함께 사용할 수도 있습니다. 충족할 수 없는 설정을 사용하지 않도록 주의하세요.
 
-제약에 대한 자세한 내용은 `docker service create` [CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/service/create/)를 참고하세요.
+제약에 대한 자세한 내용은 `docker service create` [CLI 레퍼런스](../../reference/cli/docker/service/create.md)를 참고하세요.
 
 #### 배치 선호도
 
@@ -726,5 +726,5 @@ $ docker inspect --format="{{.Config.Hostname}}" hosttempl.1.wo41w8hg8qanxwjwsg4
 ## 더 알아보기
 
 * [Swarm 관리 가이드](admin_guide.md)
-* [Docker Engine 명령줄 레퍼런스](https://docs.docker.com/reference/cli/docker/)
+* [Docker Engine 명령줄 레퍼런스](../../reference/cli/docker/index.md)
 * [Swarm 모드 튜토리얼](swarm-tutorial/index.md)

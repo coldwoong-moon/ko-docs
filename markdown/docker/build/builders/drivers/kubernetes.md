@@ -88,7 +88,7 @@ kube0-6977cdcb75-z4fzs   1/1     Running   0          8s
 
 또한 복제본이 여러 개일 때 `loadbalance=(sticky|random)` 옵션을 사용해 부하 분산 동작을 제어할 수 있습니다. `random`은 노드 풀에서 무작위로 노드를 선택해 복제본 전체에 워크로드를 고르게 분산합니다. `sticky`(기본값)는 여러 번 수행되는 같은 빌드를 매번 같은 노드에 연결하려고 시도해 로컬 캐시를 더 잘 활용합니다.
 
-확장성에 대한 자세한 내용은 [`docker buildx create`](https://docs.docker.com/reference/cli/docker/buildx/create/#driver-opt)의 옵션을 참고하세요.
+확장성에 대한 자세한 내용은 [`docker buildx create`](../../../reference/cli/docker/buildx/create.md#driver-opt)의 옵션을 참고하세요.
 
 ## 영속 스토리지
 
@@ -303,4 +303,4 @@ Kubernetes 버전 1.19 이상이 필요합니다. 호스트 커널로 Ubuntu를 
 
 ## 더 읽을거리
 
-Kubernetes 드라이버에 대한 자세한 내용은 [buildx 레퍼런스](https://docs.docker.com/reference/cli/docker/buildx/create/#driver)를 참고하세요.
+Kubernetes 드라이버에 대한 자세한 내용은 [buildx 레퍼런스](../../../reference/cli/docker/buildx/create.md#driver)를 참고하세요.

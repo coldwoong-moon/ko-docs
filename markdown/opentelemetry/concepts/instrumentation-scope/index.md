@@ -19,11 +19,11 @@
 태그로 지정된다.
 
 - **라이브러리와 프레임워크의 경우**: 라이브러리의 정규화된 이름과 버전을 계측
-  범위로 사용한다. 오픈텔레메트리(OpenTelemetry) 지원이 내장되어 있지 않은
-  라이브러리를 위한 계측 라이브러리를 작성하는 경우, 계측 라이브러리 자체의
-  이름과 버전을 사용한다.
+    범위로 사용한다. 오픈텔레메트리(OpenTelemetry) 지원이 내장되어 있지 않은
+    라이브러리를 위한 계측 라이브러리를 작성하는 경우, 계측 라이브러리 자체의
+    이름과 버전을 사용한다.
 - **애플리케이션 코드의 경우**: 일반적으로 `CheckoutService`와 같은 클래스나
-  모듈의 이름을 사용한다.
+    모듈의 이름을 사용한다.
 
 ## 계측 범위가 중요한 이유 {#why-scopes-matter}
 
@@ -39,12 +39,12 @@
 
 - `http-framework` 계측 범위는 루트 스팬인 `/api/placeOrder`를 생성한다.
 - `CheckoutService` 계측 범위는 `CheckoutService::placeOrder`,
-  `CheckoutService::prepareOrderItems`, `CheckoutService::checkout`을 생성한다.
-  세 스팬 모두 `CheckoutService`라는 이름으로 가져온 동일한 트레이서
-  인스턴스에서 생성되므로 같은 계측 범위를 공유한다.
+    `CheckoutService::prepareOrderItems`, `CheckoutService::checkout`을 생성한다.
+    세 스팬 모두 `CheckoutService`라는 이름으로 가져온 동일한 트레이서
+    인스턴스에서 생성되므로 같은 계측 범위를 공유한다.
 - `CartService`와 `ProductService` 계측 범위는 각각 해당 애플리케이션
-  컴포넌트에서 스팬을 생성한다.
+    컴포넌트에서 스팬을 생성한다.
 - `Cache library`와 `DB library` 계측 범위는 라이브러리 코드에서 스팬을
-  생성하며, 이 스팬들은 라이브러리 이름과 버전별로 그룹화된다.
+    생성하며, 이 스팬들은 라이브러리 이름과 버전별로 그룹화된다.
 
 ![계측 범위별로 스팬의 색상을 구분한 트레이스 워터폴. 하단 범례는 각 색상에 해당하는 계측 범위 이름을 보여준다.](../../../../opentelemetry/concepts/instrumentation-scope/spans-with-instrumentation-scope.svg)

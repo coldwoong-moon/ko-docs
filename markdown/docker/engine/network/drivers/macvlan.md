@@ -111,7 +111,7 @@ $ docker network connect \
     my-macvlan-net my-container
 ```
 
-sysctl 이름에는 리터럴 문자열 `IFNAME`을 사용합니다. Docker가 이를 이 네트워크에 있는 컨테이너 인터페이스의 이름으로 바꿉니다. `disable_ipv6`는 인터페이스별 sysctl이므로 `docker run --sysctl`이 아니라 `endpoint.sysctls` 드라이버 옵션으로 설정해야 합니다. 자세한 내용은 [`docker network connect`](https://docs.docker.com/reference/cli/docker/network/connect/#sysctl)를 참고하세요.
+sysctl 이름에는 리터럴 문자열 `IFNAME`을 사용합니다. Docker가 이를 이 네트워크에 있는 컨테이너 인터페이스의 이름으로 바꿉니다. `disable_ipv6`는 인터페이스별 sysctl이므로 `docker run --sysctl`이 아니라 `endpoint.sysctls` 드라이버 옵션으로 설정해야 합니다. 자세한 내용은 [`docker network connect`](../../../reference/cli/docker/network/connect.md#sysctl)를 참고하세요.
 
 ## 사용 예
 

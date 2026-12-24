@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>대규모 소스 트리를 복사하는 이미지 빌드 시간 측정하기 | Docker, Docker Compose Engine 29.10.2, Compose 5.6.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../assets/code.css"></head>
+<body data-up="../../../../../" data-key="docker/desktop/features/vmm/performance-checks/build-copy-source.html" data-col="docker">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Docker, Docker Compose Engine 29.10.2, Compose 5.6.0</span><span class="st ok">완료</span><a href="https://docs.docker.com/desktop/features/vmm/performance-checks/build-copy-source/" rel="noopener">영어 원문</a><a href="../../../../../markdown/docker/desktop/features/vmm/performance-checks/build-copy-source.md">Markdown</a></div>
+<article><div><h1 id="time-an-image-build-that-copies-a-large-source-tree">대규모 소스 트리를 복사하는 이미지 빌드 시간 측정하기</h1>
+<p>대부분의 <code>docker build</code> 실행은 소스 디렉터리를 빌더로 보내 이미지에 복사하는 것으로 시작합니다. 이 점검은 그 단계만 측정합니다. 컴파일러도 패키지 다운로드도 없이 전체 내용이 589 MB의 소스 트리뿐인 이미지를 사용합니다.</p>
+<p>결과는 빈 빌드 캐시에서 시작하여 머신에서 단일 <code>docker build</code> 명령을 실행하는 데 걸린 실제 경과 시간(wall-clock time)입니다.</p>
+<p>소요 시간을 측정하는 방법과 점검을 반복하는 방법은 <a href="index.html">성능 점검</a>을 참고하세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>3단계에서는 로컬 빌드 캐시 전체를 삭제하는 <code>docker buildx prune --all --force</code>를 실행합니다. 이후 머신에서 수행하는 모든 빌드는 처음부터 다시 시작합니다. 해당 캐시가 필요한 머신에서는 이 점검을 실행하지 마세요.</p>
+</div>
+<h2 id="get-the-source">소스 가져오기<a class="anchor" href="#get-the-source" aria-label="이 절의 링크">#</a></h2>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>mkdir<span class="w"> </span>-p<span class="w"> </span>~/perfcheck/copy-build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>~/perfcheck/copy-build
+
+<span class="gp">$ </span>git<span class="w"> </span>init<span class="w"> </span>--bare<span class="w"> </span>-q<span class="w"> </span>posthog-mirror.git
+<span class="gp">$ </span>git<span class="w"> </span>-C<span class="w"> </span>posthog-mirror.git<span class="w"> </span>remote<span class="w"> </span>add<span class="w"> </span>origin<span class="w"> </span>https://github.com/PostHog/posthog.git
+<span class="gp">$ </span>git<span class="w"> </span>-C<span class="w"> </span>posthog-mirror.git<span class="w"> </span>fetch<span class="w"> </span>-q<span class="w"> </span>--depth<span class="o">=</span><span class="m">1</span><span class="w"> </span>origin<span class="w"> </span>4fa8e10ae2e988fd64ce93c8408856100af16c4f
+<span class="gp">$ </span>git<span class="w"> </span>-C<span class="w"> </span>posthog-mirror.git<span class="w"> </span>update-ref<span class="w"> </span>refs/heads/pinned<span class="w"> </span>FETCH_HEAD
+
+<span class="gp">$ </span>git<span class="w"> </span>-C<span class="w"> </span>posthog-mirror.git<span class="w"> </span>rev-parse<span class="w"> </span>refs/heads/pinned
+<span class="go">4fa8e10ae2e988fd64ce93c8408856100af16c4f</span>
+</code></pre></div>
+<h2 id="run-the-check">점검 실행하기<a class="anchor" href="#run-the-check" aria-label="이 절의 링크">#</a></h2>
+<ol>
+<li>
+<p>새 체크아웃을 만듭니다. 이 단계는 시간을 측정하지 않습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>rm<span class="w"> </span>-rf<span class="w"> </span>fixture<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mkdir<span class="w"> </span>fixture
+<span class="gp">$ </span>git<span class="w"> </span>clone<span class="w"> </span>-q<span class="w"> </span>--no-local<span class="w"> </span>--no-checkout<span class="w"> </span>posthog-mirror.git<span class="w"> </span>fixture/repo
+<span class="gp">$ </span>git<span class="w"> </span>-C<span class="w"> </span>fixture/repo<span class="w"> </span>checkout<span class="w"> </span>-q<span class="w"> </span>--detach<span class="w"> </span>4fa8e10ae2e988fd64ce93c8408856100af16c4f
+</code></pre></div>
+</li>
+<li>
+<p>체크아웃에 빌드 파일을 작성합니다. <code>FROM scratch</code>는 이미지에 가져올 베이스
+    레이어가 없음을 의미하므로 빌드는 네트워크를 사용하지 않습니다. <code>.dockerignore</code>
+    파일은 Git의 데이터를 빌드 컨텍스트에서 제외합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>fixture/repo
+<span class="gp">$ </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'FROM scratch\nCOPY . /src\n'</span><span class="w"> </span>&gt;<span class="w"> </span>Dockerfile.copy
+<span class="gp">$ </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'.git\nDockerfile.copy\n.dockerignore\n'</span><span class="w"> </span>&gt;<span class="w"> </span>.dockerignore
+</code></pre></div>
+</li>
+<li>
+<p>이전 이미지를 제거하고 빌드 캐시를 비웁니다. 이 단계는 시간을 측정하지 않습니다.
+    처음 실행할 때는 이미지 제거 시 <code>No such image</code>가 보고됩니다. 이는 예상된
+    동작입니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>image<span class="w"> </span>rm<span class="w"> </span>--force<span class="w"> </span>perfcheck/posthog-copy:current
+<span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>prune<span class="w"> </span>--all<span class="w"> </span>--force
+</code></pre></div>
+</li>
+<li>
+<p>시간을 측정할 명령을 실행합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">time</span><span class="w"> </span>docker<span class="w"> </span>build<span class="w"> </span>--pull<span class="o">=</span><span class="nb">false</span><span class="w"> </span>--progress<span class="o">=</span>plain<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-f<span class="w"> </span>Dockerfile.copy<span class="w"> </span>-t<span class="w"> </span>perfcheck/posthog-copy:current<span class="w"> </span>.
+</code></pre></div>
+<p>경과 시간을 기록합니다.</p>
+</li>
+<li>
+<p>실행이 유효한지 확인합니다. 이미지가 존재해야 합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>image<span class="w"> </span>inspect<span class="w"> </span>--format<span class="w"> </span><span class="s1">'{{.Id}}'</span><span class="w"> </span>perfcheck/posthog-copy:current
+</code></pre></div>
+</li>
+<li>
+<p>정리합니다. 589 MB 이미지가 디스크에 부담을 주어 이후 측정에 영향을 미치지
+    않도록 제거합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>image<span class="w"> </span>rm<span class="w"> </span>--force<span class="w"> </span>perfcheck/posthog-copy:current
+<span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>../..
+<span class="gp">$ </span>rm<span class="w"> </span>-rf<span class="w"> </span>fixture
+</code></pre></div>
+</li>
+</ol>
+<p>결과와 함께 엔진이 containerd 이미지 스토어를 사용하는지 여부를 보고하세요.
+두 이미지 스토어는 이미지를 쓰는 방식이 달라 이 점검에 영향을 줍니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.docker.com/desktop/features/vmm/performance-checks/build-copy-source/" rel="noopener">https://docs.docker.com/desktop/features/vmm/performance-checks/build-copy-source/</a><br>라이선스: Apache-2.0 (<a href="../../../../../docker/LICENSE.txt">전문</a>, <a href="../../../../../docker/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#get-the-source">소스 가져오기</a><a class="h2" href="#run-the-check">점검 실행하기</a></nav></div>
+<script src="../../../../../assets/app.js"></script><script src="../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

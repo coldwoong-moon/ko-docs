@@ -16,7 +16,7 @@ Docker에는 실행 중인 컨테이너와 서비스에서 정보를 얻는 데 
 
 ## 기본 로깅 드라이버 구성하기
 
-Docker 데몬이 특정 로깅 드라이버를 기본값으로 사용하도록 구성하려면 `daemon.json` 구성 파일에서 `log-driver`의 값을 로깅 드라이버의 이름으로 설정합니다. 자세한 내용은 [`dockerd` 레퍼런스 매뉴얼](https://docs.docker.com/reference/cli/dockerd/#daemon-configuration-file)의 "데몬 구성 파일" 절을 참고하세요.
+Docker 데몬이 특정 로깅 드라이버를 기본값으로 사용하도록 구성하려면 `daemon.json` 구성 파일에서 `log-driver`의 값을 로깅 드라이버의 이름으로 설정합니다. 자세한 내용은 [`dockerd` 레퍼런스 매뉴얼](../../reference/cli/dockerd.md#daemon-configuration-file)의 "데몬 구성 파일" 절을 참고하세요.
 
 기본 로깅 드라이버는 `json-file`입니다. 다음 예는 기본 로깅 드라이버를 [`local` 로그 드라이버](drivers/local.md)로 설정합니다.
 

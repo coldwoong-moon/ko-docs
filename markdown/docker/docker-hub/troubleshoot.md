@@ -23,7 +23,7 @@ You have reached your pull rate limit. You may increase the limit by authenticat
 
 다음 해결 방법 가운데 하나를 사용할 수 있습니다.
 
-- Docker 계정으로 [인증](usage/pulls.md#authentication)하거나 계정을 [업그레이드](https://docs.docker.com/subscription-billing/manage/plans/#upgrade-plans)합니다.
+- Docker 계정으로 [인증](usage/pulls.md#authentication)하거나 계정을 [업그레이드](../subscription-billing/manage/plans.md#upgrade-plans)합니다.
 - [풀 속도 제한을 확인](usage/pulls.md#view-hourly-pull-rate-and-limit)하고, 풀 속도 제한이 줄어들 때까지 기다린 다음 다시 시도합니다.
 
 ## Too many requests(429 응답 코드)

@@ -312,7 +312,7 @@ build:
 
 ### `network`
 
-빌드하는 동안 `RUN` 지시어의 네트워킹 모드를 설정합니다. [`docker build --network`](https://docs.docker.com/reference/cli/docker/buildx/build/#network)와 같습니다. 최상위 [`networks`](networks.md) 키의 Compose 네트워크가 아닙니다.
+빌드하는 동안 `RUN` 지시어의 네트워킹 모드를 설정합니다. [`docker build --network`](../cli/docker/buildx/build.md#network)와 같습니다. 최상위 [`networks`](networks.md) 키의 Compose 네트워크가 아닙니다.
 
 값은 네트워크 이름이 아니라 모드(`default`, `none`, `host`)입니다.
 

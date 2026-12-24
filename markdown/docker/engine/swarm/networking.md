@@ -304,7 +304,7 @@ $ docker service create \
 
 3. Docker를 시작합니다. Swarm에 참가하거나 Swarm을 초기화하지 마세요.
 
-4. 사용자 지정 설정으로 `docker_gwbridge` 브리지를 만들거나 다시 만듭니다. 이 예에서는 `10.11.0.0/16` 서브넷을 사용합니다. 사용자 지정할 수 있는 옵션의 전체 목록은 [브리지 드라이버 옵션](https://docs.docker.com/reference/cli/docker/network/create/#bridge-driver-options)을 참고하세요.
+4. 사용자 지정 설정으로 `docker_gwbridge` 브리지를 만들거나 다시 만듭니다. 이 예에서는 `10.11.0.0/16` 서브넷을 사용합니다. 사용자 지정할 수 있는 옵션의 전체 목록은 [브리지 드라이버 옵션](../../reference/cli/docker/network/create.md#bridge-driver-options)을 참고하세요.
 
     ```console
     $ docker network create \
@@ -370,4 +370,4 @@ $ docker swarm join \
 * [Swarm 관리 가이드](admin_guide.md)
 * [Swarm 모드 튜토리얼](swarm-tutorial/index.md)
 * [네트워킹 개요](../network/index.md)
-* [Docker CLI 레퍼런스](https://docs.docker.com/reference/cli/docker/)
+* [Docker CLI 레퍼런스](../../reference/cli/docker/index.md)

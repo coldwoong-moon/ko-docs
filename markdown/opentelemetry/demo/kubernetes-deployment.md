@@ -3,7 +3,7 @@
 # 쿠버네티스 배포
 
 기존 쿠버네티스 클러스터에 데모를 배포하는 데 도움이 되도록
-[오픈텔레메트리(OpenTelemetry) 데모 Helm 차트](https://opentelemetry.io/docs/platforms/kubernetes/helm/demo/)를
+[오픈텔레메트리(OpenTelemetry) 데모 Helm 차트](../platforms/kubernetes/helm/demo.md)를
 제공한다.
 
 차트를 사용하려면 [Helm](https://helm.sh)을 설치해야 한다. 시작하려면 Helm

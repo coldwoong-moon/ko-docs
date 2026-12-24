@@ -24,7 +24,7 @@
 
 !!! tip
 
-    [`mine_hard_negatives()`](https://www.sbert.net/docs/package_reference/util/hard_negatives.html#sentence_transformers.util.hard_negatives.mine_hard_negatives)를 사용해 포지티브 쌍 데이터세트를 트리플렛 데이터세트로 변환할 수 있습니다. 이 함수는 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델로 어려운 네거티브를 찾습니다. 어려운 네거티브란 데이터세트의 첫 번째 열과 비슷하지만 두 번째 열의 텍스트만큼 비슷하지는 않은 텍스트입니다. 어려운 트리플렛이 있는 데이터세트는 포지티브 쌍만 있는 데이터세트보다 성능이 좋은 경우가 많습니다.
+    [`mine_hard_negatives()`](../package_reference/util/hard_negatives.md#sentence_transformers.util.hard_negatives.mine_hard_negatives)를 사용해 포지티브 쌍 데이터세트를 트리플렛 데이터세트로 변환할 수 있습니다. 이 함수는 [`SentenceTransformer`](../package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer) 모델로 어려운 네거티브를 찾습니다. 어려운 네거티브란 데이터세트의 첫 번째 열과 비슷하지만 두 번째 열의 텍스트만큼 비슷하지는 않은 텍스트입니다. 어려운 트리플렛이 있는 데이터세트는 포지티브 쌍만 있는 데이터세트보다 성능이 좋은 경우가 많습니다.
 
     예를 들어 [sentence-transformers/gooaq](https://huggingface.co/datasets/sentence-transformers/gooaq)에서 어려운 네거티브를 마이닝해 [tomaarsen/gooaq-hard-negatives](https://huggingface.co/datasets/tomaarsen/gooaq-hard-negatives)를 만들고, 두 데이터세트로 각각 [tomaarsen/mpnet-base-gooaq](https://huggingface.co/tomaarsen/mpnet-base-gooaq)와 [tomaarsen/mpnet-base-gooaq-hard-negatives](https://huggingface.co/tomaarsen/mpnet-base-gooaq-hard-negatives)를 학습했습니다. 아쉽게도 두 모델은 서로 다른 평가 분할을 사용하므로 성능을 직접 비교할 수는 없습니다.
 

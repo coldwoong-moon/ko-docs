@@ -2,9 +2,9 @@
 
 # 입력 형식
 
-이 문서는 [`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer), [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder), [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder), [`MultiVectorEncoder`](https://www.sbert.net/docs/package_reference/multi_vector_encoder/model.html#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder) 모델의 입력 형식을 설명합니다. 지원하는 모달리티는 불러온 모델에 따라 다릅니다.
+이 문서는 [`SentenceTransformer`](package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer), [`CrossEncoder`](package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder), [`SparseEncoder`](package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder), [`MultiVectorEncoder`](package_reference/multi_vector_encoder/model.md#sentence_transformers.multi_vector_encoder.model.MultiVectorEncoder) 모델의 입력 형식을 설명합니다. 지원하는 모달리티는 불러온 모델에 따라 다릅니다.
 
-[`model.modalities`](https://www.sbert.net/docs/package_reference/base/model.html#sentence_transformers.base.model.BaseModel.modalities)로 지원하는 모달리티를 나열하고, [`model.supports("image")`](https://www.sbert.net/docs/package_reference/base/model.html#sentence_transformers.base.model.BaseModel.supports)로 특정 모달리티를 확인합니다. 그 모달리티의 어떤 표현을 받는지는 입력 모듈과 프로세서가 결정합니다.
+[`model.modalities`](package_reference/base/model.md#sentence_transformers.base.model.BaseModel.modalities)로 지원하는 모달리티를 나열하고, [`model.supports("image")`](package_reference/base/model.md#sentence_transformers.base.model.BaseModel.supports)로 특정 모달리티를 확인합니다. 그 모달리티의 어떤 표현을 받는지는 입력 모듈과 프로세서가 결정합니다.
 
 임베딩 모델에서 `encode()`, `encode_query()`, `encode_document()`는 모델이 지원하는 모달리티에 대해 같은 입력 형식을 받습니다.
 
@@ -256,11 +256,11 @@ embedding = model.encode({
     can_mix = all(model.supports(modality) for modality in ("text", "image", "message"))
     ```
 
-    한 입력 안에서 텍스트와 이미지를 결합할 수 있다고 해서 혼합 모달리티 배치까지 반드시 지원하는 것은 아닙니다. 모달리티 조합을 확인하는 방법은 [`model.supports()`](https://www.sbert.net/docs/package_reference/base/model.html#sentence_transformers.base.model.BaseModel.supports)를 참고하세요.
+    한 입력 안에서 텍스트와 이미지를 결합할 수 있다고 해서 혼합 모달리티 배치까지 반드시 지원하는 것은 아닙니다. 모달리티 조합을 확인하는 방법은 [`model.supports()`](package_reference/base/model.md#sentence_transformers.base.model.BaseModel.supports)를 참고하세요.
 
 ## 처리 옵션
 
-[`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 입력 모듈을 사용하는 모델에서는 모달리티별로 묶은 `processing_kwargs`로 호출별 처리 옵션을 지정합니다. 이는 모델을 불러올 때 프로세서 초기화를 설정하는 `processor_kwargs`와 다릅니다.
+[`Transformer`](package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 입력 모듈을 사용하는 모델에서는 모달리티별로 묶은 `processing_kwargs`로 호출별 처리 옵션을 지정합니다. 이는 모델을 불러올 때 프로세서 초기화를 설정하는 `processor_kwargs`와 다릅니다.
 
 ```python
 embeddings = model.encode(
@@ -269,7 +269,7 @@ embeddings = model.encode(
 )
 ```
 
-이 옵션은 호출 전체에 적용됩니다. 비디오 예제처럼 각 비디오의 메타데이터를 프레임과 함께 `{"array": frames, "video_metadata": metadata}`로 전달하면, 입력을 정렬하고 배치로 묶을 때도 메타데이터가 올바른 비디오와 함께 유지됩니다. 지원하는 옵션 그룹은 [`Transformer.preprocess`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer.preprocess)를 참고하세요.
+이 옵션은 호출 전체에 적용됩니다. 비디오 예제처럼 각 비디오의 메타데이터를 프레임과 함께 `{"array": frames, "video_metadata": metadata}`로 전달하면, 입력을 정렬하고 배치로 묶을 때도 메타데이터가 올바른 비디오와 함께 유지됩니다. 지원하는 옵션 그룹은 [`Transformer.preprocess`](package_reference/base/modules.md#sentence_transformers.base.modules.Transformer.preprocess)를 참고하세요.
 
 ## 단일 입력, 배치, 쌍
 

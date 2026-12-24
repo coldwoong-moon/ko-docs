@@ -102,7 +102,7 @@ dense, sparse, multiv = output['dense_vecs'], output['lexical_weights'], output[
 
 유용한 링크:
 
-[API](https://bge-model.com/API/inference/embedder/encoder_only/M3Embedder.html)
+[API](../API/inference/embedder/encoder_only/M3Embedder.md)
 
 [튜토리얼](https://github.com/FlagOpen/FlagEmbedding/blob/master/Tutorials/1_Embedding/1.2.4_BGE-M3.ipynb)
 

@@ -13,10 +13,10 @@ Sentence Transformers를 [설치](../../installation.md)하고 나면 Sparse Enc
 
 !!! info "문서"
 
-    1. [`SparseEncoder`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder)
-    2. [`SparseEncoder.encode`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode)
-    3. [`SparseEncoder.similarity`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity)
-    4. [`SparseEncoder.sparsity`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.sparsity)
+    1. [`SparseEncoder`](../../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder)
+    2. [`SparseEncoder.encode`](../../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode)
+    3. [`SparseEncoder.similarity`](../../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.similarity)
+    4. [`SparseEncoder.sparsity`](../../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.sparsity)
     5. [추론 속도 높이기](efficiency.md)
 
     !!! tip
@@ -54,9 +54,9 @@ print(f"Sparsity: {stats['sparsity_ratio']:.2%}")  # Typically >99% zeros
 print(f"Avg non-zero dimensions per embedding: {stats['active_dims']:.2f}")
 ```
 
-일부 Sparse Encoder 모델은 멀티모달 입력도 지원합니다. 예를 들어 [naver/v-splade-efficient](https://huggingface.co/naver/v-splade-efficient)와 [naver/v-splade-quality](https://huggingface.co/naver/v-splade-quality)는 텍스트 쿼리를 문서 페이지 이미지와 매칭합니다. [`model.modalities`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.modalities)와 [`model.supports()`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.supports)로 모달리티 지원 여부를 확인하세요. 허용되는 표현, 메타데이터, 배치 처리는 [입력 형식](../../input_formats.md)을 참고하세요.
+일부 Sparse Encoder 모델은 멀티모달 입력도 지원합니다. 예를 들어 [naver/v-splade-efficient](https://huggingface.co/naver/v-splade-efficient)와 [naver/v-splade-quality](https://huggingface.co/naver/v-splade-quality)는 텍스트 쿼리를 문서 페이지 이미지와 매칭합니다. [`model.modalities`](../../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.modalities)와 [`model.supports()`](../../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.supports)로 모달리티 지원 여부를 확인하세요. 허용되는 표현, 메타데이터, 배치 처리는 [입력 형식](../../input_formats.md)을 참고하세요.
 
-일부 Sparse Encoder 모델은 사용 사례(예: 쿼리와 문서)마다 특정 프롬프트로 학습되었습니다. `prompt_name` 매개변수와 함께 [`SparseEncoder.encode`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode)를 사용하거나, 편의 메서드인 [`encode_query()`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_query)와 [`encode_document()`](https://www.sbert.net/docs/package_reference/sparse_encoder/model.html#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_document)를 사용할 수 있습니다.
+일부 Sparse Encoder 모델은 사용 사례(예: 쿼리와 문서)마다 특정 프롬프트로 학습되었습니다. `prompt_name` 매개변수와 함께 [`SparseEncoder.encode`](../../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode)를 사용하거나, 편의 메서드인 [`encode_query()`](../../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_query)와 [`encode_document()`](../../package_reference/sparse_encoder/model.md#sentence_transformers.sparse_encoder.model.SparseEncoder.encode_document)를 사용할 수 있습니다.
 
 ```python
 from sentence_transformers import SparseEncoder

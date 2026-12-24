@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쿠버네티스 클러스터 관측 가능성 | OpenTelemetry 1.46.2 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="opentelemetry/guidance/blueprints/k8s-observability-blueprint/index.html" data-col="opentelemetry">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>OpenTelemetry 1.46.2</span><span class="st ok">완료</span><a href="https://opentelemetry.io/docs/guidance/blueprints/k8s-observability-blueprint/" rel="noopener">영어 원문</a><a href="../../../../markdown/opentelemetry/guidance/blueprints/k8s-observability-blueprint/index.md">Markdown</a></div>
+<article><div><h1 id="kubernetes-cluster-observability">쿠버네티스 클러스터 관측 가능성</h1>
+<h2 id="summary">요약<a class="anchor" href="#summary" aria-label="이 절의 링크">#</a></h2>
+<p>이 청사진은 쿠버네티스 클러스터에서 관측 가능성 인프라 제공을 담당하는 플랫폼 엔지니어링 팀과 SRE 팀을 위한 참고 자료를 개괄한다. 워크로드의 리소스 사용량 및 운영 상태, 그리고 쿠버네티스 핵심 컴포넌트(DNS, 네트워킹, 인그레스)의 상태라는 두 가지 영역을 다룬다.</p>
+<p>이 청사진의 패턴을 구현하면 조직은 다음을 달성할 수 있다.</p>
+<ul>
+<li>애플리케이션 측을 변경하지 않고도 워크로드 리소스 사용량, OOM 이벤트, 프로브 실패, 파드 수명 주기 상태를 바로 파악할 수 있는 가시성</li>
+<li>쿠버네티스 핵심 컴포넌트(CoreDNS, CNI 플러그인, 인그레스 컨트롤러, KEDA 등)를 신뢰성 있게 모니터링하기 위한 경로</li>
+<li>OTel 시맨틱 컨벤션을 사용한 균일한 메타데이터 보강. 이를 통해 메트릭, 로그, 트레이스에 걸친 상관 조사가 가능하다.</li>
+<li>텔레메트리 수집 인프라의 자체 모니터링. 이를 통해 조용히 발생하는 데이터 공백이 사고 대응에 영향을 주기 전에 감지된다.</li>
+</ul>
+<h2 id="background">배경<a class="anchor" href="#background" aria-label="이 절의 링크">#</a></h2>
+<p>쿠버네티스 클러스터에는 두 부류의 관측 가능한 엔터티가 있다.</p>
+<ol>
+<li><strong>워크로드</strong>는 애플리케이션 컨테이너와 이를 관리하는 쿠버네티스 프리미티브(Statefulset, Deployment, Daemonset, ReplicaSet 등)이다. 워크로드는 OTel SDK로 시그널을 방출하지만, 리소스 사용률과 운영 상태(CPU 스로틀링, OOM 강제 종료, 파드 단계, 프로브 결과)는 쿠버네티스 전용 API를 통해서만 볼 수 있다. 또한 파드와 컨테이너처럼 노드 수준에서 관리되는 컴포넌트가 있는가 하면, ReplicaSet 상태, HPA 등과 같이 클러스터/컨트롤 플레인 수준에서 관리되는 컴포넌트도 있다.</li>
+<li><strong>핵심 인프라 컴포넌트</strong>에는 CoreDNS, CNI 플러그인, 인그레스 컨트롤러, 볼륨 하위 시스템, KEDA 및 이와 비슷한 플랫폼 서비스가 포함된다. 이들은 (일반적으로) 플랫폼이 소유하고, Prometheus 메트릭을 네이티브로 노출하며, 전용 스크레이프 구성이 필요하다.</li>
+</ol>
+<p>이 청사진은 <em>무엇을</em> 수집하고 <em>어떻게 레이블을 붙일지</em>에 초점을 맞춘다. 컬렉터 파이프라인 토폴로지는 쿠버네티스 전용 컴포넌트를 관측하는 데 필요할 때만 언급한다. 자체 텔레메트리를 위한 컬렉터 토폴로지 권장 사항은 <a href="../managed-telemetry-platforms-for-k8s-workloads.html">관리형 텔레메트리 플랫폼 청사진</a>에 별도로 문서화되어 있다.</p>
+<h2 id="common-challenges">일반적인 과제<a class="anchor" href="#common-challenges" aria-label="이 절의 링크">#</a></h2>
+<h3 id="1-workload-telemetry-is-incomplete">1. 워크로드 텔레메트리가 불완전하다<a class="anchor" href="#1-workload-telemetry-is-incomplete" aria-label="이 절의 링크">#</a></h3>
+<p>CPU 스로틀링, OOM 강제 종료, 파드 단계 전환, 프로브 실패는 애플리케이션 코드가 방출하지 않는다. 쿠버네티스 API 서버를 통해서만 접근할 수 있으며, 플랫폼 팀이 명시적으로 수집해야 한다.</p>
+<p>그 결과는 다음과 같다.</p>
+<ul>
+<li><strong>보이지 않는 리소스 압박</strong>: cgroup 수준의 CPU 스로틀링은 지연 시간 증가로만 드러나며, 인프라가 원인이라는 표시는 없다.</li>
+<li><strong>OOM 강제 종료가 애플리케이션 크래시로 보인다</strong>: 상관관계가 연결된 OOM 시그널이 없으면 운영자는 메모리 구성 오류와 애플리케이션 버그를 구분할 수 없다.</li>
+<li><strong>스로틀링과 OOM을 구별할 수 없다</strong>: 둘 다 파드 재시작을 일으킨다. 컨테이너 재시작 및 마지막 종료 사유 시그널(API 서버의 <code>k8s.container.restarts</code>)을 kubelet CPU/메모리 메트릭과 연관 짓지 않으면 문제를 해결할 근거가 없다.</li>
+</ul>
+<h3 id="2-metadata-is-inconsistent-across-signals-and-layers">2. 시그널과 계층 간에 메타데이터가 일관되지 않다<a class="anchor" href="#2-metadata-is-inconsistent-across-signals-and-layers" aria-label="이 절의 링크">#</a></h3>
+<p>스크레이퍼마다 서로 다른 레이블 스키마(<code>pod_name</code>, <code>pod</code>, <code>kubernetes_namespace</code>, <code>namespace</code>)를 붙인다. OTel 시맨틱 컨벤션 속성(<code>k8s.pod.name</code>, <code>k8s.namespace.name</code>)은 자동으로 적용되지 않는다.</p>
+<p>그 결과는 다음과 같다.</p>
+<ul>
+<li><strong>인프라 텔레메트리와 앱 텔레메트리의 단절</strong>: 어떤 문제의 원인이 앱/컨테이너인지 인프라/리소스인지 가려내는 문제 해결 과정에서 운영자의 인지 부하가 늘어난다.</li>
+<li><strong>스크레이퍼가 바뀌면 알림 규칙이 조용히 깨진다</strong>: <code>pod_name</code>을 기준으로 작성한 알림은 새 스크레이퍼가 <code>pod</code>를 사용하면 더 이상 일치하지 않는다.</li>
+<li><strong>조직 컨텍스트가 없다</strong>: 파드 어노테이션의 팀 소유권, 환경, 티어 레이블이 텔레메트리에 포함되는 경우가 드물어 알림 라우팅과 비용 귀속을 수동으로 해야 한다.</li>
+</ul>
+<h3 id="3-critical-cluster-components-are-not-observable-by-default">3. 핵심 클러스터 컴포넌트는 기본적으로 관측할 수 없다<a class="anchor" href="#3-critical-cluster-components-are-not-observable-by-default" aria-label="이 절의 링크">#</a></h3>
+<p>CoreDNS, CNI 플러그인, 인그레스 컨트롤러, KEDA, cert-manager <strong>및 그 밖의 많은 컴포넌트</strong>는 각각 메트릭을 노출하지만 표준 검색 메커니즘이 없다.</p>
+<p>이로 인한 결과의 몇 가지 예는 다음과 같다.</p>
+<ul>
+<li><strong>DNS 지연 시간 급증이 애플리케이션 문제처럼 보인다</strong>: CoreDNS가 느려지면 업스트림 타임아웃으로 나타나며, DNS 계층 메트릭 없이는 느린 다운스트림 서비스와 구별할 수 없다.</li>
+<li><strong>CNI 패킷 드롭의 원인을 알 수 없다</strong>: 네트워크 정책 계층에서 드롭된 패킷은 네트워크 계층이 원인이라는 표시 없이 간헐적인 파드 연결 실패로 드러난다.</li>
+<li><strong>KEDA 장애로 워크로드가 조용히 과소 프로비저닝된다</strong>: 소스 메트릭에 도달할 수 없는 스케일러는 사용자에게 보이는 오류를 내지 않은 채 오토스케일링을 멈춘다.</li>
+</ul>
+<h3 id="4-telemetry-collection-infrastructure-has-no-self-monitoring">4. 텔레메트리 수집 인프라에 자체 모니터링이 없다<a class="anchor" href="#4-telemetry-collection-infrastructure-has-no-self-monitoring" aria-label="이 절의 링크">#</a></h3>
+<p>크래시된 스크레이퍼, 내보내기 실패, 백프레셔로 인한 데이터 드롭 등 컬렉터와 SDK 파이프라인에서 조용히 발생하는 공백은 <a href="../managed-telemetry-platforms-for-k8s-workloads.html">쿠버네티스 워크로드를 위한 관리형 텔레메트리 플랫폼</a> 청사진의 <a href="../managed-telemetry-platforms-for-k8s-workloads.html#challenge-5">과제 5</a>에서 다룬다.</p>
+<h2 id="general-guidelines">일반 지침<a class="anchor" href="#general-guidelines" aria-label="이 절의 링크">#</a></h2>
+<h3 id="1-use-otel-native-receivers-to-collect-workload-and-infrastructure-signals">1. OTel 네이티브 리시버를 사용해 워크로드 및 인프라 시그널을 수집한다<a class="anchor" href="#1-use-otel-native-receivers-to-collect-workload-and-infrastructure-signals" aria-label="이 절의 링크">#</a></h3>
+<p><strong>해결하는 과제:</strong> 1, 2</p>
+<p>이 청사진은 OTel 네이티브 리시버의 사용을 권장한다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>오픈텔레메트리 컬렉터 컴포넌트</th>
+<th>Helm 차트 프리셋</th>
+<th>대응하는 Prometheus/쿠버네티스 컴포넌트</th>
+<th>다루는 범위</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>k8s_cluster</code> <strong>리시버</strong></td>
+<td><code>clusterMetrics</code></td>
+<td><code>kube-state-metrics</code></td>
+<td>파드, 노드, 네임스페이스, 워크로드, 쿼터, 컨디션 등 쿠버네티스 API에서 얻는 쿠버네티스 오브젝트/상태 메트릭.</td>
+</tr>
+<tr>
+<td><code>kubeletstats</code> <strong>리시버</strong></td>
+<td><code>kubeletMetrics</code></td>
+<td><strong>cAdvisor / kubelet 메트릭</strong></td>
+<td>kubelet에서 얻는 노드, 파드, 컨테이너의 CPU/메모리(및 볼륨) 리소스 메트릭에 우선 사용하는 소스.</td>
+</tr>
+<tr>
+<td><code>hostmetrics</code> <strong>리시버</strong></td>
+<td><code>hostMetrics</code></td>
+<td><code>node-exporter</code>(일부)</td>
+<td><code>kubeletstats</code>가 다루지 않는 호스트 OS 메트릭. 예를 들어 프로세스, 파일 시스템, 디스크 I/O, 네트워크, 부하, 페이징 메트릭.</td>
+</tr>
+<tr>
+<td><code>filelog</code> <strong>리시버</strong></td>
+<td><code>logsCollection</code></td>
+<td>Fluent Bit / 노드 로그 에이전트</td>
+<td>런타임이 <code>/var/log/pods/*/*/*.log</code> 아래에 기록하는 컨테이너 stdout/stderr. DaemonSet을 사용해 노드당 한 번 수집한다.</td>
+</tr>
+<tr>
+<td><code>k8s_objects</code> <strong>리시버</strong></td>
+<td><code>kubernetesObjects</code></td>
+<td>해당 없음</td>
+<td>API 서버에서 로그로 가져오는 쿠버네티스 오브젝트 리소스 상태(pull 및/또는 watch).</td>
+</tr>
+<tr>
+<td><code>k8s_events</code> <strong>리시버</strong></td>
+<td><code>kubernetesEvents</code></td>
+<td>해당 없음</td>
+<td>발생하는 즉시 수집하는 클러스터 이벤트(축출, OOM 등)</td>
+</tr>
+</tbody>
+</table></div>
+<p>성과:</p>
+<ul>
+<li>애플리케이션 코드를 전혀 변경하지 않고 워크로드 수준의 리소스를 완전히 파악할 수 있다(스로틀링, OOM, 파드 단계, 프로브 실패).</li>
+</ul>
+<h3 id="2-apply-uniform-metadata-enrichment-using-opentelemetry-semantic-conventions">2. 오픈텔레메트리 시맨틱 컨벤션을 사용해 균일한 메타데이터 보강을 적용한다<a class="anchor" href="#2-apply-uniform-metadata-enrichment-using-opentelemetry-semantic-conventions" aria-label="이 절의 링크">#</a></h3>
+<p><strong>해결하는 과제:</strong> 2</p>
+<p>시그널을 다시 매핑하지 않고 조인할 수 있도록, 백엔드에 도달하는 텔레메트리는 일관된 OTel 쿠버네티스 리소스 속성을 지녀야 한다. 이 메타데이터를 얻는 방법은 소스에 따라 다르다.</p>
+<ul>
+<li><strong>OTel 네이티브 쿠버네티스 리시버</strong>(<code>k8s_cluster</code>, <code>kubeletstats</code>, <code>k8s_objects</code>, <code>k8s_events</code>)는 핵심 식별 속성(<code>k8s.pod.name</code>, <code>k8s.namespace.name</code>, <code>k8s.node.name</code>, 워크로드 UID 등)을 이미 방출한다. 이를 다시 도출하기보다 해당 리시버에 내장된 속성을 우선 사용한다.</li>
+<li><strong>애플리케이션 OTLP 및 Prometheus에서 스크레이핑한 텔레메트리</strong>에는 대개 그러한 컨텍스트가 없다. 데이터를 파드와 연결하고 표준 <code>k8s.</code>* 속성을 추가하는 <code>k8sattributesprocessor</code>로 보강한다.</li>
+<li><strong>조직 레이블/어노테이션</strong>(팀, 환경, 티어)은 인프라 리시버가 방출하지 않는다. 앱 시그널이나 파드 범위 시그널에 필요하면 <code>k8sattributesprocessor</code>의 <code>extract.labels</code> / <code>extract.annotations</code>로 추출한다.</li>
+</ul>
+<p>성과:</p>
+<ul>
+<li>쿼리마다 다시 매핑하지 않아도 메트릭, 로그, 트레이스가 일관된 속성으로 조인된다.</li>
+<li>오픈텔레메트리 시맨틱 컨벤션을 준수하므로 관측 가능성 도구를 도입하기가 더 쉬워진다.</li>
+</ul>
+<h3 id="3-use-the-opentelemetry-operator-as-the-collector-control-plane-and-scrape-prometheus-targets-node-locally">3. 오픈텔레메트리 오퍼레이터를 컬렉터 컨트롤 플레인으로 사용하고, Prometheus 대상은 노드 로컬에서 스크레이핑한다<a class="anchor" href="#3-use-the-opentelemetry-operator-as-the-collector-control-plane-and-scrape-prometheus-targets-node-locally" aria-label="이 절의 링크">#</a></h3>
+<p><strong>해결하는 과제:</strong> 3</p>
+<p>오픈텔레메트리 오퍼레이터가 클러스터의 모든 OTel 컬렉터를 관리해야 한다. <code>OpenTelemetryCollector</code> CRD는 컬렉터 구성을 쿠버네티스 오브젝트로 선언하여 GitOps 워크플로, 버전이 관리되는 롤아웃, 그리고 이 청사진이 사용하는 배포 모드를 가능하게 한다. 이 배포 모드는 노드별 수집을 위한 <strong>DaemonSet</strong>과, 리더 선출을 사용할 수 없을 때 클러스터 범위 작업을 위한 선택적 <strong>Deployment</strong>이다.</p>
+<p>Prometheus 네이티브 클러스터 컴포넌트(CoreDNS, CNI 플러그인, 인그레스 컨트롤러, KEDA, cert-manager 및 이와 비슷한 <code>/metrics</code> 엔드포인트)를 스크레이핑하는 데는 타깃 할당기(Target Allocator)가 필요하지 <strong>않다</strong>. 각 DaemonSet 컬렉터 파드는 <code>spec.nodeName</code>으로 필터링한 쿠버네티스 파드 서비스 디스커버리를 사용해 <strong>자신의 노드</strong>에 있는 대상만 검색하고 스크레이핑해야 한다(kube-stack은 DaemonSet 컬렉터에 <code>${OTEL_K8S_NODE_NAME}</code>을 주입한다). 파드는 기존의 Prometheus 어노테이션(<code>prometheus.io/scrape=true</code>와 선택적인 <code>prometheus.io/port</code>, <code>prometheus.io/path</code>, <code>prometheus.io/scheme</code>)으로 스크레이핑 대상에 참여한다.</p>
+<p>하나의 파드는 정확히 하나의 노드에만 있으므로 각 대상은 정확히 하나의 컬렉터 레플리카가 스크레이핑한다. 따라서 클러스터 전체의 대상 목록도, 타깃 할당기도, 겹치는 ServiceMonitor/PodMonitor 작업으로 인한 이중 스크레이핑도 없다. 동일한 엔드포인트에 대해 이 데몬셋 패턴을 타깃 할당기(또는 다른 클러스터 전체 스크레이프)와 함께 사용하지 않는다.</p>
+<p>오퍼레이터는 추가로 제로 코드 자동 계측 주입을 위한 <code>Instrumentation</code> CRD를 도입한다. 이는 여기서 다루는 범위를 벗어나지만, 이 덕분에 오퍼레이터는 전체 클러스터 관측 가능성 스택의 올바른 기반 의존성이 된다.</p>
+<p>성과:</p>
+<ul>
+<li>각 Prometheus 대상은 해당 대상이 실행되는 노드의 컬렉터가 정확히 한 번만 스크레이핑한다.</li>
+<li>컬렉터 수명 주기가 자동 복구와 함께 자동으로 관리된다.</li>
+</ul>
+<h2 id="implementation">구현<a class="anchor" href="#implementation" aria-label="이 절의 링크">#</a></h2>
+<p>다음 다이어그램은 차트의 기본값을 사용했을 때의 아키텍처를 보여 준다. 노드마다 하나의 DaemonSet 컬렉터가 있고, 모든 노드에 노드 로컬 리시버가 있으며, 클러스터 범위 리시버는 선출된 리더에서만 실행된다.</p>
+<p>이 청사진의 범위에 속하지 않는 선택적인 컬렉터 게이트웨이도 다이어그램에 표시되어 있다. 애플리케이션 수준 텔레메트리를 위한 컬렉터 게이트웨이 패턴에 대한 자세한 내용은 <a href="../managed-telemetry-platforms-for-k8s-workloads.html">쿠버네티스 워크로드를 위한 관리형 텔레메트리 플랫폼</a> 청사진을 참고한다.</p>
+<div class="language-text highlight"><pre><span></span><code>---
+title: "Figure 1: OpenTelemetry Kube Stack architecture (DaemonSet defaults with an optional Gateway)."
+config:
+  flowchart:
+    curve: basis
+---
+flowchart LR
+    subgraph Cluster["Kubernetes Cluster"]
+        subgraph Node2["Node 2"]
+            SDK2["📦 App Pods&lt;br&gt;(OTel SDK)"]:::node
+            Prom2["📊 App Pods&lt;br&gt;(Prometheus)"]:::node
+            Kubelet2["☸️ Kubelet"]:::node
+            Host2["🖥️ Node Host"]:::node
+            Col2["🔀 Collector&lt;br&gt;(DaemonSet, leader)"]:::node
+        end
+
+        subgraph Node1["Node 1"]
+            SDK1["📦 App Pods&lt;br&gt;(OTel SDK)"]:::node
+            Prom1["📊 App Pods&lt;br&gt;(Prometheus)"]:::node
+            Kubelet1["☸️ Kubelet"]:::node
+            Host1["🖥️ Node Host"]:::node
+            Col1["🔀 Collector&lt;br&gt;(DaemonSet)"]:::node
+        end
+
+        Gateway["🔀 Collector Gateway&lt;br&gt;(Optional)"]:::optional
+
+        subgraph ControlPlane["Control Plane"]
+            APIServer["☸️ kube-apiserver"]:::node
+        end
+    end
+
+    Backend[("🗄️ Observability Backend")]:::node
+
+    SDK1 L_SDK1@-- OTLP --&gt; Gateway
+    Prom1 L_Prom1@&lt;-- prometheus --&gt; Col1
+    Kubelet1 L_Kubelet1@&lt;-- "kubelet_stats&lt;br&gt;prometheus (cAdvisor)" --&gt; Col1
+    Host1 L_Host1@&lt;-- "file_log&lt;br&gt;host_metrics" --&gt; Col1
+
+    SDK2 L_SDK2@-- OTLP --&gt; Gateway
+    Prom2 L_Prom2@&lt;-- prometheus --&gt; Col2
+    Kubelet2 L_Kubelet2@&lt;-- "kubelet_stats&lt;br&gt;prometheus (cAdvisor)" --&gt; Col2
+    Host2 L_Host2@&lt;-- "file_log&lt;br&gt;host_metrics" --&gt; Col2
+
+    Col2 L_Col2_API@-- "k8s_cluster&lt;br&gt;k8s_objects" --&gt; APIServer
+
+    Col1 L_Col1_Gateway@-- OTLP --&gt; Gateway
+    Col2 L_Col2_Gateway@-- OTLP --&gt; Gateway
+    Gateway L_Gateway_Backend@-- OTLP --&gt; Backend
+    %% Invisible link: keep the Backend in the last column
+    ControlPlane ~~~ Backend
+
+    classDef node fill:#ffffff, stroke:#818cf8, stroke-width:2px, color:#6b7280
+    classDef optional fill:#ffffff, stroke:#818cf8, stroke-width:2px, stroke-dasharray:5 5, color:#6b7280
+    style Cluster fill:#eef2ff, stroke:#818cf8, stroke-width:1px, color:#818cf8
+    style ControlPlane fill:#dde4ff, stroke:#818cf8, stroke-width:1px, color:#818cf8
+    style Node1 fill:#dde4ff, stroke:#818cf8, stroke-width:1px, color:#818cf8
+    style Node2 fill:#dde4ff, stroke:#818cf8, stroke-width:1px, color:#818cf8
+    linkStyle 0,4,8,9,10,11 stroke:#a3e635, fill:none, stroke-width:3px
+    %% Pull-based receivers: keep only the source-side arrowhead and reverse the dash animation,
+    %% so both point from the Collector to what it scrapes
+    linkStyle 1,2,3,5,6,7 stroke:#a3e635, fill:none, stroke-width:3px, marker-end:none, animation-direction:reverse
+
+    L_SDK1@{ animation: fast }
+    L_Prom1@{ animation: fast }
+    L_Kubelet1@{ animation: fast }
+    L_Host1@{ animation: fast }
+    L_SDK2@{ animation: fast }
+    L_Prom2@{ animation: fast }
+    L_Kubelet2@{ animation: fast }
+    L_Host2@{ animation: fast }
+    L_Col2_API@{ animation: fast }
+    L_Col1_Gateway@{ animation: fast }
+    L_Col2_Gateway@{ animation: fast }
+    L_Gateway_Backend@{ animation: fast }
+</code></pre></div>
+<h3 id="1-deploy-the-opentelemetry-kube-stack">1. opentelemetry-kube-stack을 배포한다<a class="anchor" href="#1-deploy-the-opentelemetry-kube-stack" aria-label="이 절의 링크">#</a></h3>
+<p><strong>뒷받침하는 지침:</strong> 1, 2, 3</p>
+<p>이 청사진의 기반으로 <code>opentelemetry-kube-stack</code> <a href="https://github.com/open-telemetry/opentelemetry-helm-charts/tree/main/charts/opentelemetry-kube-stack">Helm 차트</a>를 배포한다. 이 차트는 <code>OpenTelemetryCollector</code> CR로 관리되는 컬렉터 모음과 함께 <a href="../../../platforms/kubernetes/operator/index.html">오픈텔레메트리 오퍼레이터</a>를 설치하므로, 별도의 <code>opentelemetry-operator</code> 및 <code>opentelemetry-collector</code> 차트 릴리스가 필요하지 않다.</p>
+<p>이 차트는 기본 상태로 이 청사진이 의존하는 프리셋(<code>hostMetrics</code>, <code>kubeletMetrics</code>, <code>kubernetesAttributes</code>, <code>kubernetesEvents</code>, <code>clusterMetrics</code>, <code>logsCollection</code> 등)을 갖춘 <strong>DaemonSet</strong> 컬렉터를 배포한다. 클러스터 전체 메트릭은 해당 DaemonSet에서 리더 선출을 사용하므로 하나의 레플리카만 이를 방출한다. 리더 선출을 사용할 수 없다면 클러스터 범위 수집을 분리하는 차트의 <a href="https://github.com/open-telemetry/opentelemetry-helm-charts/tree/main/charts/opentelemetry-kube-stack/examples/no-leader-election-extension">리더 선출을 사용하지 않는 대안</a>을 사용한다. 같은 DaemonSet이 로컬 노드의 Prometheus 네이티브 컴포넌트를 스크레이핑한다(구현 6단계).</p>
+<p>리시버, 프로세서, RBAC 구성을 직접 작성하는 대신 <code>collectors.*</code> 아래에 있는 차트의 <strong>프리셋</strong>으로 수집을 구성한다. 각 프리셋은 해당하는 리시버나 프로세서를 파이프라인에 연결하고 필요한 RBAC, 볼륨, 마운트를 생성한다. 나머지 단계는 이 차트의 <code>values.yaml</code> 조각이다.</p>
+<h3 id="2-collect-cluster-state-metrics-with-the-clustermetrics-preset">2. <code>clusterMetrics</code> 프리셋으로 클러스터 상태 메트릭을 수집한다<a class="anchor" href="#2-collect-cluster-state-metrics-with-the-clustermetrics-preset" aria-label="이 절의 링크">#</a></h3>
+<p><strong>뒷받침하는 지침:</strong> 1, 2</p>
+<p><code>k8s_cluster</code> <a href="../../../platforms/kubernetes/collector/components.html#kubernetes-cluster-receiver">리시버</a>는 쿠버네티스 API를 감시하여 오브젝트 상태(파드 단계, 재시작 횟수, 레플리카 상태, 노드 컨디션)를 제공하며, <code>kube-state-metrics</code>를 대체하는 OTel 네이티브 수단이다. 리소스 소비량은 제공하지 않으며, 이는 kubelet에서 얻는다(구현 3단계).</p>
+<p>이 리시버는 클러스터 전체의 텔레메트리를 수집하므로 하나의 컬렉터 레플리카만 이를 방출해야 한다. <code>opentelemetry-kube-stack</code>에서는 DaemonSet 컬렉터에서 <code>clusterMetrics</code> <a href="../../../platforms/kubernetes/helm/collector.html#cluster-metrics-preset">프리셋</a>을 활성화한다(<code>collectors.daemon.presets.clusterMetrics</code>). 리더 선출이 단일 레플리카만 데이터를 생성하도록 보장한다. 리더 선출을 사용할 수 없다면 대신 차트의 분리된 클러스터 컬렉터를 사용한다. 이 프리셋은 <code>k8s_cluster</code> 리시버와 필요한 RBAC을 자동으로 추가한다.</p>
+<p>이는 <code>k8s.pod.phase</code>, <code>k8s.container.restarts</code>, <code>k8s.deployment.available</code>/<code>k8s.deployment.desired</code>, <code>k8s.node.condition_ready</code>, <code>k8s.pod.status_reason</code>, <code>k8s.container.status.reason</code> 같은 OTel 네이티브 상응 메트릭을 방출한다. 상태 사유 메트릭은 선택 사항이지만 파드가 실패하는 이유를 이해하는 데 특히 중요하다. 활성화하는 방법은 <code>k8s_cluster</code> <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/k8sclusterreceiver/documentation.md#optional-metrics">리시버의 선택적 메트릭 문서</a>를 참고한다.</p>
+<h3 id="3-prefer-kubeletstats-for-resource-usage-use-hostmetrics-only-for-gaps">3. 리소스 사용량에는 <code>kubeletstats</code>를 우선 사용하고, <code>hostmetrics</code>는 빈 부분에만 사용한다<a class="anchor" href="#3-prefer-kubeletstats-for-resource-usage-use-hostmetrics-only-for-gaps" aria-label="이 절의 링크">#</a></h3>
+<p><strong>뒷받침하는 지침:</strong> 1, 2</p>
+<p><code>kubeletstats</code> <a href="../../../platforms/kubernetes/collector/components.html#kubeletstats-receiver">리시버</a>와 <code>hostmetrics</code> <a href="../../../platforms/kubernetes/collector/components.html#host-metrics-receiver">리시버</a>는 모두 노드의 CPU와 메모리를 보고할 수 있다. 노드, 파드, 컨테이너의 리소스 사용량에는 <code>kubeletstats</code>를 우선 사용한다. kubelet/cAdvisor와 일치하는 소스이고, <code>hostmetrics</code>에서 나오는 동일한 CPU/메모리 시계열이 중복되는 것을 피할 수 있기 때문이다. kube-stack의 <strong>DaemonSet</strong> 컬렉터(<code>collectors.daemon.presets.kubeletMetrics</code>)에서 <code>metric_groups: [node, pod, container]</code>로 활성화한다.</p>
+<p><code>hostmetrics</code> <a href="../../../platforms/kubernetes/helm/collector.html#host-metrics-preset">프리셋</a>은 <code>kubeletstats</code> <a href="../../../platforms/kubernetes/helm/collector.html#kubelet-metrics-preset">프리셋</a>이 제공할 수 없는 시그널에만 사용한다. 일반적으로 프로세스 메트릭과 호스트 수준의 파일 시스템, 디스크 I/O, 네트워크, 부하, 페이징이 이에 해당한다. 두 프리셋을 모두 활성화할 때는 <code>hostmetrics</code>에서 겹치는 <code>cpu</code>와 <code>memory</code> 스크레이퍼를 비활성화하여 이 메트릭이 <code>kubeletstats</code>에서만 나오게 한다.</p>
+<p>중요: 컨트롤 플레인 노드와 테인트가 있는 노드(GPU, 스팟)까지 확실히 포함하려면 모든 노드가 스크레이핑되도록 DaemonSet에 톨러레이션을 추가한다. 컬렉터 파드가 없는 노드는 모두 수집 범위의 공백이 된다.</p>
+<h3 id="4-collect-kubernetes-events-and-object-state-with-the-k8s_objects-receiver">4. <code>k8s_objects</code> 리시버로 쿠버네티스 이벤트와 오브젝트 상태를 수집한다<a class="anchor" href="#4-collect-kubernetes-events-and-object-state-with-the-k8s_objects-receiver" aria-label="이 절의 링크">#</a></h3>
+<p><strong>뒷받침하는 지침:</strong> 1, 2</p>
+<p><code>k8s_objects</code> 리시버는 쿠버네티스 API 데이터를 로그로 수집한다. 서로 보완하는 다음 두 가지 시그널에 사용한다.</p>
+<ul>
+<li><code>kubernetesEvents</code> <a href="../../../platforms/kubernetes/helm/collector.html#kubernetes-events-preset">프리셋</a>의 <strong>이벤트</strong>: 스케줄링 실패, 프로브 실패, OOM 강제 종료, 볼륨 연결 오류처럼 메트릭만으로는 놓치기 쉬운 운영 시그널을 포함한 클러스터 이벤트를 발생하는 즉시 감시한다.</li>
+<li><code>kubernetesObjects</code> <a href="../../../platforms/kubernetes/collector/components.html#kubernetes-objects-receiver">프리셋</a>의 <strong>오브젝트 리소스 상태</strong>: 파드, 디플로이먼트, 노드 및 관련 리소스 같은 쿠버네티스 오브젝트를 주기적으로 가져오고(선택적으로 감시하고) 오브젝트 상태 이력을 로그로 보존한다.</li>
+</ul>
+<p>중요: 두 시그널 모두 Deployment(단일 레플리카)로 실행해야 한다. 복원력을 위해 여러 레플리카가 필요하다면 리더 선출을 사용한다.</p>
+<h3 id="5-use-k8sattributesprocessor-to-enrich-telemetry-with-required-and-optional-organizational-labels">5. <code>k8sattributesprocessor</code>를 사용해 필수 레이블과 선택적 조직 레이블로 텔레메트리를 보강한다<a class="anchor" href="#5-use-k8sattributesprocessor-to-enrich-telemetry-with-required-and-optional-organizational-labels" aria-label="이 절의 링크">#</a></h3>
+<p><strong>뒷받침하는 지침:</strong> 2</p>
+<p><code>kubernetesAttributes</code> <a href="../../../platforms/kubernetes/helm/collector.html#kubernetes-attributes-preset">프리셋</a>은 관련 쿠버네티스 메타데이터로 텔레메트리를 보강한다. 그중 <code>k8s.pod.name</code>, <code>k8s.namespace.name</code>, <code>k8s.node.name</code> 같은 일부는 제대로 된 관측 가능성을 위해 필수적이다.</p>
+<p><code>team</code>, <code>squad</code>, <code>owner</code> 등 관심 있는 조직 키에 대해서는 <code>extract.labels</code> / <code>extract.annotations</code>를 명시적으로 구성한다. 클라우드 메타데이터에서 <code>k8s.cluster.name</code>을 확인할 수 없다면 <code>resourceprocessor</code>를 사용해 정적 리소스 속성으로 주입하거나 kube-stack 값에서 <code>clusterName</code>을 설정한다.</p>
+<p>중요: <a href="https://opentelemetry.io/docs/specs/semconv/resource/k8s/">K8s 시맨틱 컨벤션</a>에 이미 해당하는 항목이 있다면 절대 커스텀 레이블을 사용하지 않는다.</p>
+<h3 id="6-scrape-prometheus-native-components-on-each-node-via-daemonset-mode">6. DaemonSet 모드로 각 노드의 Prometheus 네이티브 컴포넌트를 스크레이핑한다<a class="anchor" href="#6-scrape-prometheus-native-components-on-each-node-via-daemonset-mode" aria-label="이 절의 링크">#</a></h3>
+<p><strong>뒷받침하는 지침:</strong> 3</p>
+<p><a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/prometheusreceiver/README.md#getting-started">Prometheus 리시버</a>에 클러스터 전체 스크레이프 대상을 수동으로 설정하면 이중 스크레이핑이 일어나기 쉽고, 이는 메트릭 값을 부풀려 신뢰할 수 없게 만든다. 타깃 할당기는 대상을 컬렉터 레플리카들에 샤딩하여 이 문제를 해결하지만, 모든 컬렉터가 이미 DaemonSet으로 실행되고 검색이 컬렉터가 실행되는 노드로 제한되어 있다면 필요하지 않다.</p>
+<p>권장하는 구현은 <a href="https://github.com/open-telemetry/opentelemetry-helm-charts/tree/main/charts/opentelemetry-kube-stack">opentelemetry-kube-stack</a> DaemonSet 패턴이다. 여기서 Prometheus 리시버는 로컬 노드로 제한된(<code>spec.nodeName=${OTEL_K8S_NODE_NAME}</code>) 쿠버네티스 파드 서비스 디스커버리를 사용한다. 각 컬렉터 파드는 해당 노드에서 어노테이션이 있는 파드만 스크레이핑한다. 파드는 하나의 노드에 있으므로 한 번만 스크레이핑된다.</p>
+<p>kube-stack은 기본 상태로 <code>collectors.daemon.scrape_configs_file: daemon_scrape_configs.yaml</code>을 로드하며, 여기에는 <code>prometheus.io/scrape=true</code>가 있는 파드를 위한 작업이 이미 포함되어 있다. 스크레이프 파일 없이 같은 동작을 얻으려면 <code>scrape_configs_file: ""</code>를 설정하고 <code>collectors.daemon.presets.prometheus.podAnnotations</code>를 활성화한다. 이러한 프리셋은 <code>scrape_configs_file</code>과 함께 사용할 수 없으며 <code>mode: daemonset</code>이 필요하다.</p>
+<p>핵심 클러스터 컴포넌트(CoreDNS, CNI 플러그인, 인그레스 컨트롤러, KEDA, cert-manager 등)가 <code>/metrics</code> 엔드포인트를 노출하고 <code>prometheus.io/scrape=true</code>를 지니고 있는지 확인한다. 동일한 엔드포인트를 타깃 할당기, ServiceMonitor 또는 PodMonitor로 또 스크레이핑하지 <strong>않는다</strong>. 검색이 겹치면 이중 스크레이핑이 다시 생긴다.</p>
+<h2 id="reference-implementations">참조 구현<a class="anchor" href="#reference-implementations" aria-label="이 절의 링크">#</a></h2>
+<blockquote>
+<p>이 청사진을 구현한 프로덕션 수준의 오픈텔레메트리 아키텍처를 보유하고 있으며 이 페이지에 소개되고 싶다면 <a href="https://github.com/open-telemetry/sig-end-user/issues">최종 사용자 SIG 저장소</a>에 이슈를 등록하기 바란다!</p>
+</blockquote></div></article>
+<div id="pn"></div><footer>원문: <a href="https://opentelemetry.io/docs/guidance/blueprints/k8s-observability-blueprint/" rel="noopener">https://opentelemetry.io/docs/guidance/blueprints/k8s-observability-blueprint/</a><br>라이선스: CC BY 4.0 (<a href="../../../../opentelemetry/LICENSE.txt">전문</a>, <a href="../../../../opentelemetry/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#summary">요약</a><a class="h2" href="#background">배경</a><a class="h2" href="#common-challenges">일반적인 과제</a><a class="h3" href="#1-workload-telemetry-is-incomplete">1. 워크로드 텔레메트리가 불완전하다</a><a class="h3" href="#2-metadata-is-inconsistent-across-signals-and-layers">2. 시그널과 계층 간에 메타데이터가 일관되지 않다</a><a class="h3" href="#3-critical-cluster-components-are-not-observable-by-default">3. 핵심 클러스터 컴포넌트는 기본적으로 관측할 수 없다</a><a class="h3" href="#4-telemetry-collection-infrastructure-has-no-self-monitoring">4. 텔레메트리 수집 인프라에 자체 모니터링이 없다</a><a class="h2" href="#general-guidelines">일반 지침</a><a class="h3" href="#1-use-otel-native-receivers-to-collect-workload-and-infrastructure-signals">1. OTel 네이티브 리시버를 사용해 워크로드 및 인프라 시그널을 수집한다</a><a class="h3" href="#2-apply-uniform-metadata-enrichment-using-opentelemetry-semantic-conventions">2. 오픈텔레메트리 시맨틱 컨벤션을 사용해 균일한 메타데이터 보강을 적용한다</a><a class="h3" href="#3-use-the-opentelemetry-operator-as-the-collector-control-plane-and-scrape-prometheus-targets-node-locally">3. 오픈텔레메트리 오퍼레이터를 컬렉터 컨트롤 플레인으로 사용하고, Prometheus 대상은 노드 로컬에서 스크레이핑한다</a><a class="h2" href="#implementation">구현</a><a class="h3" href="#1-deploy-the-opentelemetry-kube-stack">1. opentelemetry-kube-stack을 배포한다</a><a class="h3" href="#2-collect-cluster-state-metrics-with-the-clustermetrics-preset">2. clusterMetrics 프리셋으로 클러스터 상태 메트릭을 수집한다</a><a class="h3" href="#3-prefer-kubeletstats-for-resource-usage-use-hostmetrics-only-for-gaps">3. 리소스 사용량에는 kubeletstats를 우선 사용하고, hostmetrics는 빈 부분에만 사용한다</a><a class="h3" href="#4-collect-kubernetes-events-and-object-state-with-the-k8s_objects-receiver">4. k8s_objects 리시버로 쿠버네티스 이벤트와 오브젝트 상태를 수집한다</a><a class="h3" href="#5-use-k8sattributesprocessor-to-enrich-telemetry-with-required-and-optional-organizational-labels">5. k8sattributesprocessor를 사용해 필수 레이블과 선택적 조직 레이블로 텔레메트리를 보강한다</a><a class="h3" href="#6-scrape-prometheus-native-components-on-each-node-via-daemonset-mode">6. DaemonSet 모드로 각 노드의 Prometheus 네이티브 컴포넌트를 스크레이핑한다</a><a class="h2" href="#reference-implementations">참조 구현</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

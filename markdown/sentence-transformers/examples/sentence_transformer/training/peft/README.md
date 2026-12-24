@@ -31,21 +31,21 @@ print(similarities)
 
 ## 호환 메서드
 
-[`SentenceTransformer`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer)는 PEFT 어댑터를 다루는 메서드 7개를 지원합니다.
+[`SentenceTransformer`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer)는 PEFT 어댑터를 다루는 메서드 7개를 지원합니다.
 
-> - [`add_adapter()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.add_adapter): 학습을 위해 현재 모델에 새 어댑터를 추가합니다.
-> - [`load_adapter()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.load_adapter): 파일이나 Hugging Face Hub 저장소에서 어댑터 가중치를 불러옵니다.
-> - [`active_adapters()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.active_adapters): 현재 활성화된 어댑터를 가져옵니다.
-> - [`set_adapter()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.set_adapter): 모델이 특정 어댑터를 사용하고 다른 어댑터는 모두 비활성화하도록 합니다.
-> - [`enable_adapters()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.enable_adapters): 모든 어댑터를 활성화합니다.
-> - [`disable_adapters()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.disable_adapters): 모든 어댑터를 비활성화합니다.
-> - [`get_adapter_state_dict()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.get_adapter_state_dict): 가중치가 있는 어댑터 상태 딕셔너리를 가져옵니다.
-> - [`delete_adapter()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.delete_adapter): 모델에서 어댑터를 삭제합니다.
+> - [`add_adapter()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.add_adapter): 학습을 위해 현재 모델에 새 어댑터를 추가합니다.
+> - [`load_adapter()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.load_adapter): 파일이나 Hugging Face Hub 저장소에서 어댑터 가중치를 불러옵니다.
+> - [`active_adapters()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.active_adapters): 현재 활성화된 어댑터를 가져옵니다.
+> - [`set_adapter()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.set_adapter): 모델이 특정 어댑터를 사용하고 다른 어댑터는 모두 비활성화하도록 합니다.
+> - [`enable_adapters()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.enable_adapters): 모든 어댑터를 활성화합니다.
+> - [`disable_adapters()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.disable_adapters): 모든 어댑터를 비활성화합니다.
+> - [`get_adapter_state_dict()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.get_adapter_state_dict): 가중치가 있는 어댑터 상태 딕셔너리를 가져옵니다.
+> - [`delete_adapter()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.delete_adapter): 모델에서 어댑터를 삭제합니다.
 
 
 ## 새 어댑터 추가하기
 
-모델에 새 어댑터를 추가하려면 초기화된 Sentence Transformer 모델에서 `PeftConfig`(의 서브클래스)로 [`add_adapter()`](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html#sentence_transformers.sentence_transformer.model.SentenceTransformer.add_adapter)를 호출하기만 하면 됩니다. 다음 예제에서는 `LoraConfig` 인스턴스를 사용합니다.
+모델에 새 어댑터를 추가하려면 초기화된 Sentence Transformer 모델에서 `PeftConfig`(의 서브클래스)로 [`add_adapter()`](../../../../docs/package_reference/sentence_transformer/model.md#sentence_transformers.sentence_transformer.model.SentenceTransformer.add_adapter)를 호출하기만 하면 됩니다. 다음 예제에서는 `LoraConfig` 인스턴스를 사용합니다.
 
 
 ```python

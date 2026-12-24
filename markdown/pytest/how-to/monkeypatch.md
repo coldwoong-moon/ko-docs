@@ -20,30 +20,17 @@
 
 다음과 같은 상황을 생각해 보세요.
 
-1. Modifying the behavior of a function or the property of a class for a test e.g.
-there is an API call or database connection you will not make for a test but you know
-what the expected output should be. Use [`monkeypatch.setattr`](../reference/reference.md#pytest.MonkeyPatch.setattr "pytest.MonkeyPatch.setattr") to patch the
-function or property with your desired testing behavior. This can include your own functions.
-Use [`monkeypatch.delattr`](../reference/reference.md#pytest.MonkeyPatch.delattr "pytest.MonkeyPatch.delattr") to remove the function or property for the test.
+1. 테스트를 위해 함수의 동작이나 클래스의 프로퍼티를 수정하는 경우. 예를 들어 테스트에서 실제로 하지 않을 API 호출이나 데이터베이스 연결이 있지만 기대하는 출력이 무엇인지는 알고 있는 경우입니다. [`monkeypatch.setattr`](../reference/reference.md#pytest.MonkeyPatch.setattr "pytest.MonkeyPatch.setattr")을 사용해 함수나 프로퍼티를 원하는 테스트 동작으로 패치하세요. 직접 만든 함수를 사용할 수도 있습니다. 테스트에서 함수나 프로퍼티를 제거하려면 [`monkeypatch.delattr`](../reference/reference.md#pytest.MonkeyPatch.delattr "pytest.MonkeyPatch.delattr")을 사용합니다.
 
-2. Modifying the values of dictionaries e.g. you have a global configuration that
-you want to modify for certain test cases. Use [`monkeypatch.setitem`](../reference/reference.md#pytest.MonkeyPatch.setitem "pytest.MonkeyPatch.setitem") to patch the
-dictionary for the test. [`monkeypatch.delitem`](../reference/reference.md#pytest.MonkeyPatch.delitem "pytest.MonkeyPatch.delitem") can be used to remove items.
+2. 딕셔너리의 값을 수정하는 경우. 예를 들어 특정 테스트 케이스에서 수정하고 싶은 전역 설정이 있는 경우입니다. 테스트를 위해 딕셔너리를 패치하려면 [`monkeypatch.setitem`](../reference/reference.md#pytest.MonkeyPatch.setitem "pytest.MonkeyPatch.setitem")을 사용하세요. [`monkeypatch.delitem`](../reference/reference.md#pytest.MonkeyPatch.delitem "pytest.MonkeyPatch.delitem")으로 항목을 제거할 수 있습니다.
 
-3. Modifying environment variables for a test e.g. to test program behavior if an
-environment variable is missing, or to set multiple values to a known variable.
-[`monkeypatch.setenv`](../reference/reference.md#pytest.MonkeyPatch.setenv "pytest.MonkeyPatch.setenv") and [`monkeypatch.delenv`](../reference/reference.md#pytest.MonkeyPatch.delenv "pytest.MonkeyPatch.delenv") can be used for
-these patches.
+3. 테스트를 위해 환경 변수를 수정하는 경우. 예를 들어 환경 변수가 없을 때의 프로그램 동작을 테스트하거나, 알려진 변수에 여러 값을 설정하는 경우입니다. 이런 패치에는 [`monkeypatch.setenv`](../reference/reference.md#pytest.MonkeyPatch.setenv "pytest.MonkeyPatch.setenv")와 [`monkeypatch.delenv`](../reference/reference.md#pytest.MonkeyPatch.delenv "pytest.MonkeyPatch.delenv")를 사용할 수 있습니다.
 
-4. Use `monkeypatch.setenv("PATH", value, prepend=os.pathsep)` to modify `$PATH`, and
-[`monkeypatch.chdir`](../reference/reference.md#pytest.MonkeyPatch.chdir "pytest.MonkeyPatch.chdir") to change the context of the current working directory
-during a test.
+4. `$PATH`를 수정하려면 `monkeypatch.setenv("PATH", value, prepend=os.pathsep)`를 사용하고, 테스트 중에 현재 작업 디렉터리의 컨텍스트를 바꾸려면 [`monkeypatch.chdir`](../reference/reference.md#pytest.MonkeyPatch.chdir "pytest.MonkeyPatch.chdir")을 사용하세요.
 
-5. Use [`monkeypatch.syspath_prepend`](../reference/reference.md#pytest.MonkeyPatch.syspath_prepend "pytest.MonkeyPatch.syspath_prepend") to modify `sys.path` which will also
-call `pkg_resources.fixup_namespace_packages` and [`importlib.invalidate_caches()`](../../python/library/importlib.md#importlib.invalidate_caches "(python에서)").
+5. `sys.path`를 수정하려면 [`monkeypatch.syspath_prepend`](../reference/reference.md#pytest.MonkeyPatch.syspath_prepend "pytest.MonkeyPatch.syspath_prepend")를 사용하세요. 이 메서드는 `pkg_resources.fixup_namespace_packages`와 [`importlib.invalidate_caches()`](../../python/library/importlib.md#importlib.invalidate_caches "(python에서)")도 호출합니다.
 
-6. Use [`monkeypatch.context`](../reference/reference.md#pytest.MonkeyPatch.context "pytest.MonkeyPatch.context") to apply patches only in a specific scope, which can help
-control teardown of complex fixtures or patches to the stdlib.
+6. 특정 범위에서만 패치를 적용하려면 [`monkeypatch.context`](../reference/reference.md#pytest.MonkeyPatch.context "pytest.MonkeyPatch.context")를 사용하세요. 복잡한 픽스처의 정리나 stdlib 패치를 제어하는 데 도움이 됩니다.
 
 소개 자료와 만들어진 동기에 대한 논의는 [monkeypatch 블로그 글](https://tetamap.wordpress.com//2009/03/03/monkeypatching-in-unit-tests-done-right/)을 참고하세요.
 

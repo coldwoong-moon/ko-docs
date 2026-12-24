@@ -38,7 +38,7 @@ INFO: [메트릭과 레이블 이름 지정 모범 사례](../practices/naming.m
 
 샘플은 실제 시계열 데이터를 이룹니다. 각 샘플은 다음으로 구성됩니다.
 
-* float64 또는 [네이티브 히스토그램](https://prometheus.io/docs/specs/native_histograms/) 값
+* float64 또는 [네이티브 히스토그램](../specs/native_histograms.md) 값
 * 밀리초 정밀도의 타임스탬프
 
 ## 표기법

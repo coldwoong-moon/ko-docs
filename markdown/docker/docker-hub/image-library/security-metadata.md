@@ -37,7 +37,7 @@ Docker Hub는 다음 위치에 보안 메타데이터를 표시합니다.
 
 Docker Hub는 게시자가 첨부한 그대로 보안 메타데이터를 표시합니다. Docker는 서명이 유효한지 검증하거나 누가 서명했는지 확인하지 않습니다.
 
-메타데이터가 진짜인지 확인하려면 [cosign](https://github.com/sigstore/cosign)이나 [ORAS](https://oras.land/) 같은 도구로 직접 검증하세요. Docker Hardened Images의 경우 [Docker Hardened Image 검증하기](https://docs.docker.com/dhi/how-to/verify/)를 참고하세요.
+메타데이터가 진짜인지 확인하려면 [cosign](https://github.com/sigstore/cosign)이나 [ORAS](https://oras.land/) 같은 도구로 직접 검증하세요. Docker Hardened Images의 경우 [Docker Hardened Image 검증하기](../../dhi/how-to/verify.md)를 참고하세요.
 
 ## 이미지에 보안 메타데이터 추가하기
 

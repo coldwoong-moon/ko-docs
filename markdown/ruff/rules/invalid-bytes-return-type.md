@@ -1,0 +1,40 @@
+<!-- 원문: https://docs.astral.sh/ruff/rules/invalid-bytes-return-type/ | Ruff 0.17.8 | 라이선스: MIT | 번역 상태: 완료 -->
+
+# invalid-bytes-return-type (PLE0308)
+
+<small>
+<a href="https://github.com/astral-sh/ruff/releases/tag/0.6.0">0.6.0</a>에서 추가 ·
+분류: [suspicious](../rules.md) ·
+<a href="https://github.com/astral-sh/ruff/issues?q=sort%3Aupdated-desc%20is%3Aissue%20is%3Aopen%20(%27invalid-bytes-return-type%27%20OR%20PLE0308)" target="_blank">관련 이슈</a> ·
+<a href="https://github.com/astral-sh/ruff/blob/main/crates%2Fruff_linter%2Fsrc%2Frules%2Fpylint%2Frules%2Finvalid_bytes_return.rs#L38" target="_blank">소스 보기</a>
+</small>
+
+**[Pylint](../rules.md#pylint-pl)** 린터에서 가져온 규칙입니다.
+
+## 하는 일
+
+`bytes`가 아닌 타입을 반환하는 `__bytes__` 구현을 검사합니다.
+
+## 왜 나쁜가요?
+
+`__bytes__` 메서드는 `bytes` 객체를 반환해야 합니다. 다른 타입을 반환하면 예상치 못한 동작이 발생할 수 있습니다.
+
+## 예제
+
+```python
+class Foo:
+    def __bytes__(self):
+        return 2
+```
+
+다음과 같이 고칩니다.
+
+```python
+class Foo:
+    def __bytes__(self):
+        return b"2"
+```
+
+## 참고 자료
+
+- [Python 문서: `__bytes__` 메서드](https://docs.python.org/3/reference/datamodel.html#object.__bytes__)

@@ -13,14 +13,14 @@ Sentence Transformers를 [설치](../../installation.md)하고 나면 Cross Enco
 
 !!! info "문서"
 
-    1. [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)
-    2. [`CrossEncoder.predict`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.predict)
-    3. [`CrossEncoder.rank`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.rank)
+    1. [`CrossEncoder`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)
+    2. [`CrossEncoder.predict`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.predict)
+    3. [`CrossEncoder.rank`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.rank)
     4. [추론 속도 높이기](efficiency.md)
 
     !!! note
 
-        MS Marco 모델은 0과 1 사이의 점수가 아니라 로짓을 반환합니다. 0과 1 사이의 점수를 얻으려면 `activation_fn=torch.nn.Sigmoid()`로 [`CrossEncoder`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder)를 불러오세요. 이는 순위에 영향을 주지 않습니다.
+        MS Marco 모델은 0과 1 사이의 점수가 아니라 로짓을 반환합니다. 0과 1 사이의 점수를 얻으려면 `activation_fn=torch.nn.Sigmoid()`로 [`CrossEncoder`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder)를 불러오세요. 이는 순위에 영향을 주지 않습니다.
 
     !!! tip
 
@@ -74,7 +74,7 @@ Query: How many people live in Berlin?
 """
 ```
 
-일부 Cross Encoder 모델은 텍스트 쿼리와 이미지 문서 같은 멀티모달 쌍을 지원합니다. [`model.modalities`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.modalities)와 [`model.supports()`](https://www.sbert.net/docs/package_reference/cross_encoder/model.html#sentence_transformers.cross_encoder.model.CrossEncoder.supports)로 모달리티 지원 여부를 확인하세요. 허용되는 표현, 메타데이터, 배치 처리는 [입력 형식](../../input_formats.md)을 참고하세요.
+일부 Cross Encoder 모델은 텍스트 쿼리와 이미지 문서 같은 멀티모달 쌍을 지원합니다. [`model.modalities`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.modalities)와 [`model.supports()`](../../package_reference/cross_encoder/model.md#sentence_transformers.cross_encoder.model.CrossEncoder.supports)로 모달리티 지원 여부를 확인하세요. 허용되는 표현, 메타데이터, 배치 처리는 [입력 형식](../../input_formats.md)을 참고하세요.
 
 다음 예제는 텍스트 쿼리에 대해 이미지, 텍스트, 텍스트와 이미지를 결합한 문서의 순위를 매깁니다.
 
@@ -127,7 +127,7 @@ for rank in rankings:
 """
 ```
 
-이 예제에서 멀티모달 CrossEncoder는 텍스트 전용 CausalLM CrossEncoder와 같은 모듈식 아키텍처([`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) + [`LogitScore`](https://www.sbert.net/docs/package_reference/cross_encoder/modules.html#sentence_transformers.cross_encoder.modules.LogitScore))를 사용하지만, [`Transformer`](https://www.sbert.net/docs/package_reference/base/modules.html#sentence_transformers.base.modules.Transformer) 모듈의 백본이 채팅 템플릿을 통해 이미지와 텍스트를 모두 처리할 수 있는 비전 언어 모델입니다.
+이 예제에서 멀티모달 CrossEncoder는 텍스트 전용 CausalLM CrossEncoder와 같은 모듈식 아키텍처([`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) + [`LogitScore`](../../package_reference/cross_encoder/modules.md#sentence_transformers.cross_encoder.modules.LogitScore))를 사용하지만, [`Transformer`](../../package_reference/base/modules.md#sentence_transformers.base.modules.Transformer) 모듈의 백본이 채팅 템플릿을 통해 이미지와 텍스트를 모두 처리할 수 있는 비전 언어 모델입니다.
 
 **작업과 고급 사용법**
 

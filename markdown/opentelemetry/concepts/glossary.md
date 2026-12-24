@@ -96,7 +96,7 @@
 > 경우에는 "Collector"만 사용한다. 예를 들어, "Collector configuration"과 같이
 > 표기한다.
 
-[OpenTelemetry Collector]: https://opentelemetry.io/docs/collector/
+[OpenTelemetry Collector]: ../collector/index.md
 
 ### Contrib {#contrib}
 
@@ -246,7 +246,7 @@
 
 ### OpAMP {#opamp}
 
-[Open Agent Management Protocol](https://opentelemetry.io/docs/collector/management/#opamp)의 약자이다.
+[Open Agent Management Protocol](../collector/management.md#opamp)의 약자이다.
 
 > **표기 규칙**: 설명이나 지침에서는 `OPAMP` 또는 `opamp`가 아닌 `OpAMP`로
 > 표기한다.
@@ -321,7 +321,7 @@
 ### 리시버(Receiver) {#receiver}
 
 텔레메트리 데이터를 수신하는 방법을 정의하기 위해
-[컬렉터](https://opentelemetry.io/docs/collector/configuration/#receivers)에서 사용하는 용어이다.
+[컬렉터](../collector/configuration.md#receivers)에서 사용하는 용어이다.
 리시버는 푸시(push) 기반 또는 풀(pull) 기반일 수 있다. [리시버][Receiver]를
 참고한다.
 
@@ -431,7 +431,7 @@ availability) 및 확장성(scalability)을 위해 하나의 [서비스](#servic
 [opentelemetry-proto]: https://github.com/open-telemetry/opentelemetry-proto
 [propagators]: https://opentelemetry.io/docs/specs/otel/context/api-propagators/
 [Prometheus]: https://prometheus.io/
-[receiver]: https://opentelemetry.io/docs/collector/configuration/#receivers
+[receiver]: ../collector/configuration.md#receivers
 [rest]: https://en.wikipedia.org/wiki/Representational_state_transfer
 [rpc]: https://en.wikipedia.org/wiki/Remote_procedure_call
 [sampling]: https://opentelemetry.io/docs/specs/otel/trace/sdk#sampling

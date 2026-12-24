@@ -17,4 +17,4 @@ $ docker buildx create --driver cloud <ORG>/<BUILDER_NAME>
 
 이 명령은 클라우드 빌더를 로컬 Buildx 구성에 추가합니다. Docker Build Cloud에 빌더를 만들지는 않습니다.
 
-서비스 전제 조건과 인증은 [Docker Build Cloud 설정](https://docs.docker.com/build-cloud/setup/)을 참고하세요. 빌드 예는 [Docker Build Cloud로 빌드하기](https://docs.docker.com/build-cloud/usage/)를 참고하세요.
+서비스 전제 조건과 인증은 [Docker Build Cloud 설정](../../../build-cloud/setup.md)을 참고하세요. 빌드 예는 [Docker Build Cloud로 빌드하기](../../../build-cloud/usage.md)를 참고하세요.

@@ -41,7 +41,7 @@
 - [용어집](glossary.md)
   - [환경 변수](glossary.md#environment-variables)
 
-- [Changelog](https://docs.aiohttp.org/en/stable/changes.html)
+- [변경 이력](changes.md)
 
 ## 색인과 표
 

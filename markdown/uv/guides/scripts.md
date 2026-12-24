@@ -379,6 +379,6 @@ PS> uv run --with PyQt5 example_pyqt.pyw
 
 ## 다음 단계
 
-`uv run`에 대해 더 알아보려면 [명령 레퍼런스](https://docs.astral.sh/uv/reference/cli/#uv-run)를 참조하세요.
+`uv run`에 대해 더 알아보려면 [명령 레퍼런스](../reference/cli.md#uv-run)를 참조하세요.
 
 또는 계속 읽어 uv로 [도구를 실행하고 설치](tools.md)하는 방법을 알아보세요.

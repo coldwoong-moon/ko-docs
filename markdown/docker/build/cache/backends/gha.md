@@ -6,7 +6,7 @@
 
 GitHub Actions 캐시는 [GitHub가 제공하는 Actions 캐시](https://github.com/actions/cache)나 GitHub Actions 캐시 프로토콜을 지원하는 다른 캐시 서비스를 활용합니다. 사용 사례가 [GitHub가 설정한 크기와 사용량 제한](https://docs.github.com/en/actions/using-workflows/caching-dependencies-to-speed-up-workflows#usage-limits-and-eviction-policy)에 맞는다면 GitHub Actions 워크플로 안에서 사용하기에 권장하는 캐시입니다.
 
-이 캐시 스토리지 백엔드는 [containerd 이미지 저장소](https://docs.docker.com/desktop/features/containerd/)가 활성화된 경우에만 기본 `docker` 드라이버에서 동작합니다. containerd 이미지 저장소가 활성화되어 있지 않으면 다른 드라이버를 사용하세요. 자세한 내용은 [빌드 드라이버](../../builders/drivers/index.md)를 참고하세요.
+이 캐시 스토리지 백엔드는 [containerd 이미지 저장소](../../../desktop/features/containerd.md)가 활성화된 경우에만 기본 `docker` 드라이버에서 동작합니다. containerd 이미지 저장소가 활성화되어 있지 않으면 다른 드라이버를 사용하세요. 자세한 내용은 [빌드 드라이버](../../builders/drivers/index.md)를 참고하세요.
 
 ## 개요
 

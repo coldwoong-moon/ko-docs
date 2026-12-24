@@ -151,7 +151,7 @@
 
     *strict*가 `True`(기본값)이면, 매핑이 공식 MIME 유형에 추가되고, 그렇지 않으면 비표준 MIME 유형에 추가됩니다.
 
-    Deprecated since version 3.14, will be removed in version 3.16: 점이 없는 유효하지 않은 확장자는 파이썬 3.16에서 [`ValueError`](../builtins/exceptions.md#ValueError "ValueError")를 발생시킬 것입니다.
+    버전 3.14부터 폐지됨, 버전 3.16에서 제거 예정: 점이 없는 유효하지 않은 확장자는 파이썬 3.16에서 [`ValueError`](../builtins/exceptions.md#ValueError "ValueError")를 발생시킬 것입니다.
 
 ## 명령줄 사용법
 

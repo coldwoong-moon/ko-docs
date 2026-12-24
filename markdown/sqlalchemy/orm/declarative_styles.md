@@ -29,7 +29,7 @@ class Base(DeclarativeBase):
     registry = reg
 ```
 
-버전 2.0에서 변경: [`DeclarativeBase`](mapping_api.md#sqlalchemy.orm.DeclarativeBase "sqlalchemy.orm.DeclarativeBase") 슈퍼클래스는 [`declarative_base()`](mapping_api.md#sqlalchemy.orm.declarative_base "sqlalchemy.orm.declarative_base") 함수와 [`registry.generate_base()`](mapping_api.md#sqlalchemy.orm.registry.generate_base "sqlalchemy.orm.registry.generate_base") 메서드의 사용을 대체합니다. 슈퍼클래스 방식은 플러그인을 사용하지 않고 [**PEP 484**](https://peps.python.org/pep-0484/) 도구와 통합됩니다. 마이그레이션 안내는 [ORM Declarative Models](https://docs.sqlalchemy.org/en/21/changelog/whatsnew_20.html#whatsnew-20-orm-declarative-typing)을 참고하세요.
+버전 2.0에서 변경: [`DeclarativeBase`](mapping_api.md#sqlalchemy.orm.DeclarativeBase "sqlalchemy.orm.DeclarativeBase") 슈퍼클래스는 [`declarative_base()`](mapping_api.md#sqlalchemy.orm.declarative_base "sqlalchemy.orm.declarative_base") 함수와 [`registry.generate_base()`](mapping_api.md#sqlalchemy.orm.registry.generate_base "sqlalchemy.orm.registry.generate_base") 메서드의 사용을 대체합니다. 슈퍼클래스 방식은 플러그인을 사용하지 않고 [**PEP 484**](https://peps.python.org/pep-0484/) 도구와 통합됩니다. 마이그레이션 안내는 [ORM Declarative 모델](../changelog/whatsnew_20.md#whatsnew-20-orm-declarative-typing)을 참고하세요.
 
 선언적 기반 클래스가 있으면 새로운 매핑된 클래스를 기반 클래스의 서브클래스로 선언합니다:
 

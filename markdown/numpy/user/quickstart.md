@@ -546,7 +546,7 @@ array([[  2,  13],
 
 더 보기
 
-[ndarray 인덱싱](basics.indexing.md#basics-indexing), [Indexing routines](https://numpy.org/doc/2.5/reference/routines.indexing.html#arrays-indexing "(numpyref에서)")(레퍼런스), [`newaxis`](https://numpy.org/doc/2.5/reference/constants.html#numpy.newaxis "(numpyref에서)"), [`ndenumerate`](https://numpy.org/doc/2.5/reference/generated/numpy.ndenumerate.html#numpy.ndenumerate "(numpyref에서)"), [`indices`](https://numpy.org/doc/2.5/reference/generated/numpy.indices.html#numpy.indices "(numpyref에서)")
+[ndarray 인덱싱](basics.indexing.md#basics-indexing), [인덱싱 루틴](../reference/routines.indexing.md#arrays-indexing)(레퍼런스), [`newaxis`](../reference/constants.md#numpy.newaxis "numpy.newaxis"), [`ndenumerate`](https://numpy.org/doc/2.5/reference/generated/numpy.ndenumerate.html#numpy.ndenumerate "(numpyref에서)"), [`indices`](https://numpy.org/doc/2.5/reference/generated/numpy.indices.html#numpy.indices "(numpyref에서)")
 
 ## 형상 조작
 
@@ -807,7 +807,7 @@ array([[   0,   10,   10,    3],
 
 ### 함수와 메서드 개요
 
-다음은 유용한 NumPy 함수와 메서드 이름을 범주별로 정리한 목록입니다. 전체 목록은 [Routines and objects by topic](https://numpy.org/doc/2.5/reference/routines.html#routines "(numpyref에서)")를 참고하세요.
+다음은 유용한 NumPy 함수와 메서드 이름을 범주별로 정리한 목록입니다. 전체 목록은 [주제별 루틴과 객체](../reference/routines.md#routines)를 참고하세요.
 
 **배열 생성**
   [`arange`](https://numpy.org/doc/2.5/reference/generated/numpy.arange.html#numpy.arange "(numpyref에서)"),
@@ -846,7 +846,7 @@ array([[   0,   10,   10,    3],
   [`hsplit`](https://numpy.org/doc/2.5/reference/generated/numpy.hsplit.html#numpy.hsplit "(numpyref에서)"),
   [`hstack`](https://numpy.org/doc/2.5/reference/generated/numpy.hstack.html#numpy.hstack "(numpyref에서)"),
   [`ndarray.item`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.item.html#numpy.ndarray.item "(numpyref에서)"),
-  [`newaxis`](https://numpy.org/doc/2.5/reference/constants.html#numpy.newaxis "(numpyref에서)"),
+  [`newaxis`](../reference/constants.md#numpy.newaxis "numpy.newaxis"),
   [`ravel`](https://numpy.org/doc/2.5/reference/generated/numpy.ravel.html#numpy.ravel "(numpyref에서)"),
   [`repeat`](https://numpy.org/doc/2.5/reference/generated/numpy.repeat.html#numpy.repeat "(numpyref에서)"),
   [`reshape`](https://numpy.org/doc/2.5/reference/generated/numpy.reshape.html#numpy.reshape "(numpyref에서)"),
@@ -1312,8 +1312,8 @@ Matplotlib 3.4 이상에서는 `plt.stairs(n, bins)`도 사용할 수 있습니�
 ## 더 읽을거리
 
 - [Python 튜토리얼](https://docs.python.org/tutorial/)
-- [NumPy reference](https://numpy.org/doc/2.5/reference/index.html#reference "(numpyref에서)")
+- [NumPy 레퍼런스](../reference/index.md#reference)
 - [SciPy 튜토리얼](https://docs.scipy.org/doc/scipy/tutorial/index.html)
 - [SciPy 강의 노트](https://scipy-lectures.org)
-- A [matlab, R, IDL, NumPy/SciPy dictionary](https://mathesaurus.sourceforge.net/)
+- [matlab, R, IDL, NumPy/SciPy 사전](https://mathesaurus.sourceforge.net/)
 - [tutorial-svd](https://numpy.org/doc/2.5/user/numpy-tutorials:tutorial-svd.html)

@@ -14,9 +14,9 @@ Docker Desktop에는 Docker Compose와 함께 Compose의 전제 조건인 Docker
 
 Docker Desktop은 다음 플랫폼에서 사용할 수 있습니다.
 
-- [Linux](https://docs.docker.com/desktop/setup/install/linux/)
-- [Mac](https://docs.docker.com/desktop/setup/install/mac-install/)
-- [Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
+- [Linux](../../desktop/setup/install/linux/index.md)
+- [Mac](../../desktop/setup/install/mac-install.md)
+- [Windows](../../desktop/setup/install/windows-install.md)
 
 !!! tip "Tip"
 

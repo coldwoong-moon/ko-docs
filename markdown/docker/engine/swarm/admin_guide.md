@@ -232,4 +232,4 @@ $ docker swarm init --force-new-cluster --advertise-addr node01:2377
 
 부하가 만족스럽게 분산되면 서비스를 원래 규모로 다시 축소할 수 있습니다. `docker service ps`를 사용해 노드 전체에서 서비스의 현재 균형을 평가할 수 있습니다.
 
-[`docker service scale`](https://docs.docker.com/reference/cli/docker/service/scale/)과 [`docker service ps`](https://docs.docker.com/reference/cli/docker/service/ps/)도 참고하세요.
+[`docker service scale`](../../reference/cli/docker/service/scale.md)과 [`docker service ps`](../../reference/cli/docker/service/ps.md)도 참고하세요.

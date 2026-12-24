@@ -122,9 +122,9 @@ GitHub Actions로 출처 증명을 추가하는 예는 [GitHub Actions로 증명
 
 !!! warning "Warning"
 
-    `mode=max`는 [빌드 인수](https://docs.docker.com/reference/cli/docker/buildx/build/#build-arg)의 값을 노출한다는 점에 유의하세요.
+    `mode=max`는 [빌드 인수](../../../reference/cli/docker/buildx/build.md#build-arg)의 값을 노출한다는 점에 유의하세요.
 
-    빌드 인수를 잘못 사용해 자격 증명, 인증 토큰, 그 밖의 시크릿을 전달하고 있다면, 대신 [시크릿 마운트](https://docs.docker.com/reference/cli/docker/buildx/build/#secret)를 사용해 시크릿을 전달하도록 빌드를 리팩터링해야 합니다. 시크릿 마운트는 빌드 밖으로 유출되지 않으며 출처 증명에 절대 포함되지 않습니다.
+    빌드 인수를 잘못 사용해 자격 증명, 인증 토큰, 그 밖의 시크릿을 전달하고 있다면, 대신 [시크릿 마운트](../../../reference/cli/docker/buildx/build.md#secret)를 사용해 시크릿을 전달하도록 빌드를 리팩터링해야 합니다. 시크릿 마운트는 빌드 밖으로 유출되지 않으며 출처 증명에 절대 포함되지 않습니다.
 
 ## 버전
 
@@ -154,7 +154,7 @@ BuildKit은 CPU, 메모리, I/O, 지원되는 네트워크 사용량의 샘플�
 
 ## 출처 증명 검사하기
 
-`image` 익스포터를 통해 내보낸 출처 증명을 살펴보려면 [`imagetools inspect`](https://docs.docker.com/reference/cli/docker/buildx/imagetools/inspect/)를 사용할 수 있습니다.
+`image` 익스포터를 통해 내보낸 출처 증명을 살펴보려면 [`imagetools inspect`](../../../reference/cli/docker/buildx/imagetools/inspect.md)를 사용할 수 있습니다.
 
 `--format` 옵션을 사용해 출력의 템플릿을 지정할 수 있습니다. 모든 출처 증명 관련 데이터는 `.Provenance` 속성 아래에 있습니다. 예를 들어 출처 증명의 원시 내용을 SLSA 형식으로 가져오려면 다음과 같이 합니다.
 

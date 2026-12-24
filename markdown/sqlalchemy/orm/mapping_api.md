@@ -684,7 +684,7 @@
 
   [mapped_column()을 사용하는 선언적 테이블](declarative_tables.md#orm-declarative-table) - 전체 문서
 
-  [ORM Declarative Models](https://docs.sqlalchemy.org/en/21/changelog/whatsnew_20.html#whatsnew-20-orm-declarative-typing) - 1.x 스타일 매핑을 사용하는 선언형 매핑의 마이그레이션 참고 사항
+  [ORM Declarative 모델](../changelog/whatsnew_20.md#whatsnew-20-orm-declarative-typing) - 1.x 스타일 매핑을 사용하는 선언형 매핑의 마이그레이션 참고 사항
 
   **매개변수:**
     - **__name** – [`Column`](../core/metadata.md#sqlalchemy.schema.Column "sqlalchemy.schema.Column")에 지정할 문자열 이름입니다. 이는 선택적 위치 전용 인수이며, 있으면 전달되는 첫 번째 위치 인수여야 합니다. 생략하면 [`mapped_column()`](#sqlalchemy.orm.mapped_column "sqlalchemy.orm.mapped_column")이 매핑된 어트리뷰트 이름이 SQL 열 이름으로 사용됩니다.
@@ -962,7 +962,7 @@
 
         불리언이며 기본값은 `False`입니다. `True`이면 이 매퍼가 매핑하는 객체에 “레거시” 고아 판단을 적용하도록 지정합니다. 이는 대기(즉 영속이 아닌) 객체가 이 매퍼에 대해 `delete-orphan` 캐스케이드를 지정하는 *모든* 부모와의 연관이 해제될 때만 소유하는 [`Session`](session_api.md#sqlalchemy.orm.Session "sqlalchemy.orm.Session")에서 자동으로 제거된다는 의미입니다. 새 기본 동작은 객체가 `delete-orphan` 캐스케이드를 지정하는 부모 중 *하나라도* 연관이 해제되면 자동으로 제거되는 것입니다. 이 동작은 영속 객체의 동작과 더 일관되며, 고아 객체가 이미 플러시되었는지 여부와 관계없이 더 많은 시나리오에서 일관된 동작을 허용합니다.
 
-        이 변경에 관한 자세한 내용은 [The consideration of a “pending” object as an “orphan” has been made more aggressive](https://docs.sqlalchemy.org/en/21/changelog/migration_08.html#legacy-is-orphan-addition)의 변경 참고 사항과 예제를 참고하세요.
+        이 변경에 관한 자세한 내용은 [“pending” 객체를 “고아(orphan)”로 간주하는 방식이 더 적극적으로 변경됨](../changelog/migration_08.md#legacy-is-orphan-addition)의 변경 참고 사항과 예제를 참고하세요.
       - **passive_deletes** –
 
         조인된 테이블 상속 엔티티가 삭제될 때 외래 키 열의 DELETE 동작을 나타냅니다. 기본 매퍼의 기본값은 `False`입니다. 상속하는 매퍼의 경우 상위 클래스 매퍼에서 값이 `True`로 설정되지 않는 한 기본값은 `False`입니다.

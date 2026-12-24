@@ -2,7 +2,7 @@
 
 # 오픈텔레메트리 오퍼레이터로 자동 계측 주입하기
 
-쿠버네티스에서 Python 서비스를 실행한다면 [오픈텔레메트리 오퍼레이터](https://github.com/open-telemetry/opentelemetry-operator)를 활용하여 각 서비스를 직접 수정하지 않고도 자동 계측을 주입할 수 있다. [자세한 내용은 오픈텔레메트리 오퍼레이터 자동 계측 문서를 참고한다.](https://opentelemetry.io/docs/platforms/kubernetes/operator/automatic/)
+쿠버네티스에서 Python 서비스를 실행한다면 [오픈텔레메트리 오퍼레이터](https://github.com/open-telemetry/opentelemetry-operator)를 활용하여 각 서비스를 직접 수정하지 않고도 자동 계측을 주입할 수 있다. [자세한 내용은 오픈텔레메트리 오퍼레이터 자동 계측 문서를 참고한다.](../../platforms/kubernetes/operator/automatic.md)
 
 ## Python 관련 주제 {#python-관련-주제}
 
@@ -12,7 +12,7 @@
 
 바이너리 코드는 특정 C 라이브러리 버전(glibc 또는 musl)과 특정 Python 버전에 묶여 있다. [오픈텔레메트리 오퍼레이터](https://github.com/open-telemetry/opentelemetry-operator)는 glibc C 라이브러리를 기반으로 하는 단일 Python 버전용 이미지를 제공한다. 이를 사용하려면 Python 자동 계측을 위한 자체 오퍼레이터 도커 이미지를 빌드해야 할 수 있다.
 
-오퍼레이터 v0.113.0부터는 glibc와 musl 기반 자동 계측을 모두 포함하는 이미지를 빌드하고 [런타임에 구성](https://opentelemetry.io/docs/platforms/kubernetes/operator/automatic/#annotations-python-musl)할 수 있다.
+오퍼레이터 v0.113.0부터는 glibc와 musl 기반 자동 계측을 모두 포함하는 이미지를 빌드하고 [런타임에 구성](../../platforms/kubernetes/operator/automatic.md#annotations-python-musl)할 수 있다.
 
 ### Django 애플리케이션 {#django-애플리케이션}
 

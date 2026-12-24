@@ -111,18 +111,6 @@ Args in __init__: ('hello',)
 
 일반적인 `__init__`만 쓰지 않고 왜 `__new__`를 사용할까요? ndarray의 경우처럼 어떤 때에는 다른 클래스의 객체를 반환할 수 있어야 하기 때문입니다. 다음을 살펴보세요.
 
-```python
-class D(C):
-    def __new__(cls, *args):
-        print('D cls is:', cls)
-        print('D args in __new__:', args)
-        return C.__new__(C, *args)
-
-    def __init__(self, *args):
-        # we never get here
-        print('In D __init__')
-```
-
 그 결과는 다음과 같습니다.
 
 ```python
@@ -166,25 +154,6 @@ obj = ndarray.__new__(subtype, shape, ...
 
 다음 코드로 호출 순서와 인수를 살펴볼 수 있습니다.
 
-```python
-import numpy as np
-
-class C(np.ndarray):
-    def __new__(cls, *args, **kwargs):
-        print('In __new__ with class %s' % cls)
-        return super().__new__(cls, *args, **kwargs)
-
-    def __init__(self, *args, **kwargs):
-        # in practice you probably will not need or want an __init__
-        # method for your subclass
-        print('In __init__ with class %s' % self.__class__)
-
-    def __array_finalize__(self, obj):
-        print('In array_finalize:')
-        print('   self type is %s' % type(self))
-        print('   obj type is %s' % type(obj))
-```
-
 이제 다음과 같습니다.
 
 ```python
@@ -226,52 +195,6 @@ def __array_finalize__(self, obj):
 
 ## 간단한 예제 - ndarray에 어트리뷰트 추가하기
 
-```python
-import numpy as np
-
-class InfoArray(np.ndarray):
-
-    def __new__(subtype, shape, dtype=np.float64, buffer=None, offset=0,
-                strides=None, order=None, info=None):
-        # Create the ndarray instance of our type, given the usual
-        # ndarray input arguments.  This will call the standard
-        # ndarray constructor, but return an object of our type.
-        # It also triggers a call to InfoArray.__array_finalize__
-        obj = super().__new__(subtype, shape, dtype,
-                              buffer, offset, strides, order)
-        # set the new 'info' attribute to the value passed
-        obj.info = info
-        # Finally, we must return the newly created object:
-        return obj
-
-    def __array_finalize__(self, obj):
-        # ``self`` is a new object resulting from
-        # ndarray.__new__(InfoArray, ...), therefore it only has
-        # attributes that the ndarray.__new__ constructor gave it -
-        # i.e. those of a standard ndarray.
-        #
-        # We could have got to the ndarray.__new__ call in 3 ways:
-        # From an explicit constructor - e.g. InfoArray():
-        #    obj is None
-        #    (we're in the middle of the InfoArray.__new__
-        #    constructor, and self.info will be set when we return to
-        #    InfoArray.__new__)
-        if obj is None: return
-        # From view casting - e.g arr.view(InfoArray):
-        #    obj is arr
-        #    (type(obj) can be InfoArray)
-        # From new-from-template - e.g infoarr[:3]
-        #    type(obj) is InfoArray
-        #
-        # Note that it is here, rather than in the __new__ method,
-        # that we set the default value for 'info', because this
-        # method sees all creation of default objects - with the
-        # InfoArray.__new__ constructor, but also with
-        # arr.view(InfoArray).
-        self.info = getattr(obj, 'info', None)
-        # We do not need to return anything
-```
-
 이 객체는 다음과 같이 사용합니다.
 
 ```python
@@ -302,26 +225,6 @@ True
 
 다음은 이미 존재하는 표준 ndarray를 받아 우리 타입으로 캐스팅하고 어트리뷰트를 추가하는 클래스입니다.
 
-```python
-import numpy as np
-
-class RealisticInfoArray(np.ndarray):
-
-    def __new__(cls, input_array, info=None):
-        # Input array is an already formed ndarray instance
-        # We first cast to be our class type
-        obj = np.asarray(input_array).view(cls)
-        # add the new attribute to the created instance
-        obj.info = info
-        # Finally, we must return the newly created object:
-        return obj
-
-    def __array_finalize__(self, obj):
-        # see InfoArray.__array_finalize__ for comments
-        if obj is None: return
-        self.info = getattr(obj, 'info', None)
-```
-
 따라서 다음과 같습니다.
 
 ```python
@@ -349,66 +252,11 @@ def __array_ufunc__(self, ufunc, method, *inputs, **kwargs):
 ```
 
 - *ufunc*은 호출된 ufunc 객체입니다.
-- *method*는 ufunc이 어떻게 호출되었는지를 나타내는 문자열로, 직접 호출되었음을 나타내는 `"__call__"`이거나 ufunc의 [메서드](https://numpy.org/doc/2.5/reference/ufuncs.html#ufuncs-methods "(numpyref에서)") 중 하나인 `"reduce"`, `"accumulate"`, `"reduceat"`, `"outer"`, `"at"`입니다.
+- *method*는 ufunc이 어떻게 호출되었는지를 나타내는 문자열로, 직접 호출되었음을 나타내는 `"__call__"`이거나 ufunc의 [메서드](../reference/ufuncs.md#ufuncs-methods) 중 하나인 `"reduce"`, `"accumulate"`, `"reduceat"`, `"outer"`, `"at"`입니다.
 - *inputs*는 `ufunc`에 대한 입력 인수의 튜플입니다
 - *kwargs*는 함수에 전달된 선택적 인수나 키워드 인수를 담습니다. 여기에는 모든 `out` 인수가 포함되며, 이는 항상 튜플에 담겨 있습니다.
 
 전형적인 구현은 자기 클래스의 인스턴스인 입력이나 출력을 변환하고, `super()`를 사용해 모든 것을 슈퍼클래스에 전달한 다음, 필요하면 역변환을 거쳐 결과를 반환합니다. `_core/tests/test_umath.py`의 테스트 케이스 `test_ufunc_override_with_super`에서 가져온 예는 다음과 같습니다.
-
-```python
-input numpy as np
-
-class A(np.ndarray):
-    def __array_ufunc__(self, ufunc, method, *inputs, out=None, **kwargs):
-        args = []
-        in_no = []
-        for i, input_ in enumerate(inputs):
-            if isinstance(input_, A):
-                in_no.append(i)
-                args.append(input_.view(np.ndarray))
-            else:
-                args.append(input_)
-
-        outputs = out
-        out_no = []
-        if outputs:
-            out_args = []
-            for j, output in enumerate(outputs):
-                if isinstance(output, A):
-                    out_no.append(j)
-                    out_args.append(output.view(np.ndarray))
-                else:
-                    out_args.append(output)
-            kwargs['out'] = tuple(out_args)
-        else:
-            outputs = (None,) * ufunc.nout
-
-        info = {}
-        if in_no:
-            info['inputs'] = in_no
-        if out_no:
-            info['outputs'] = out_no
-
-        results = super().__array_ufunc__(ufunc, method, *args, **kwargs)
-        if results is NotImplemented:
-            return NotImplemented
-
-        if method == 'at':
-            if isinstance(inputs[0], A):
-                inputs[0].info = info
-            return
-
-        if ufunc.nout == 1:
-            results = (results,)
-
-        results = tuple((np.asarray(result).view(A)
-                         if output is None else output)
-                        for result, output in zip(results, outputs))
-        if results and isinstance(results[0], A):
-            results[0].info = info
-
-        return results[0] if len(results) == 1 else results
-```
 
 따라서 이 클래스는 실제로 흥미로운 일을 하지 않습니다. 자신의 인스턴스를 일반 ndarray로 변환하고(그러지 않으면 무한 재귀에 빠집니다!), 어떤 입력과 출력을 변환했는지 알려 주는 `info` 딕셔너리를 추가할 뿐입니다. 따라서 예를 들면 다음과 같습니다.
 
@@ -442,31 +290,6 @@ numpy 1.13 이전에는 ufunc의 동작을 `__array_wrap__`과 `__array_prepare_
 
 개념적으로 `__array_wrap__`은 서브클래스가 반환값의 타입을 설정하고 어트리뷰트와 메타데이터를 갱신할 수 있게 한다는 의미에서 “동작을 마무리”합니다. 예제로 어떻게 동작하는지 살펴봅시다. 먼저 더 간단한 예제 서브클래스로 돌아가되, 다른 이름과 몇 가지 print 문을 사용합니다.
 
-```python
-import numpy as np
-
-class MySubClass(np.ndarray):
-
-    def __new__(cls, input_array, info=None):
-        obj = np.asarray(input_array).view(cls)
-        obj.info = info
-        return obj
-
-    def __array_finalize__(self, obj):
-        print('In __array_finalize__:')
-        print('   self is %s' % repr(self))
-        print('   obj is %s' % repr(obj))
-        if obj is None: return
-        self.info = getattr(obj, 'info', None)
-
-    def __array_wrap__(self, out_arr, context=None, return_scalar=False):
-        print('In __array_wrap__:')
-        print('   self is %s' % repr(self))
-        print('   arr is %s' % repr(out_arr))
-        # then just call the parent
-        return super().__array_wrap__(self, out_arr, context, return_scalar)
-```
-
 새 배열의 인스턴스에 ufunc을 실행합니다.
 
 ```python
@@ -491,13 +314,6 @@ MySubClass([1, 3, 5, 7, 9])
 ufunc(`np.add`)이 `__array_wrap__` 메서드를 호출하면서 `self`를 `obj`로, 덧셈의 (ndarray) 결과를 `out_arr`로 전달했다는 점에 유의하세요. 이어서 기본 `__array_wrap__`(`ndarray.__array_wrap__`)은 결과를 `MySubClass` 클래스로 캐스팅하고 `__array_finalize__`를 호출했습니다. 그래서 `info` 어트리뷰트가 복사되었습니다. 이 모든 일은 C 수준에서 일어났습니다.
 
 하지만 원하는 것은 무엇이든 할 수 있습니다.
-
-```python
-class SillySubClass(np.ndarray):
-
-    def __array_wrap__(self, arr, context=None, return_scalar=False):
-        return 'I lost your data'
-```
 
 ```python
 >>> arr1 = np.arange(5)
@@ -542,27 +358,12 @@ True
 
 예를 들어 서브클래스나 덕 타입을 numpy의 `sum` 함수와 호환되게 하려면, 이 객체의 `sum` 메서드의 시그니처는 다음과 같아야 합니다.
 
-```python
-def sum(self, axis=None, dtype=None, out=None, keepdims=False):
-...
-```
-
 이는 `np.sum`과 정확히 같은 메서드 시그니처이므로, 이제 사용자가 이 객체에 대해 `np.sum`을 호출하면 numpy는 객체 자체의 `sum` 메서드를 호출하면서 위 시그니처에 열거된 인수를 전달합니다. 시그니처가 서로 완전히 호환되므로 오류는 발생하지 않습니다.
 
 그러나 이 시그니처에서 벗어나 다음과 같이 하기로 했다고 합시다.
 
-```python
-def sum(self, axis=None, dtype=None):
-...
-```
-
 이 객체는 더 이상 `np.sum`과 호환되지 않습니다. `np.sum`을 호출하면 예상하지 못한 인수 `out`과 `keepdims`가 전달되어 TypeError가 발생하기 때문입니다.
 
 numpy 및 (새 키워드 인수가 추가될 수도 있는) 이후 버전과의 호환성을 유지하고 싶지만 numpy의 모든 인수를 드러내고 싶지는 않다면, 함수의 시그니처가 `**kwargs`를 받아야 합니다. 예를 들면 다음과 같습니다.
-
-```python
-def sum(self, axis=None, dtype=None, **unused_kwargs):
-...
-```
 
 이제 불필요한 인수(즉 `axis`나 `dtype`이 아닌 키워드)는 모두 `**unused_kwargs` 매개변수에 숨겨지므로 이 객체는 다시 `np.sum`과 호환됩니다.

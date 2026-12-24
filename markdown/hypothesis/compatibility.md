@@ -103,7 +103,7 @@ HypoFuzz는 [pytest](https://pypi.org/project/pytest/)로 테스트를 수집하
 
 ## 스레드 안전성 정책
 
-[version 6.136.9](https://hypothesis.readthedocs.io/en/latest/changelog.html#v6-136-9)부터 Hypothesis는 스레드 안전합니다. 다음은 모두 완전히 지원되며 CI에서 정기적으로 테스트합니다.
+[version 6.136.9](https://hypothesis.readthedocs.io/en/latest/compatibility/changelog.html.html#v6-136-9)부터 Hypothesis는 스레드 안전합니다. 다음은 모두 완전히 지원되며 CI에서 정기적으로 테스트합니다.
 
 - 여러 프로세스에서 테스트 실행하기
 - 여러 스레드에서 서로 다른 테스트 실행하기

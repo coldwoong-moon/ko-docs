@@ -54,7 +54,7 @@ pg_rewind는 다음 명령줄 인수를 받습니다.
 
 `-R`
 `--write-recovery-conf`
-:   출력 디렉터리에 `standby.signal`을 만들고 `postgresql.auto.conf`에 연결 설정을 덧붙입니다. dbname은 연결 문자열이나 [환경 변수](https://www.postgresql.org/docs/19/libpq-envars.html)에서 명시적으로 지정한 경우에만 기록됩니다. 이 옵션을 사용하려면 `--source-server`가 필수입니다.
+:   출력 디렉터리에 `standby.signal`을 만들고 `postgresql.auto.conf`에 연결 설정을 덧붙입니다. dbname은 연결 문자열이나 [환경 변수](libpq-envars.md)에서 명시적으로 지정한 경우에만 기록됩니다. 이 옵션을 사용하려면 `--source-server`가 필수입니다.
 
 `-n`
 `--dry-run`
@@ -98,7 +98,7 @@ pg_rewind는 다음 명령줄 인수를 받습니다.
 
 ## 환경
 
-`--source-server` 옵션을 사용하면 pg_rewind는 libpq가 지원하는 환경 변수도 사용합니다([32.15절](https://www.postgresql.org/docs/19/libpq-envars.html) 참고).
+`--source-server` 옵션을 사용하면 pg_rewind는 libpq가 지원하는 환경 변수도 사용합니다([32.15절](libpq-envars.md) 참고).
 
 환경 변수 `PG_COLOR`는 진단 메시지에 색을 사용할지 여부를 지정합니다. 가능한 값은 `always`, `auto`, `never`입니다.
 

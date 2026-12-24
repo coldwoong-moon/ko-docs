@@ -292,7 +292,7 @@ def perform_eval(run, example=None):
 
 !!! note
 
-    **Trajectory** 입력은 [LangSmith Cloud](https://docs.langchain.com/langsmith/cloud)에서 사용할 수 있습니다. [셀프 호스팅](https://docs.langchain.com/langsmith/self-hosted) 설치에는 쿼리를 [SmithDB로 전환한](https://docs.langchain.com/langsmith/self-host-smithdb-install#step-6-switch-queries-to-smithdb) LangSmith v0.17 이상이 필요합니다. 궤적이 다른 스레드 입력과 어떻게 다른지는 [궤적 평가하기](online-evaluations-multi-turn.md#evaluate-trajectories)를 참고하세요.
+    **Trajectory** 입력은 [LangSmith Cloud](https://docs.langchain.com/langsmith/cloud)에서 사용할 수 있습니다. [셀프 호스팅](self-hosted.md) 설치에는 쿼리를 [SmithDB로 전환한](https://docs.langchain.com/langsmith/self-host-smithdb-install#step-6-switch-queries-to-smithdb) LangSmith v0.17 이상이 필요합니다. 궤적이 다른 스레드 입력과 어떻게 다른지는 [궤적 평가하기](online-evaluations-multi-turn.md#evaluate-trajectories)를 참고하세요.
 
     평가자를 저장한 뒤에는 **Trajectory**와 다른 입력 사이를 전환할 수 없습니다. 변경하려면 새 평가자를 만드세요.
 

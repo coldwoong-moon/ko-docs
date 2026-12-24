@@ -143,7 +143,7 @@ LangSmith 대량 내보내기는 복원력을 보장하기 위해 일시적인 �
 
 #### 셀프 호스팅: 대량 내보내기 동시성과 페이로드 크기 조정하기
 
-[LangSmith 셀프 호스팅](https://docs.langchain.com/langsmith/self-hosted)에서는 동시성 한도가 기본값입니다. 대량 내보내기 중 파드 메모리 사용량을 조정하려면 `langsmith-backend` 서비스에 다음 환경 변수를 설정하세요.
+[LangSmith 셀프 호스팅](self-hosted.md)에서는 동시성 한도가 기본값입니다. 대량 내보내기 중 파드 메모리 사용량을 조정하려면 `langsmith-backend` 서비스에 다음 환경 변수를 설정하세요.
 
 | 환경 변수 | 기본값 | 설명 |
 |---|---|---|

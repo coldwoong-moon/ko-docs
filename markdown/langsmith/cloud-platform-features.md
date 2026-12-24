@@ -4,7 +4,7 @@
 
 데이터 리전, 고정 IP 주소, 페이로드 제한, 배포 유형 등 LangSmith Agent Server의 Cloud 전용 플랫폼 기능입니다.
 
-이 페이지에서는 [Cloud](https://docs.langchain.com/langsmith/cloud) 배포에만 적용되는 플랫폼 기능을 설명합니다. 셀프 호스팅에서 이에 해당하는 기능은 [셀프 호스팅으로 배포하기](https://docs.langchain.com/langsmith/deploy-to-self-hosted-overview)를 참고하세요.
+이 페이지에서는 [Cloud](https://docs.langchain.com/langsmith/cloud) 배포에만 적용되는 플랫폼 기능을 설명합니다. 셀프 호스팅에서 이에 해당하는 기능은 [셀프 호스팅으로 배포하기](deploy-to-self-hosted-overview.md)를 참고하세요.
 
 ## 데이터 리전
 

@@ -102,7 +102,7 @@ phoenix_df = client.spans.get_spans_dataframe(start_time=start, end_time=end)
 
 ### 프로젝트 지정하기
 
-기본적으로 모든 쿼리는 기본 프로젝트나 `PHOENIX_PROJECT_NAME` 환경 변수로 설정한 프로젝트에 대해 실행됩니다. 다른 프로젝트에서 가져오려면 [클라이언트](https://arize.com/docs/phoenix/sdk-api-reference)의 모든 메서드에 있는 `project_name`이라는 선택적 매개변수를 사용하세요
+기본적으로 모든 쿼리는 기본 프로젝트나 `PHOENIX_PROJECT_NAME` 환경 변수로 설정한 프로젝트에 대해 실행됩니다. 다른 프로젝트에서 가져오려면 [클라이언트](../../../sdk-api-reference.md)의 모든 메서드에 있는 `project_name`이라는 선택적 매개변수를 사용하세요
 
 ```python
 from phoenix.client import Client

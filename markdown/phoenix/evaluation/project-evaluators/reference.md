@@ -85,7 +85,7 @@ Phoenix 서버 23.0.0 이상이 필요합니다.
 | 인터페이스 | 진입점 |
 | --- | --- |
 | [REST API](https://arize.com/docs/phoenix/sdk-api-reference/rest-api/api-reference/evaluators) | `/v1/projects/{project}/evaluators`와 `/v1/project_evaluators/{id}` |
-| [Python 클라이언트](https://arize.com/docs/phoenix/sdk-api-reference/python/arize-phoenix-client) | `client.evaluators.project_evaluators` |
+| [Python 클라이언트](../../sdk-api-reference/python/arize-phoenix-client.md) | `client.evaluators.project_evaluators` |
 | [TypeScript 클라이언트](https://arize.com/docs/phoenix/sdk-api-reference/typescript/packages/phoenix-client/evaluators) | `@arizeai/phoenix-client/evaluators` |
 | [CLI](https://arize.com/docs/phoenix/sdk-api-reference/typescript/arizeai-phoenix-cli) | `px project evaluator list`, `get`, `create`, `update`, `delete` |
 

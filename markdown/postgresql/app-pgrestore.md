@@ -51,7 +51,7 @@ pg_restore는 다음 명령줄 인수를 받습니다.
 
 `-d dbname`
 `--dbname=dbname`
-:   데이터베이스 `dbname`에 연결하여 데이터베이스에 직접 복원합니다. `dbname`은 [연결 문자열](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNSTRING)일 수 있습니다. 그러면 연결 문자열 매개변수가 충돌하는 명령줄 옵션을 재정의합니다.
+:   데이터베이스 `dbname`에 연결하여 데이터베이스에 직접 복원합니다. `dbname`은 [연결 문자열](libpq-connect.md#LIBPQ-CONNSTRING)일 수 있습니다. 그러면 연결 문자열 매개변수가 충돌하는 명령줄 옵션을 재정의합니다.
 
 `-e`
 `--exit-on-error`
@@ -308,7 +308,7 @@ pg_restore는 연결 매개변수에 대해 다음 명령줄 인수도 받습니
 `PG_COLOR`
 :   진단 메시지에 색상을 사용할지 지정합니다. 가능한 값은 `always`, `auto`, `never`입니다.
 
-이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수도 사용합니다([32.15절](https://www.postgresql.org/docs/19/libpq-envars.html) 참고). 하지만 데이터베이스 이름을 제공하지 않아도 `PGDATABASE`를 읽지 않습니다.
+이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수도 사용합니다([32.15절](libpq-envars.md) 참고). 하지만 데이터베이스 이름을 제공하지 않아도 `PGDATABASE`를 읽지 않습니다.
 
 ## 진단 {#APP-PGRESTORE-DIAGNOSTICS}
 

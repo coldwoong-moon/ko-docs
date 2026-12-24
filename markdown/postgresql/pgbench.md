@@ -345,7 +345,7 @@ pgbench는 연결 매개변수와 기타 공통 설정을 위한 다음 공통 �
 `PGUSER`
 :   기본 연결 매개변수입니다.
 
-이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수를 사용합니다([32.15절](https://www.postgresql.org/docs/19/libpq-envars.html) 참고).
+이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수를 사용합니다([32.15절](libpq-envars.md) 참고).
 
 환경 변수 `PG_COLOR`는 진단 메시지에 색을 사용할지 여부를 지정합니다. 가능한 값은 `always`, `auto`, `never`입니다.
 
@@ -481,7 +481,7 @@ pgbench는 (위에서 설명한) 기본 트랜잭션 스크립트를 파일에�
 <a id="PGBENCH-METACOMMAND-PIPELINE"></a>`\startpipeline`
 `\syncpipeline`
 `\endpipeline`
-:   이 명령 그룹은 SQL 문의 파이프라이닝을 구현합니다. 파이프라인은 `\startpipeline`으로 시작하고 `\endpipeline`으로 끝나야 합니다. 그 사이에는 `\syncpipeline` 명령이 몇 개든 있을 수 있으며, 이 명령은 진행 중인 파이프라인을 끝내거나 전송 버퍼를 비우지 않고 [동기화 메시지](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)를 보냅니다. 파이프라인 모드에서는 이전 문의 결과를 기다리지 않고 문을 서버로 전송합니다. 자세한 내용은 [32.5절](https://www.postgresql.org/docs/19/libpq-pipeline-mode.html)을 참고하세요. 파이프라인 모드를 사용하려면 확장 쿼리 프로토콜을 사용해야 합니다.
+:   이 명령 그룹은 SQL 문의 파이프라이닝을 구현합니다. 파이프라인은 `\startpipeline`으로 시작하고 `\endpipeline`으로 끝나야 합니다. 그 사이에는 `\syncpipeline` 명령이 몇 개든 있을 수 있으며, 이 명령은 진행 중인 파이프라인을 끝내거나 전송 버퍼를 비우지 않고 [동기화 메시지](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)를 보냅니다. 파이프라인 모드에서는 이전 문의 결과를 기다리지 않고 문을 서버로 전송합니다. 자세한 내용은 [32.5절](libpq-pipeline-mode.md)을 참고하세요. 파이프라인 모드를 사용하려면 확장 쿼리 프로토콜을 사용해야 합니다.
 
 ### 내장 연산자 {#PGBENCH-BUILTIN-OPERATORS}
 

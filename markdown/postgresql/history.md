@@ -22,7 +22,7 @@ POSTGRES는 많은 다양한 연구용 및 실무용 애플리케이션을 구�
 
 Postgres95 코드는 완전히 ANSI C로 작성되었고 크기가 25% 줄었습니다. 많은 내부 변경으로 성능과 유지 보수성이 향상되었습니다. Postgres95 릴리스 1.0.x는 Wisconsin Benchmark에서 POSTGRES 버전 4.2보다 약 30~50% 빠르게 실행되었습니다. 버그 수정 외에 주요 개선 사항은 다음과 같습니다.
 
--   쿼리 언어 PostQUEL이 (서버에 구현된) SQL로 대체되었습니다. (인터페이스 라이브러리 [libpq](https://www.postgresql.org/docs/19/libpq.html)의 이름은 PostQUEL에서 따온 것입니다.) 서브쿼리는 PostgreSQL(아래 참고)에 이르러서야 지원되었지만, Postgres95에서는 사용자 정의 SQL 함수로 흉내 낼 수 있었습니다. 집계 함수를 다시 구현했습니다. `GROUP BY` 쿼리 절에 대한 지원도 추가되었습니다.
+-   쿼리 언어 PostQUEL이 (서버에 구현된) SQL로 대체되었습니다. (인터페이스 라이브러리 [libpq](libpq.md)의 이름은 PostQUEL에서 따온 것입니다.) 서브쿼리는 PostgreSQL(아래 참고)에 이르러서야 지원되었지만, Postgres95에서는 사용자 정의 SQL 함수로 흉내 낼 수 있었습니다. 집계 함수를 다시 구현했습니다. `GROUP BY` 쿼리 절에 대한 지원도 추가되었습니다.
 
 -   대화형 SQL 쿼리를 위한 새 프로그램(psql)이 제공되었으며, 이 프로그램은 GNU Readline을 사용했습니다. 이것이 기존의 monitor 프로그램을 대부분 대체했습니다.
 

@@ -10,7 +10,7 @@ Insights는 에이전트의 트레이스를 지속적으로 카테고리와 하�
 
 !!! note
 
-    Insights는 LangSmith Plus 및 Enterprise [플랜](https://docs.langchain.com/langsmith/pricing-plans)에서 사용할 수 있습니다. 셀프 호스팅 LangSmith에서 연속 Insights를 사용하려면 [SmithDB](https://docs.langchain.com/langsmith/self-host-smithdb)가 있는 v0.18 이상이 필요합니다. 그 밖의 셀프 호스팅 설치에서는 대신 [배치 보고서](insights-batch-reports.md)를 생성합니다. 설치가 어떤 모드를 사용하는지 확인하려면 [Insights가 연속으로 실행되는지 확인하기](https://docs.langchain.com/langsmith/self-host-insights-chat#check-whether-insights-runs-continuously)를 참고하세요.
+    Insights는 LangSmith Plus 및 Enterprise [플랜](https://docs.langchain.com/langsmith/pricing-plans)에서 사용할 수 있습니다. 셀프 호스팅 LangSmith에서 연속 Insights를 사용하려면 [SmithDB](https://docs.langchain.com/langsmith/self-host-smithdb)가 있는 v0.18 이상이 필요합니다. 그 밖의 셀프 호스팅 설치에서는 대신 [배치 보고서](insights-batch-reports.md)를 생성합니다. 설치가 어떤 모드를 사용하는지 확인하려면 [Insights가 연속으로 실행되는지 확인하기](self-host-insights-chat.md#check-whether-insights-runs-continuously)를 참고하세요.
 
 ## Insights의 동작 방식
 

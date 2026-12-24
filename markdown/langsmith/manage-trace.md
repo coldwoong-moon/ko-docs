@@ -12,7 +12,7 @@ LangSmith의 Details 보기에서 트레이스를 공개로 공유하고 서버 
 
     **트레이스를 공개로 공유하면 링크가 있는 누구나 접근할 수 있습니다. 민감한 정보를 공유하고 있지 않은지 확인하세요.**
 
-    [셀프 호스팅](https://docs.langchain.com/langsmith/self-hosted) LangSmith 배포가 VPC 안에 있다면 공개 링크는 VPC 안에서 인증된 구성원만 접근할 수 있습니다. 보안을 강화하려면 네트워크에 접근할 수 있는 사용자만 접근할 수 있는 비공개 URL로 인스턴스를 설정하는 것이 좋습니다.
+    [셀프 호스팅](self-hosted.md) LangSmith 배포가 VPC 안에 있다면 공개 링크는 VPC 안에서 인증된 구성원만 접근할 수 있습니다. 보안을 강화하려면 네트워크에 접근할 수 있는 사용자만 접근할 수 있는 비공개 URL로 인스턴스를 설정하는 것이 좋습니다.
 
 트레이스를 공개로 공유하려면 다음과 같이 합니다.
 
@@ -31,7 +31,7 @@ LangSmith의 Details 보기에서 트레이스를 공개로 공유하고 서버 
 
 !!! note
 
-    트레이스의 서버 로그 보기는 [Cloud SaaS](https://docs.langchain.com/langsmith/cloud)와 [완전 셀프 호스팅](https://docs.langchain.com/langsmith/self-hosted) 배포 옵션에서만 동작합니다.
+    트레이스의 서버 로그 보기는 [Cloud SaaS](https://docs.langchain.com/langsmith/cloud)와 [완전 셀프 호스팅](self-hosted.md) 배포 옵션에서만 동작합니다.
 
 LangSmith의 실행이 생성한 트레이스를 볼 때 Details 보기에서 관련 서버 로그에 직접 접근할 수 있습니다.
 

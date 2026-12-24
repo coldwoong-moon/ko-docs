@@ -166,7 +166,7 @@ langsmith auth login --profile dev
 langsmith auth login --api-url https://langsmith.example.com --profile self-hosted
 ```
 
-셀프 호스팅 OAuth 로그인에는 서명용 JWKS가 있는 Helm 차트 `0.16.0` 이상이 필요합니다. 설정 단계는 [서명용 JWKS 설정하기](https://docs.langchain.com/langsmith/kubernetes#configure-a-signing-jwks)를 참고하세요. 그렇지 않으면 API 키 프로필을 만드세요.
+셀프 호스팅 OAuth 로그인에는 서명용 JWKS가 있는 Helm 차트 `0.16.0` 이상이 필요합니다. 설정 단계는 [서명용 JWKS 설정하기](kubernetes.md#configure-a-signing-jwks)를 참고하세요. 그렇지 않으면 API 키 프로필을 만드세요.
 
 헤드리스 환경에서는 브라우저가 자동으로 열리지 않게 하고 워크스페이스 ID를 전달합니다.
 

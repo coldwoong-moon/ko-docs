@@ -206,14 +206,14 @@ Python은 OpenAI의 거부를 레이블과 숫자 점수가 없고, `explanation
 
 ## 추적과 비용
 
-추적이 설정되어 있으면 Python은 결정 모델 호출에 대해 [DECISION 스팬](../../tracing/concepts-tracing/otel-openinference/span-kinds.md#decision)을 만듭니다. 스팬은 제공자, 모델, 요청, 결과를 기록합니다. 제공자가 토큰 사용량을 보고하면 Python이 스팬에 추가합니다. [TypeSafe AI 계측](https://arize.com/docs/phoenix/integrations/llm-providers/typesafe)도 활성화하면 내부 SDK 호출에 대한 별도의 스팬을 볼 수 있습니다.
+추적이 설정되어 있으면 Python은 결정 모델 호출에 대해 [DECISION 스팬](../../tracing/concepts-tracing/otel-openinference/span-kinds.md#decision)을 만듭니다. 스팬은 제공자, 모델, 요청, 결과를 기록합니다. 제공자가 토큰 사용량을 보고하면 Python이 스팬에 추가합니다. [TypeSafe AI 계측](../../integrations/llm-providers/typesafe.md)도 활성화하면 내부 SDK 호출에 대한 별도의 스팬을 볼 수 있습니다.
 
-TypeScript는 텔레메트리를 AI SDK에 전달하며 기본적으로 활성화합니다. 스팬을 Phoenix로 내보내려면 [AI SDK 추적](https://arize.com/docs/phoenix/integrations/agent-frameworks/vercel)을 설정하고, 평가자의 텔레메트리를 비활성화하려면 `telemetry: { isEnabled: false }`를 전달하세요.
+TypeScript는 텔레메트리를 AI SDK에 전달하며 기본적으로 활성화합니다. 스팬을 Phoenix로 내보내려면 [AI SDK 추적](../../integrations/agent-frameworks/vercel.md)을 설정하고, 평가자의 텔레메트리를 비활성화하려면 `telemetry: { isEnabled: false }`를 전달하세요.
 
 Phoenix는 Decision 모델 가격을 사용해 DECISION 스팬의 비용을 계산합니다. **Settings > Models**에서 이 스팬에 적용할 가격으로 **Decision**을 선택하세요. Phoenix가 사용하는 토큰 및 모델 어트리뷰트는 [비용 추적](../../tracing/how-to-tracing/cost-tracking.md#decision-spans)을 참고하세요.
 
 ## 다음 단계
 
 - [실험](../../datasets-and-experiments/overview-datasets.md): 데이터셋을 만들고 그 데이터셋에서 애플리케이션의 버전을 비교합니다.
-- [arize-phoenix-evals](https://arize.com/docs/phoenix/sdk-api-reference/python/arize-phoenix-evals): `arize-phoenix-evals`의 Python 레퍼런스입니다.
+- [arize-phoenix-evals](../../sdk-api-reference/python/arize-phoenix-evals.md): `arize-phoenix-evals`의 Python 레퍼런스입니다.
 - [분류](https://arize.com/docs/phoenix/sdk-api-reference/typescript/packages/phoenix-evals/classification#decision-models): `@arizeai/phoenix-evals`의 결정 모델입니다.

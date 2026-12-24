@@ -245,7 +245,7 @@ PostgreSQL에서는 세 가지 형식으로 시간대를 지정할 수 있습니
 
 -   전체 시간대 이름. 예를 들면 `America/New_York`입니다. 인식되는 시간대 이름은 `pg_timezone_names` 뷰([53.36절](view-pg-timezone-names.md) 참고)에 나열되어 있습니다. PostgreSQL은 이를 위해 널리 사용되는 IANA 시간대 데이터를 사용하므로, 다른 소프트웨어도 같은 시간대 이름을 인식합니다.
 
--   시간대 약어. 예를 들면 `PST`입니다. 이런 지정은 UTC에서의 특정 오프셋만 정의하며, 일광 절약 전환 규칙의 집합까지 의미할 수 있는 전체 시간대 이름과 대조됩니다. 인식되는 약어는 `pg_timezone_abbrevs` 뷰([53.35절](https://www.postgresql.org/docs/19/view-pg-timezone-abbrevs.html) 참고)에 나열되어 있습니다. 구성 매개변수 [TimeZone](runtime-config-client.md#GUC-TIMEZONE)이나 [log_timezone](runtime-config-logging.md#GUC-LOG-TIMEZONE)을 시간대 약어로 설정할 수는 없지만, 날짜/시간 입력 값과 `AT TIME ZONE` 연산자에서는 약어를 사용할 수 있습니다.
+-   시간대 약어. 예를 들면 `PST`입니다. 이런 지정은 UTC에서의 특정 오프셋만 정의하며, 일광 절약 전환 규칙의 집합까지 의미할 수 있는 전체 시간대 이름과 대조됩니다. 인식되는 약어는 `pg_timezone_abbrevs` 뷰([53.35절](view-pg-timezone-abbrevs.md) 참고)에 나열되어 있습니다. 구성 매개변수 [TimeZone](runtime-config-client.md#GUC-TIMEZONE)이나 [log_timezone](runtime-config-logging.md#GUC-LOG-TIMEZONE)을 시간대 약어로 설정할 수는 없지만, 날짜/시간 입력 값과 `AT TIME ZONE` 연산자에서는 약어를 사용할 수 있습니다.
 
 -   시간대 이름과 약어 외에도 PostgreSQL은 [B.5절](https://www.postgresql.org/docs/19/datetime-posix-timezone-specs.html)에서 설명하는 POSIX 스타일 시간대 지정을 받아들입니다. 이 방법은 보통 이름이 있는 시간대를 사용하는 것보다 좋지 않지만, 적절한 IANA 시간대 항목이 없는 경우 필요할 수 있습니다.
 

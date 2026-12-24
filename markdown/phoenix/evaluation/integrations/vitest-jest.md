@@ -271,7 +271,7 @@ jobs:
 | `PHOENIX_TEST_TRACKING` | `false`, `0`, `off`, `no`는 기록하지 않고 모든 스위트를 실행합니다. | 기록 켜짐 |
 | `PHOENIX_TEST_REPETITIONS` | `repetitions`를 설정하지 않은 테스트와 스위트의 반복 횟수. | `1` |
 
-리포터 설정은 [TypeScript 레퍼런스](https://arize.com/docs/phoenix/sdk-api-reference/typescript/packages/phoenix-client/ci-evals)를 참고하세요. 다른 연결 변수는 [환경 변수](https://arize.com/docs/phoenix/sdk-api-reference#environment-variables)를 참고하세요.
+리포터 설정은 [TypeScript 레퍼런스](https://arize.com/docs/phoenix/sdk-api-reference/typescript/packages/phoenix-client/ci-evals)를 참고하세요. 다른 연결 변수는 [환경 변수](../../sdk-api-reference.md#environment-variables)를 참고하세요.
 
 ## 다음 단계
 

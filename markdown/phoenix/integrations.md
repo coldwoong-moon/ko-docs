@@ -4,31 +4,31 @@
 
 이미 사용하고 있는 SDK, 프레임워크, 도구를 Phoenix로 추적하고, 평가하고, 디버깅합니다.
 
-- 에이전트 프레임워크: [LangGraph](integrations/agent-frameworks/langgraph.md), [Claude Agent SDK](integrations/agent-frameworks/claude-agent-sdk.md), [OpenAI Agents](integrations/agent-frameworks/openai-agents.md), [Vercel AI SDK](https://arize.com/docs/phoenix/integrations/agent-frameworks/vercel), [Mastra](https://arize.com/docs/phoenix/integrations/agent-frameworks/mastra), [LlamaIndex](integrations/agent-frameworks/llamaindex.md), [LangChain](integrations/agent-frameworks/langchain.md), [CrewAI](integrations/agent-frameworks/crewai.md), [Google ADK](integrations/agent-frameworks/google-adk.md), [Pydantic AI](integrations/agent-frameworks/pydantic.md), [DSPy](integrations/agent-frameworks/dspy.md), [Microsoft Agent Framework](integrations/agent-frameworks/microsoft-agent-framework.md), [Bedrock AgentCore](https://arize.com/docs/phoenix/integrations/agent-frameworks/bedrock-agentcore), [LiveKit Agents](integrations/agent-frameworks/livekit-agents.md), [Pipecat](https://arize.com/docs/phoenix/integrations/agent-frameworks/pipecat)
+- 에이전트 프레임워크: [LangGraph](integrations/agent-frameworks/langgraph.md), [Claude Agent SDK](integrations/agent-frameworks/claude-agent-sdk.md), [OpenAI Agents](integrations/agent-frameworks/openai-agents.md), [Vercel AI SDK](integrations/agent-frameworks/vercel.md), [Mastra](integrations/agent-frameworks/mastra.md), [LlamaIndex](integrations/agent-frameworks/llamaindex.md), [LangChain](integrations/agent-frameworks/langchain.md), [CrewAI](integrations/agent-frameworks/crewai.md), [Google ADK](integrations/agent-frameworks/google-adk.md), [Pydantic AI](integrations/agent-frameworks/pydantic.md), [DSPy](integrations/agent-frameworks/dspy.md), [Microsoft Agent Framework](integrations/agent-frameworks/microsoft-agent-framework.md), [Bedrock AgentCore](integrations/agent-frameworks/bedrock-agentcore.md), [LiveKit Agents](integrations/agent-frameworks/livekit-agents.md), [Pipecat](integrations/agent-frameworks/pipecat.md)
 - 모델 제공자: [OpenAI](integrations/llm-providers/openai.md), [Anthropic](integrations/llm-providers/anthropic.md), [Amazon Bedrock](integrations/llm-providers/amazon-bedrock.md), [Google Gemini](integrations/llm-providers/google-gen-ai.md), [Vertex AI](integrations/llm-providers/vertexai.md), [Mistral AI](integrations/llm-providers/mistralai.md), [Groq](integrations/llm-providers/groq.md), [xAI](integrations/llm-providers/xai.md), [Ollama](integrations/llm-providers/ollama.md), [vLLM](integrations/llm-providers/vllm.md), [LiteLLM](integrations/llm-providers/litellm.md), [OpenRouter](integrations/llm-providers/openrouter.md)
-- 코딩 에이전트와 앱 빌더: [Claude Code](https://arize.com/docs/phoenix/integrations/coding-agents/claude-code), [Codex](https://arize.com/docs/phoenix/integrations/coding-agents/codex), [Cursor](https://arize.com/docs/phoenix/integrations/coding-agents/cursor), [GitHub Copilot](https://arize.com/docs/phoenix/integrations/coding-agents/copilot), [Gemini CLI](https://arize.com/docs/phoenix/integrations/coding-agents/gemini), [OpenCode](https://arize.com/docs/phoenix/integrations/coding-agents/opencode), [n8n](https://arize.com/docs/phoenix/integrations/platforms/n8n), [Dify](https://arize.com/docs/phoenix/integrations/platforms/dify), [Langflow](https://arize.com/docs/phoenix/integrations/platforms/langflow), [Open WebUI](https://arize.com/docs/phoenix/integrations/platforms/openwebui)
+- 코딩 에이전트와 앱 빌더: [Claude Code](integrations/coding-agents/claude-code.md), [Codex](integrations/coding-agents/codex.md), [Cursor](integrations/coding-agents/cursor.md), [GitHub Copilot](integrations/coding-agents/copilot.md), [Gemini CLI](integrations/coding-agents/gemini.md), [OpenCode](integrations/coding-agents/opencode.md), [n8n](integrations/platforms/n8n.md), [Dify](integrations/platforms/dify.md), [Langflow](integrations/platforms/langflow.md), [Open WebUI](integrations/platforms/openwebui.md)
 
 ## 코딩 에이전트
 
-- **[Antigravity](https://arize.com/docs/phoenix/integrations/coding-agents/antigravity)**
+- **[Antigravity](integrations/coding-agents/antigravity.md)**
 
-- **[Claude Code](https://arize.com/docs/phoenix/integrations/coding-agents/claude-code)**
+- **[Claude Code](integrations/coding-agents/claude-code.md)**
 
-- **[Codex](https://arize.com/docs/phoenix/integrations/coding-agents/codex)**
+- **[Codex](integrations/coding-agents/codex.md)**
 
-- **[Cursor](https://arize.com/docs/phoenix/integrations/coding-agents/cursor)**
+- **[Cursor](integrations/coding-agents/cursor.md)**
 
-- **[Devin](https://arize.com/docs/phoenix/integrations/coding-agents/devin)**
+- **[Devin](integrations/coding-agents/devin.md)**
 
-- **[Gemini CLI](https://arize.com/docs/phoenix/integrations/coding-agents/gemini)**
+- **[Gemini CLI](integrations/coding-agents/gemini.md)**
 
-- **[GitHub Copilot](https://arize.com/docs/phoenix/integrations/coding-agents/copilot)**
+- **[GitHub Copilot](integrations/coding-agents/copilot.md)**
 
-- **[Kiro](https://arize.com/docs/phoenix/integrations/coding-agents/kiro)**
+- **[Kiro](integrations/coding-agents/kiro.md)**
 
-- **[Oh My Pi](https://arize.com/docs/phoenix/integrations/coding-agents/oh-my-pi)**
+- **[Oh My Pi](integrations/coding-agents/oh-my-pi.md)**
 
-- **[OpenCode](https://arize.com/docs/phoenix/integrations/coding-agents/opencode)**
+- **[OpenCode](integrations/coding-agents/opencode.md)**
 
 ## LLM 제공자
 
@@ -40,15 +40,15 @@
 
     Python · TypeScript · Go
 
-- **[Baseten](https://arize.com/docs/phoenix/integrations/llm-providers/baseten)**
+- **[Baseten](integrations/llm-providers/baseten.md)**
 
     Python
 
-- **[Cerebras](https://arize.com/docs/phoenix/integrations/llm-providers/cerebras)**
+- **[Cerebras](integrations/llm-providers/cerebras.md)**
 
     Python
 
-- **[Cloudflare AI Gateway](https://arize.com/docs/phoenix/integrations/llm-providers/cloudflare-ai-gateway)**
+- **[Cloudflare AI Gateway](integrations/llm-providers/cloudflare-ai-gateway.md)**
 
     Python
 
@@ -60,7 +60,7 @@
 
     Python
 
-- **[Doubleword](https://arize.com/docs/phoenix/integrations/llm-providers/doubleword)**
+- **[Doubleword](integrations/llm-providers/doubleword.md)**
 
     Python
 
@@ -72,7 +72,7 @@
 
     Python · Go
 
-- **[Gravitee](https://arize.com/docs/phoenix/integrations/llm-providers/gravitee)**
+- **[Gravitee](integrations/llm-providers/gravitee.md)**
 
     Python
 
@@ -92,7 +92,7 @@
 
     Python
 
-- **[Novita AI](https://arize.com/docs/phoenix/integrations/llm-providers/novita-ai)**
+- **[Novita AI](integrations/llm-providers/novita-ai.md)**
 
     Python
 
@@ -108,11 +108,11 @@
 
     Python
 
-- **[OrcaRouter](https://arize.com/docs/phoenix/integrations/llm-providers/orcarouter)**
+- **[OrcaRouter](integrations/llm-providers/orcarouter.md)**
 
     Python
 
-- **[PrismML](https://arize.com/docs/phoenix/integrations/llm-providers/prismml)**
+- **[PrismML](integrations/llm-providers/prismml.md)**
 
     Python
 
@@ -124,11 +124,11 @@
 
     Python
 
-- **[TrueFoundry](https://arize.com/docs/phoenix/integrations/llm-providers/truefoundry)**
+- **[TrueFoundry](integrations/llm-providers/truefoundry.md)**
 
     Python
 
-- **[TypeSafe AI](https://arize.com/docs/phoenix/integrations/llm-providers/typesafe)**
+- **[TypeSafe AI](integrations/llm-providers/typesafe.md)**
 
     Python · TypeScript
 
@@ -144,7 +144,7 @@
 
     Python
 
-- **[Z.ai](https://arize.com/docs/phoenix/integrations/llm-providers/z-ai)**
+- **[Z.ai](integrations/llm-providers/z-ai.md)**
 
     Python
 
@@ -154,7 +154,7 @@
 
     Python
 
-- **[Agent Spec](https://arize.com/docs/phoenix/integrations/agent-frameworks/agentspec)**
+- **[Agent Spec](integrations/agent-frameworks/agentspec.md)**
 
     Python
 
@@ -162,11 +162,11 @@
 
     Python
 
-- **[Arconia](https://arize.com/docs/phoenix/integrations/agent-frameworks/arconia)**
+- **[Arconia](integrations/agent-frameworks/arconia.md)**
 
     Java
 
-- **[Atomic Agents](https://arize.com/docs/phoenix/integrations/agent-frameworks/atomic-agents)**
+- **[Atomic Agents](integrations/agent-frameworks/atomic-agents.md)**
 
     Python
 
@@ -174,11 +174,11 @@
 
     Python
 
-- **[Bedrock AgentCore](https://arize.com/docs/phoenix/integrations/agent-frameworks/bedrock-agentcore)**
+- **[Bedrock AgentCore](integrations/agent-frameworks/bedrock-agentcore.md)**
 
     Python
 
-- **[BeeAI](https://arize.com/docs/phoenix/integrations/agent-frameworks/beeai)**
+- **[BeeAI](integrations/agent-frameworks/beeai.md)**
 
     Python · TypeScript
 
@@ -198,7 +198,7 @@
 
     Python · Java
 
-- **[Graphite](https://arize.com/docs/phoenix/integrations/agent-frameworks/graphite)**
+- **[Graphite](integrations/agent-frameworks/graphite.md)**
 
     Python
 
@@ -218,7 +218,7 @@
 
     Python
 
-- **[Java Annotations](https://arize.com/docs/phoenix/integrations/agent-frameworks/annotation)**
+- **[Java Annotations](integrations/agent-frameworks/annotation.md)**
 
     Java
 
@@ -226,7 +226,7 @@
 
     Python · TypeScript
 
-- **[LangChain4j](https://arize.com/docs/phoenix/integrations/agent-frameworks/langchain4j)**
+- **[LangChain4j](integrations/agent-frameworks/langchain4j.md)**
 
     Java
 
@@ -242,7 +242,7 @@
 
     Python
 
-- **[Mastra](https://arize.com/docs/phoenix/integrations/agent-frameworks/mastra)**
+- **[Mastra](integrations/agent-frameworks/mastra.md)**
 
     TypeScript
 
@@ -262,15 +262,15 @@
 
     Python · TypeScript
 
-- **[OpenLIT](https://arize.com/docs/phoenix/integrations/agent-frameworks/openlit)**
+- **[OpenLIT](integrations/agent-frameworks/openlit.md)**
 
     Python
 
-- **[OpenLLMetry & Traceloop](https://arize.com/docs/phoenix/integrations/agent-frameworks/openllmetry)**
+- **[OpenLLMetry & Traceloop](integrations/agent-frameworks/openllmetry.md)**
 
     Python
 
-- **[Pipecat](https://arize.com/docs/phoenix/integrations/agent-frameworks/pipecat)**
+- **[Pipecat](integrations/agent-frameworks/pipecat.md)**
 
     Python
 
@@ -278,7 +278,7 @@
 
     Python
 
-- **[Restate](https://arize.com/docs/phoenix/integrations/agent-frameworks/restate)**
+- **[Restate](integrations/agent-frameworks/restate.md)**
 
     Python
 
@@ -286,7 +286,7 @@
 
     Python
 
-- **[Spring AI](https://arize.com/docs/phoenix/integrations/agent-frameworks/springai)**
+- **[Spring AI](integrations/agent-frameworks/springai.md)**
 
     Java
 
@@ -294,45 +294,45 @@
 
     Python
 
-- **[TanStack AI](https://arize.com/docs/phoenix/integrations/agent-frameworks/tanstack-ai)**
+- **[TanStack AI](integrations/agent-frameworks/tanstack-ai.md)**
 
     TypeScript
 
-- **[Temporal](https://arize.com/docs/phoenix/integrations/agent-frameworks/temporal)**
+- **[Temporal](integrations/agent-frameworks/temporal.md)**
 
     Python
 
-- **[Vercel](https://arize.com/docs/phoenix/integrations/agent-frameworks/vercel)**
+- **[Vercel](integrations/agent-frameworks/vercel.md)**
 
     TypeScript
 
 ## 플랫폼과 게이트웨이
 
-- **[Claude Managed Agents](https://arize.com/docs/phoenix/integrations/platforms/claude-managed-agents)**
+- **[Claude Managed Agents](integrations/platforms/claude-managed-agents.md)**
 
     Python · TypeScript · Go · Java
 
-- **[Dify](https://arize.com/docs/phoenix/integrations/platforms/dify)**
+- **[Dify](integrations/platforms/dify.md)**
 
-- **[Langflow](https://arize.com/docs/phoenix/integrations/platforms/langflow)**
+- **[Langflow](integrations/platforms/langflow.md)**
 
-- **[n8n](https://arize.com/docs/phoenix/integrations/platforms/n8n)**
+- **[n8n](integrations/platforms/n8n.md)**
 
-- **[Open WebUI](https://arize.com/docs/phoenix/integrations/platforms/openwebui)**
+- **[Open WebUI](integrations/platforms/openwebui.md)**
 
-- **[Portkey](https://arize.com/docs/phoenix/integrations/platforms/portkey)**
-
-    Python
-
-- **[Prompt Flow](https://arize.com/docs/phoenix/integrations/platforms/prompt-flow)**
+- **[Portkey](integrations/platforms/portkey.md)**
 
     Python
 
-- **[Scalekit](https://arize.com/docs/phoenix/integrations/platforms/scalekit)**
+- **[Prompt Flow](integrations/platforms/prompt-flow.md)**
+
+    Python
+
+- **[Scalekit](integrations/platforms/scalekit.md)**
 
     TypeScript
 
-- **[TrueFoundry AI Gateway](https://arize.com/docs/phoenix/integrations/platforms/truefoundry)**
+- **[TrueFoundry AI Gateway](integrations/platforms/truefoundry.md)**
 
 ## 평가
 
@@ -360,15 +360,15 @@
 
 ## 샌드박스
 
-- **[Daytona](https://arize.com/docs/phoenix/integrations/sandboxes/daytona)**
+- **[Daytona](integrations/sandboxes/daytona.md)**
 
-- **[Docker Sandboxes](https://arize.com/docs/phoenix/integrations/sandboxes/docker)**
+- **[Docker Sandboxes](integrations/sandboxes/docker.md)**
 
-- **[E2B](https://arize.com/docs/phoenix/integrations/sandboxes/e2b)**
+- **[E2B](integrations/sandboxes/e2b.md)**
 
-- **[Modal](https://arize.com/docs/phoenix/integrations/sandboxes/modal)**
+- **[Modal](integrations/sandboxes/modal.md)**
 
-- **[Vercel Sandbox](https://arize.com/docs/phoenix/integrations/sandboxes/vercel)**
+- **[Vercel Sandbox](integrations/sandboxes/vercel.md)**
 
 ## 벡터 데이터베이스
 
@@ -382,6 +382,6 @@
 
 ## 목록에 없나요?
 
-Phoenix는 OTLP로 전송되는 모든 OpenTelemetry 트레이스를 받습니다. OpenTelemetry로 [추적을 설정하고](tracing/how-to-tracing/setup-tracing.md) OpenInference 어트리뷰트를 추가하면 스팬이 다른 통합의 스팬과 똑같이 표시됩니다. [OpenLIT](https://arize.com/docs/phoenix/integrations/agent-frameworks/openlit)과 [OpenLLMetry](https://arize.com/docs/phoenix/integrations/agent-frameworks/openllmetry)에 나온 것처럼 다른 컨벤션의 트레이스는 스팬 프로세서를 통해 OpenInference로 변환됩니다.
+Phoenix는 OTLP로 전송되는 모든 OpenTelemetry 트레이스를 받습니다. OpenTelemetry로 [추적을 설정하고](tracing/how-to-tracing/setup-tracing.md) OpenInference 어트리뷰트를 추가하면 스팬이 다른 통합의 스팬과 똑같이 표시됩니다. [OpenLIT](integrations/agent-frameworks/openlit.md)과 [OpenLLMetry](integrations/agent-frameworks/openllmetry.md)에 나온 것처럼 다른 컨벤션의 트레이스는 스팬 프로세서를 통해 OpenInference로 변환됩니다.
 
 통합을 요청하려면 [OpenInference에 이슈를 등록하세요](https://github.com/Arize-ai/openinference/issues/new/choose).

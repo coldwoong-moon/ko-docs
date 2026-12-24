@@ -48,7 +48,7 @@ Wonder Toys에서는 다음과 같이 묻습니다. **추천이 쇼핑객의 예
 
 - **[코드 평가자](../evaluation/how-to-evals/code-evaluators.md):** 명시적인 규칙으로 결과를 확인하는 함수입니다. 형식을 검증하거나, 필수 필드를 확인하거나, 저장된 주문의 상품과 수량 같은 값을 비교할 때 사용하세요.
 - **[LLM 평가자(LLM 심사자)](../evaluation/concepts-evals/llm-as-a-judge.md):** 정한 기준으로 답변을 평가하는 모델입니다. 비싼 장난감을 추천한 것인지 제외한 것인지처럼 기준을 적용할 때 의미를 해석해야 하는 경우에 사용하세요.
-- **[결정 모델 심사자](../evaluation/concepts-evals/decision-models-as-a-judge.md):** 통과/실패 같은 고정된 레이블 중에서 선택하는 모델입니다. 글로 된 설명 없이 분류 결과와 레이블 확률이 필요할 때 사용하세요. 설정하려면 [결정 모델 설정하기](../evaluation/how-to-evals/configuring-the-decision-model.md)를 참고하세요. 예를 들어 [TypeSafe](https://arize.com/docs/phoenix/integrations/llm-providers/typesafe)를 사용할 수 있습니다.
+- **[결정 모델 심사자](../evaluation/concepts-evals/decision-models-as-a-judge.md):** 통과/실패 같은 고정된 레이블 중에서 선택하는 모델입니다. 글로 된 설명 없이 분류 결과와 레이블 확률이 필요할 때 사용하세요. 설정하려면 [결정 모델 설정하기](../evaluation/how-to-evals/configuring-the-decision-model.md)를 참고하세요. 예를 들어 [TypeSafe](../integrations/llm-providers/typesafe.md)를 사용할 수 있습니다.
 - **[사람의 검토](../tracing/how-to-tracing/feedback-and-annotations/annotating-in-the-ui.md):** 예제를 직접 검토해 기준을 명확히 하고 코드와 LLM의 결과를 모두 확인합니다. 점수에 의존하기 전에 불분명한 케이스를 검토하세요.
 
 이 방법들을 함께 사용해 서로 다른 요구 사항을 확인할 수 있습니다. 평가자를 작성하기 전에 Phoenix의 [미리 만들어진 평가자](../evaluation/pre-built-metrics.md) 중 요구 사항에 맞는 것이 있는지 살펴보고, 자신의 예제로 검증하세요.

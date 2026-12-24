@@ -88,6 +88,6 @@ Claude를 Phoenix 평가자의 심사 모델로 사용합니다.
 
 - **[Claude Agent SDK (TypeScript)](../agent-frameworks/claude-agent-sdk.md)**
 
-- **[Claude Managed Agents](https://arize.com/docs/phoenix/integrations/platforms/claude-managed-agents)**
+- **[Claude Managed Agents](../platforms/claude-managed-agents.md)**
 
-- **[Claude Code](https://arize.com/docs/phoenix/integrations/coding-agents/claude-code)**
+- **[Claude Code](../coding-agents/claude-code.md)**

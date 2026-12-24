@@ -4,7 +4,7 @@
 
 LangSmith 컨트롤 플레인 없이 Docker, Docker Compose 또는 Kubernetes를 사용해 독립형 Agent Server를 배포합니다.
 
-이 가이드는 [컨트롤 플레인](control-plane.md) 없이 독립형 [Agent Server](agent-server.md)를 직접 배포하는 방법을 보여 줍니다. 서버를 독립적으로 배포하면서도 [관측 가능성](observability.md)과 [평가](evaluation.md)를 위해 LangSmith([셀프 호스팅](https://docs.langchain.com/langsmith/self-hosted) 또는 [클라우드](https://docs.langchain.com/langsmith/cloud))로 트레이스를 보낼 수 있습니다. 독립형 서버는 프로덕션에서 사용할 수 있으며 에이전트를 실행하는 가장 가벼운 방법입니다.
+이 가이드는 [컨트롤 플레인](control-plane.md) 없이 독립형 [Agent Server](agent-server.md)를 직접 배포하는 방법을 보여 줍니다. 서버를 독립적으로 배포하면서도 [관측 가능성](observability.md)과 [평가](evaluation.md)를 위해 LangSmith([셀프 호스팅](self-hosted.md) 또는 [클라우드](https://docs.langchain.com/langsmith/cloud))로 트레이스를 보낼 수 있습니다. 독립형 서버는 프로덕션에서 사용할 수 있으며 에이전트를 실행하는 가장 가벼운 방법입니다.
 
 ## 개요
 
@@ -77,7 +77,7 @@ Agent Server와 필요한 지원 서비스(PostgreSQL, Redis 등)로 이루어�
 
     - `LANGSMITH_API_KEY`: LangSmith API 키.
     - `LANGGRAPH_CLOUD_LICENSE_KEY`: LangSmith 라이선스 키. 서버를 시작할 때 한 번 인증하는 데 사용됩니다.
-    - `LANGSMITH_ENDPOINT`: [셀프 호스팅 LangSmith](https://docs.langchain.com/langsmith/self-hosted) 인스턴스로 트레이스를 보내려면 `LANGSMITH_ENDPOINT`를 셀프 호스팅 LangSmith 인스턴스의 호스트 이름으로 설정하세요.
+    - `LANGSMITH_ENDPOINT`: [셀프 호스팅 LangSmith](self-hosted.md) 인스턴스로 트레이스를 보내려면 `LANGSMITH_ENDPOINT`를 셀프 호스팅 LangSmith 인스턴스의 호스트 이름으로 설정하세요.
 
 4. 네트워크에서 `https://beacon.langchain.com`으로의 이그레스. 에어갭 모드로 실행하지 않는 경우 라이선스 확인과 사용량 보고에 필요합니다. 자세한 내용은 [이그레스 문서](https://docs.langchain.com/langsmith/self-host-egress)를 참고하세요.
 
@@ -281,7 +281,7 @@ config:
 다른 플랫폼에서는 서버에 동등한 환경 변수를 설정합니다.
 
 - **`LANGGRAPH_AUTH_TYPE`**: `langsmith`. `auth.enabled`가 `true`이면 Helm 차트가 이를 설정합니다.
-- **`LANGSMITH_AUTH_ENDPOINT`**(`auth.langSmithAuthEndpoint`): 해당 리전이나 인스턴스에서 키를 검증하는 LangSmith API URL. 예: `https://api.smith.langchain.com`, `https://eu.api.smith.langchain.com`. [셀프 호스팅 LangSmith](https://docs.langchain.com/langsmith/self-hosted)에서는 `/api/v1`로 끝나는 인스턴스의 API URL을 사용하세요.
+- **`LANGSMITH_AUTH_ENDPOINT`**(`auth.langSmithAuthEndpoint`): 해당 리전이나 인스턴스에서 키를 검증하는 LangSmith API URL. 예: `https://api.smith.langchain.com`, `https://eu.api.smith.langchain.com`. [셀프 호스팅 LangSmith](self-hosted.md)에서는 `/api/v1`로 끝나는 인스턴스의 API URL을 사용하세요.
 - **`LANGSMITH_TENANT_ID`**(`auth.langSmithTenantId`): 서버가 API 키를 받아들일 [워크스페이스](administration-overview.md#workspaces)의 ID.
 
 호출자는 `X-Api-Key` 헤더에 LangSmith API 키를 보냅니다. 요청마다 서버는 LangSmith에 키 검증을 요청한 다음, 키가 `LANGSMITH_TENANT_ID`의 워크스페이스에 속하는지 확인합니다.

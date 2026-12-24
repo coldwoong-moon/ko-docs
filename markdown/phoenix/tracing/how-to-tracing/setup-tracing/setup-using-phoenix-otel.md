@@ -152,7 +152,7 @@ Python에서 `register()`는 `batch=True`를 전달하지 않으면 단순 프�
 
 추적 동작을 더 세밀하게 제어하려면 SDK 레퍼런스 문서를 참고하세요.
 
-- **[Python arize-phoenix-otel](https://arize.com/docs/phoenix/sdk-api-reference/python/arize-phoenix-otel)**
+- **[Python arize-phoenix-otel](../../../sdk-api-reference/python/arize-phoenix-otel.md)**
 
     일괄 처리, 사용자 지정 엔드포인트, gRPC/HTTP 전송, 샘플링, OTel 기본 요소
 

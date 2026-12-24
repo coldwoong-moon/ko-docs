@@ -105,5 +105,5 @@ SQL 표준에는 `SECURITY LABEL` 명령이 없습니다.
 
 ## 함께 보기
 
--   [sepgsql](https://www.postgresql.org/docs/19/sepgsql.html)
+-   [sepgsql](sepgsql.md)
 -   `src/test/modules/dummy_seclabel`

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Configure for scale | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/self-host-smithdb-scale.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/self-host-smithdb-scale" rel="noopener">영어 원문</a><a href="../markdown/langsmith/self-host-smithdb-scale.md">Markdown</a></div>
+<article><div><h1 id="configure-smithdb-for-scale">확장을 위한 SmithDB 구성하기</h1>
+<p>테스트된 SmithDB 리소스 계층을 고르고 Kubernetes 워크로드와 PostgreSQL 메타스토어의 크기를 정합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>SmithDB가 아닌 LangSmith 서비스는 <a href="https://docs.langchain.com/langsmith/self-host-scale">확장을 위한 LangSmith 구성하기</a>를 참고하세요.</p>
+</div>
+<p>이 테스트된 계층을 SmithDB의 시작 구성으로 사용하세요. 각 변경의 효과를 관찰할 수 있도록 용량을 조정하기 전에 SmithDB를 모니터링 스택에 연결하세요. <a href="self-host-smithdb-observability.html">SmithDB 관측 가능성 구성하기</a>를 참고하세요.</p>
+<h2 id="choose-a-deployment-mode">배포 모드 선택하기<a class="anchor" href="#choose-a-deployment-mode" aria-label="이 절의 링크">#</a></h2>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>smithdb.topology</code>에는 Helm 차트 <code>0.18.0</code> 이상이 필요합니다.</p>
+</div>
+<p><code>smithdb.topology</code>를 <code>unified</code>나 <code>cluster</code>로 설정하고, 필요하면 <code>cluster</code>에 전용 쿼리 서비스를 추가로 활성화하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>모드</th>
+<th>실행되는 것</th>
+<th>용도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unified</code></td>
+<td>수집, 쿼리, 컴팩션을 실행하는 <code>smithdb all</code> 파드 하나</td>
+<td>테스트 환경과 처리량이 적은 설치</td>
+</tr>
+<tr>
+<td><code>cluster</code>(기본값)</td>
+<td>클러스터 관리자가 조율하는 별도의 수집, 쿼리, 컴팩션 워크로드</td>
+<td>프로덕션 설치</td>
+</tr>
+<tr>
+<td><a href="#dedicated-query-services">전용 쿼리 서비스</a>를 갖춘 <code>cluster</code></td>
+<td>클러스터 모드에 실행 통계, 실행 규칙 또는 뮤테이션을 위한 별도의 서비스 추가</td>
+<td>한 종류의 쿼리 부하가 다른 쿼리를 느리게 하는 프로덕션 설치</td>
+</tr>
+</tbody>
+</table></div>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">topology</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unified</span>
+</code></pre></div>
+<p>통합 모드는 <a href="#unified-tiers">통합 계층</a>으로 크기를 정한 <code>smithdb all</code> 레플리카 하나를 실행합니다. 파드가 다시 시작되거나 노드 장애에서 복구되는 동안에는 쿼리가 실패합니다. LangSmith는 들어오는 트레이스를 Redis 큐에 넣었다가 파드가 다시 실행되면 기록하므로, 수집은 누락되지 않고 지연됩니다. PodDisruptionBudget은 노드 드레인이 파드를 퇴거시키지 못하게 합니다.</p>
+<h3 id="dedicated-query-services">전용 쿼리 서비스<a class="anchor" href="#dedicated-query-services" aria-label="이 절의 링크">#</a></h3>
+<p>클러스터 모드에서는 쿼리 서비스가 모든 SmithDB 읽기를 처리합니다. 워크로드를 격리하려면 전용 서비스를 활성화하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>서비스</th>
+<th>처리하는 것</th>
+<th>활성화 방법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stats query</td>
+<td>실행 수, 지연 시간, 오류율 같은 실행 통계</td>
+<td><code>smithdb.statsQuery.enabled</code></td>
+</tr>
+<tr>
+<td>Run rules</td>
+<td>자동화 규칙과 온라인 평가</td>
+<td><code>smithdb.runRules.enabled</code></td>
+</tr>
+<tr>
+<td>Mutations</td>
+<td>피드백 업데이트와 실행 삭제</td>
+<td><code>smithdb.mutations.enabled</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>각 서비스에는 자체 레플리카와 오토스케일링이 있으며, 쿼리 계층의 리소스를 사용합니다.</p>
+<h2 id="choose-and-scale-a-tier">계층 선택과 확장<a class="anchor" href="#choose-and-scale-a-tier" aria-label="이 절의 링크">#</a></h2>
+<p>계층은 처리량 한도나 반드시 따라야 하는 구성이 아닙니다. CPU, 메모리, 캐시 크기는 레플리카당 값입니다. 캐시 크기는 각 레플리카가 받는 볼륨으로, 네트워크 연결 디스크에서는 클레임 크기이고 로컬 SSD에서는 <code>emptyDir</code> 한도입니다.</p>
+<p>테스트된 수집 및 쿼리 속도가 예상되는 정상 상태 부하와 가장 가깝거나 이를 넘는 계층을 고르세요. 현재 트레이스 양을 추정하려면 LangSmith에서 <strong>Settings &gt; Organization &gt; Usage Dashboard</strong>를 여세요. <a href="https://docs.langchain.com/langsmith/granular-usage">세분화된 청구 가능 사용량</a>을 참고하세요.</p>
+<p>부하를 측정할 수 없으면 <code>small</code>에서 시작해 확장하세요.</p>
+<p>선택한 계층의 레플리카별 리소스와 시작 레플리카 수를 적용하세요. 나중에 워크로드가 그 시작점을 넘어서면 SmithDB 컴퓨팅을 수평으로 확장할 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>SmithDB 쿼리, 수집, 컴팩션 워커 HPA는 기본으로 활성화됩니다. Kubernetes Metrics Server나 다른 <code>metrics.k8s.io</code> 제공자가 필요합니다. <code>kubectl get --raw /apis/metrics.k8s.io/v1beta1</code>로 사용할 수 있는지 확인하세요.</p>
+</div>
+<h3 id="scale-with-keda-instead">대신 KEDA로 확장하기<a class="anchor" href="#scale-with-keda-instead" aria-label="이 절의 링크">#</a></h3>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>SmithDB 컴팩션 워커의 KEDA 확장에는 Helm 차트 <code>0.17.0</code> 이상이 필요합니다.</p>
+</div>
+<p>SmithDB 컴팩션 워커는 CPU 기반 HPA 대신 <a href="https://keda.sh/">KEDA</a>를 통해 큐 깊이에 따라 확장할 수 있습니다. CPU보다 큐 깊이가 먼저 올라가는 급증형 컴팩션 백로그에 적합합니다. LangSmith는 자체 큐에도 같은 KEDA 설치를 사용합니다. 설치와 구성은 <a href="https://docs.langchain.com/langsmith/self-host-scale#keda-autoscaling-for-langsmith-queues">LangSmith 큐를 위한 KEDA 오토스케일링</a>을 참고하세요.</p>
+<p>컴팩션 워커에 KEDA 스케일러를 활성화합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">compactionWorker</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">autoscaling</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">hpa</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">      </span><span class="nt">keda</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<p>한 구성 요소에는 HPA와 KEDA 중 하나만 사용하고 둘 다 사용하지 마세요.</p>
+<h2 id="baseline-tiers">기준 계층<a class="anchor" href="#baseline-tiers" aria-label="이 절의 링크">#</a></h2>
+<p>클러스터 모드에서 각 계층은 구성 요소마다 레플리카별 리소스를 설정합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>Small<br>수집 10 / 쿼리 10 QPS</th>
+<th>Medium<br>수집 100 / 쿼리 40 QPS</th>
+<th>Large<br>수집 1000 / 쿼리 100 QPS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>수집</td>
+<td>레플리카 1개<br>4 CPU<br>메모리 8 Gi<br>캐시 100 Gi</td>
+<td>레플리카 1개<br>16 CPU<br>메모리 32 Gi<br>캐시 100 Gi</td>
+<td>레플리카 2개<br>56 CPU<br>메모리 150 Gi<br>캐시 1000 Gi</td>
+</tr>
+<tr>
+<td>쿼리</td>
+<td>레플리카 1개<br>4 CPU<br>메모리 8 Gi<br>캐시 200 Gi</td>
+<td>레플리카 1개<br>28 CPU<br>메모리 48 Gi<br>캐시 200 Gi</td>
+<td>레플리카 4개<br>28 CPU<br>메모리 50 Gi<br>캐시 1000 Gi</td>
+</tr>
+<tr>
+<td>컴팩션</td>
+<td>레플리카 1개<br>2 CPU<br>메모리 4 Gi</td>
+<td>레플리카 1개<br>4 CPU<br>메모리 8 Gi</td>
+<td>레플리카 1개<br>8 CPU<br>메모리 16 Gi</td>
+</tr>
+<tr>
+<td>컴팩션 워커</td>
+<td>레플리카 1개<br>8 CPU<br>메모리 16 Gi<br>캐시 100 Gi</td>
+<td>레플리카 1개<br>16 CPU<br>메모리 32 Gi<br>캐시 100 Gi</td>
+<td>레플리카 4개<br>28 CPU<br>메모리 50 Gi<br>캐시 300 Gi</td>
+</tr>
+<tr>
+<td>클러스터 관리자</td>
+<td>레플리카 1개<br>250m CPU<br>메모리 256 Mi</td>
+<td>레플리카 1개<br>250m CPU<br>메모리 256 Mi</td>
+<td>레플리카 1개<br>2 CPU<br>메모리 2 Gi</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="unified-tiers">통합 계층<a class="anchor" href="#unified-tiers" aria-label="이 절의 링크">#</a></h3>
+<p>통합 모드에서는 <code>smithdb.resourceTier</code>가 SmithDB 파드의 크기를 정합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>Small</th>
+<th>Medium</th>
+<th>Large</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>통합</td>
+<td>레플리카 1개<br>4 CPU<br>메모리 16 Gi<br>캐시 100 Gi</td>
+<td>레플리카 1개<br>16 CPU<br>메모리 64 Gi<br>캐시 300 Gi</td>
+<td>레플리카 1개<br>32 CPU<br>메모리 128 Gi<br>캐시 1000 Gi</td>
+</tr>
+</tbody>
+</table></div>
+<p>계층의 CPU와 메모리를 재정의하려면 <code>smithdb.unified.deployment.resources</code>를 설정하세요. 워크로드가 large 계층을 넘어서면 클러스터 모드로 전환하세요.</p>
+<h2 id="configure-resources-with-helm">Helm으로 리소스 구성하기<a class="anchor" href="#configure-resources-with-helm" aria-label="이 절의 링크">#</a></h2>
+<p>차트의 기본값은 <code>small</code>입니다. <code>small</code>, <code>medium</code>, <code>large</code> 중에서 선택하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">resourceTier</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">medium</span>
+</code></pre></div>
+<p>LangSmith 0.17에서는 계층의 캐시 크기가 생성된 클레임의 용량이 됩니다. 0.16에서는 <code>ephemeral-storage</code> 요청과 한도이며, 생성된 <code>emptyDir</code>의 크기도 정합니다. 레플리카 수와 오토스케일링은 따로 구성합니다.</p>
+<p>구성 요소에 <code>resources</code> 블록을 명시하면 계층의 CPU와 메모리를 대체합니다. 0.17에서는 캐시 크기가 바뀌지 않으므로, 이를 바꾸려면 다른 계층을 고르거나 <code>deployment.volumes</code>를 재정의하세요. 로컬 SSD 값은 <a href="https://docs.langchain.com/langsmith/self-host-smithdb-infrastructure#cache-storage">캐시 스토리지</a>를 참고하세요.</p>
+<p>현재 값과 차트 세부 정보는 <a href="https://github.com/langchain-ai/helm/tree/main/charts/langsmith#smithdb-resource-tiers">SmithDB 리소스 계층</a>을 참고하세요.</p>
+<details class="note">
+<summary>명시적 리소스 구성 예시</summary>
+<p>이 예시는 쿼리 구성 요소를 medium 계층 크기로 재정의합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">LangSmith 0.17</label><label for="__tabbed_1_2">LangSmith 0.16</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>캐시 클레임은 계층 크기로 유지됩니다. 이 값은 노드 스토리지를 요청하지 않습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">resourceTier</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">medium</span>
+<span class="w">  </span><span class="nt">query</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"28"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"48Gi"</span>
+<span class="w">        </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"28"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"48Gi"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>스토리지 한도는 기본 <code>emptyDir</code>의 크기도 정합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">resourceTier</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">medium</span>
+<span class="w">  </span><span class="nt">query</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"28"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"48Gi"</span>
+<span class="w">          </span><span class="nt">ephemeral-storage</span><span class="p">:</span><span class="w"> </span><span class="s">"200Gi"</span>
+<span class="w">        </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"28"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"48Gi"</span>
+<span class="w">          </span><span class="nt">ephemeral-storage</span><span class="p">:</span><span class="w"> </span><span class="s">"200Gi"</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</details>
+<h2 id="metastore-capacity">메타스토어 용량<a class="anchor" href="#metastore-capacity" aria-label="이 절의 링크">#</a></h2>
+<p>기준 계층은 SmithDB Kubernetes 워크로드만 다루며 PostgreSQL 메타스토어는 포함하지 않습니다. 전용 메타스토어에는 다음 시작점을 사용하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>계층</th>
+<th>vCPU</th>
+<th>메모리</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Small</td>
+<td>2</td>
+<td>16 GiB</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>4</td>
+<td>32 GiB</td>
+</tr>
+<tr>
+<td>Large</td>
+<td>8</td>
+<td>64 GiB</td>
+</tr>
+</tbody>
+</table></div>
+<p>제공자가 지원하는 PostgreSQL 인스턴스 형태 중 가장 가까운 것을 고르고, 롤아웃하는 동안 데이터베이스 리소스 사용량과 트랜잭션 지연 시간을 모니터링하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/self-host-smithdb-scale" rel="noopener">https://docs.langchain.com/langsmith/self-host-smithdb-scale</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#choose-a-deployment-mode">배포 모드 선택하기</a><a class="h3" href="#dedicated-query-services">전용 쿼리 서비스</a><a class="h2" href="#choose-and-scale-a-tier">계층 선택과 확장</a><a class="h3" href="#scale-with-keda-instead">대신 KEDA로 확장하기</a><a class="h2" href="#baseline-tiers">기준 계층</a><a class="h3" href="#unified-tiers">통합 계층</a><a class="h2" href="#configure-resources-with-helm">Helm으로 리소스 구성하기</a><a class="h2" href="#metastore-capacity">메타스토어 용량</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

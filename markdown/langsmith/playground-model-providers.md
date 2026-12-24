@@ -40,7 +40,7 @@ Amazon Bedrock은 세 가지 인증 방법을 지원합니다. 오래 유지되�
 
 !!! note
 
-    **[셀프 호스팅 LangSmith](https://docs.langchain.com/langsmith/self-hosted) 또는 GCP나 Azure의 [BYOC](https://docs.langchain.com/langsmith/byoc)에서는 사용할 수 없습니다.** 대신 접근 키나 Bedrock API 키를 사용하세요. BYOC AWS 데이터 플레인에서는 아래 단계 대신 [BYOC의 IAM 신뢰 엔터티](#iam-trusted-entity-on-byoc)를 따르세요.
+    **[셀프 호스팅 LangSmith](self-hosted.md) 또는 GCP나 Azure의 [BYOC](https://docs.langchain.com/langsmith/byoc)에서는 사용할 수 없습니다.** 대신 접근 키나 Bedrock API 키를 사용하세요. BYOC AWS 데이터 플레인에서는 아래 단계 대신 [BYOC의 IAM 신뢰 엔터티](#iam-trusted-entity-on-byoc)를 따르세요.
 
 IAM 신뢰 엔터티 인증에서는 AWS 계정에 IAM 역할을 만들고 LangSmith가 그 역할을 맡도록 허용합니다. LangSmith에는 접근 키가 저장되지 않습니다. 대신 LangSmith는 요청마다 [AWS STS](https://docs.aws.amazon.com/STS/latest/APIReference/welcome.html)를 사용해 역할을 맡습니다.
 
@@ -286,7 +286,7 @@ Azure OpenAI 제공자 구성에 엔드포인트, 배포 이름, API 버전을 �
 
 워크로드 아이덴티티 토큰은 포트 `443`의 HTTPS Azure AI와 Azure OpenAI 엔드포인트로 제한됩니다. 각 구성은 지원되는 Azure 클라우드인 퍼블릭, 미국 정부, 중국 중 하나를 사용해야 합니다. LangSmith는 유효하지 않은 엔드포인트와 Azure 클라우드를 섞은 구성을 거부합니다.
 
-AKS 배포에 대한 더 폭넓은 안내는 [Azure에서 LangSmith 셀프 호스팅하기](https://docs.langchain.com/langsmith/azure-self-hosted)를 참고하세요.
+AKS 배포에 대한 더 폭넓은 안내는 [Azure에서 LangSmith 셀프 호스팅하기](azure-self-hosted.md)를 참고하세요.
 
 ### 사용할 수 있는 모델
 
@@ -483,7 +483,7 @@ LangSmith 플레이그라운드에서 Gemini Enterprise Agent Platform 제공자
 
 #### 셀프 호스팅 LangSmith의 GKE 워크로드 아이덴티티
 
-GKE에서 실행되는 셀프 호스팅 LangSmith는 JSON 키 대신 Workload Identity Federation과 Application Default Credentials(ADC)를 사용할 수 있습니다. 키가 필요 없는 이 방법은 플레이그라운드, [Engine 채팅](https://docs.langchain.com/langsmith/ask-engine)(Helm에서는 `polly`), Insights, Fleet을 지원합니다. 각 워크로드 아이덴티티를 구성하려면 [GKE 워크로드 아이덴티티로 Vertex AI 인증하기](https://docs.langchain.com/langsmith/self-host-gke-vertex-ai-workload-identity)를 참고하세요.
+GKE에서 실행되는 셀프 호스팅 LangSmith는 JSON 키 대신 Workload Identity Federation과 Application Default Credentials(ADC)를 사용할 수 있습니다. 키가 필요 없는 이 방법은 플레이그라운드, [Engine 채팅](https://docs.langchain.com/langsmith/ask-engine)(Helm에서는 `polly`), Insights, Fleet을 지원합니다. 각 워크로드 아이덴티티를 구성하려면 [GKE 워크로드 아이덴티티로 Vertex AI 인증하기](self-host-gke-vertex-ai-workload-identity.md)를 참고하세요.
 
 ### 사용할 수 있는 모델
 

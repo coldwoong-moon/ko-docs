@@ -18,4 +18,4 @@ Authorization: Bearer $PHOENIX_ADMIN_SECRET
 
 API는 사용자, 프로젝트 등을 만들고, 업데이트하고, 삭제하는 엔드포인트를 제공합니다.
 
-자세한 내용은 [REST API](https://arize.com/docs/phoenix/sdk-api-reference/rest-api/overview)를 참고하세요.
+자세한 내용은 [REST API](../../sdk-api-reference/rest-api/overview.md)를 참고하세요.

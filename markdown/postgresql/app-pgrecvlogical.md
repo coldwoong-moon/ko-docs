@@ -118,7 +118,7 @@ pg_recvlogical은 SIGHUP 신호를 받으면 현재 출력 파일을 닫고 `--f
 
 `-d dbname`
 `--dbname=dbname`
-:   연결할 데이터베이스입니다. 이것이 자세히 무엇을 의미하는지는 동작의 설명을 참고하세요. `dbname`은 [연결 문자열](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNSTRING)일 수 있습니다. 그런 경우 연결 문자열 매개변수가 충돌하는 명령줄 옵션을 재정의합니다.
+:   연결할 데이터베이스입니다. 이것이 자세히 무엇을 의미하는지는 동작의 설명을 참고하세요. `dbname`은 [연결 문자열](libpq-connect.md#LIBPQ-CONNSTRING)일 수 있습니다. 그런 경우 연결 문자열 매개변수가 충돌하는 명령줄 옵션을 재정의합니다.
 
     이 매개변수는 `--create-slot`과 `--start`에 필요합니다.
 
@@ -160,7 +160,7 @@ pg_recvlogical은 SIGINT나 SIGTERM 신호로 종료되면 상태 0으로 종료
 
 ## 환경
 
-이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수를 사용합니다([32.15절](https://www.postgresql.org/docs/19/libpq-envars.html) 참고).
+이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수를 사용합니다([32.15절](libpq-envars.md) 참고).
 
 환경 변수 `PG_COLOR`는 진단 메시지에 색을 사용할지 여부를 지정합니다. 가능한 값은 `always`, `auto`, `never`입니다.
 

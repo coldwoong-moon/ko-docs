@@ -119,7 +119,7 @@ PostgreSQL은 많은 문자 집합 조합에 대해 서버와 클라이언트 �
     \encoding SJIS
     ```
 
--   libpq([32.11절](https://www.postgresql.org/docs/19/libpq-control.html))에는 클라이언트 인코딩을 제어하는 함수가 있습니다.
+-   libpq([32.11절](libpq-control.md))에는 클라이언트 인코딩을 제어하는 함수가 있습니다.
 
 -   `SET client_encoding TO`를 사용합니다. 다음 SQL 명령으로 클라이언트 인코딩을 설정할 수 있습니다.
 

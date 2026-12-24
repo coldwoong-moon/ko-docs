@@ -132,7 +132,7 @@ Claude Code나 Codex에서 `/mcp`로, 또는 `claude mcp list`로 확인하세�
 
 ### 에이전트가 할 수 있는 일
 
-[Phoenix REST API](https://arize.com/docs/phoenix/sdk-api-reference/rest-api/overview)가 할 수 있는 모든 일을 할 수 있으며, 에이전트는 필요한 작업을 한 번의 호출로 조합합니다. 다음을 시도해 보세요.
+[Phoenix REST API](../sdk-api-reference/rest-api/overview.md)가 할 수 있는 모든 일을 할 수 있으며, 에이전트는 필요한 작업을 한 번의 호출로 조합합니다. 다음을 시도해 보세요.
 
 ```text
 Which experiments ran on my agent-inputs dataset this week, and how did their scores compare?
@@ -189,7 +189,7 @@ claude mcp add --transport http phoenix http://localhost:6006/mcp \
 | `load_skill` | 해당 영역에서 작업하기 전에 Phoenix [스킬](developer-tools/skills.md)의 지시 불러오기 |
 | `load_skill_reference` | `load_skill`로 이미 불러온 스킬에서 참조 파일 불러오기 |
 
-카탈로그는 [Phoenix REST API](https://arize.com/docs/phoenix/sdk-api-reference/rest-api/overview)에서 생성되므로 항상 Phoenix 버전과 맞습니다. 이러한 작업과 함께 두 가지 쿼리 표면이 있습니다. `describeSqlSchema`와 `executeSql`은 텔레메트리, 데이터셋, 실험에 대해 읽기 전용 분석 SQL을 실행하고, `describeGraphqlSchema`와 `executeGraphqlQuery`는 Phoenix의 GraphQL 스키마에 읽기 전용 쿼리를 실행해 REST API가 다루지 않는 데이터에 접근합니다. 쓰기가 가능한 배포에서는 `executeGraphqlMutation`이 GraphQL 뮤테이션도 실행합니다. [보안](#security-and-troubleshooting)을 참고하세요. `execute`는 Pydantic의 샌드박스 인터프리터인 [Monty](https://github.com/pydantic/monty)에서 Python을 실행합니다. 제한은 [보안](#security-and-troubleshooting)을 참고하세요. `PHOENIX_ENABLE_MCP_CODE_MODE=false`는 코드 모드를 끄고 각 작업을 자체 도구로 노출합니다.
+카탈로그는 [Phoenix REST API](../sdk-api-reference/rest-api/overview.md)에서 생성되므로 항상 Phoenix 버전과 맞습니다. 이러한 작업과 함께 두 가지 쿼리 표면이 있습니다. `describeSqlSchema`와 `executeSql`은 텔레메트리, 데이터셋, 실험에 대해 읽기 전용 분석 SQL을 실행하고, `describeGraphqlSchema`와 `executeGraphqlQuery`는 Phoenix의 GraphQL 스키마에 읽기 전용 쿼리를 실행해 REST API가 다루지 않는 데이터에 접근합니다. 쓰기가 가능한 배포에서는 `executeGraphqlMutation`이 GraphQL 뮤테이션도 실행합니다. [보안](#security-and-troubleshooting)을 참고하세요. `execute`는 Pydantic의 샌드박스 인터프리터인 [Monty](https://github.com/pydantic/monty)에서 Python을 실행합니다. 제한은 [보안](#security-and-troubleshooting)을 참고하세요. `PHOENIX_ENABLE_MCP_CODE_MODE=false`는 코드 모드를 끄고 각 작업을 자체 도구로 노출합니다.
 
 ### 스킬
 

@@ -62,7 +62,7 @@ psql은 PostgreSQL의 터미널 기반 프런트엔드입니다. 쿼리를 대�
 
 <a id="APP-PSQL-OPTION-DBNAME"></a>`-d dbname`
 `--dbname=dbname`
-:   연결할 데이터베이스의 이름을 지정합니다. 이는 명령줄에서 옵션이 아닌 첫 번째 인수로 `dbname`을 지정하는 것과 동등합니다. `dbname`은 [연결 문자열](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNSTRING)일 수 있습니다. 이 경우 연결 문자열 매개변수가 충돌하는 모든 명령줄 옵션을 재정의합니다.
+:   연결할 데이터베이스의 이름을 지정합니다. 이는 명령줄에서 옵션이 아닌 첫 번째 인수로 `dbname`을 지정하는 것과 동등합니다. `dbname`은 [연결 문자열](libpq-connect.md#LIBPQ-CONNSTRING)일 수 있습니다. 이 경우 연결 문자열 매개변수가 충돌하는 모든 명령줄 옵션을 재정의합니다.
 
 <a id="APP-PSQL-OPTION-ECHO-QUERIES"></a>`-e`
 `--echo-queries`
@@ -209,7 +209,7 @@ psql은 정상적으로 끝나면 셸에 0을 반환하고, 자체적인 치명�
 
 psql은 일반적인 PostgreSQL 클라이언트 애플리케이션입니다. 데이터베이스에 연결하려면 대상 데이터베이스의 이름, 서버의 호스트 이름과 포트 번호, 연결에 사용할 데이터베이스 사용자 이름을 알아야 합니다. 이 매개변수들은 각각 명령줄 옵션 `-d`, `-h`, `-p`, `-U`로 psql에 알려 줄 수 있습니다. 어떤 옵션에도 속하지 않는 인수가 발견되면 데이터베이스 이름으로 해석됩니다(데이터베이스 이름이 이미 주어졌으면 데이터베이스 사용자 이름으로 해석됩니다). 이 옵션들이 모두 필요한 것은 아니며 유용한 기본값이 있습니다. 호스트 이름을 생략하면 psql은 Unix 도메인 소켓을 통해 로컬 호스트의 서버에 연결하고, Windows에서는 TCP/IP를 통해 `localhost`에 연결합니다. 기본 포트 번호는 컴파일할 때 결정됩니다. 데이터베이스 서버가 같은 기본값을 사용하므로 대부분의 경우 포트를 지정하지 않아도 됩니다. 기본 데이터베이스 사용자 이름은 운영 체제 사용자 이름입니다. 데이터베이스 사용자 이름이 결정되면 이를 기본 데이터베이스 이름으로 사용합니다. 아무 데이터베이스 사용자 이름으로 아무 데이터베이스에나 연결할 수 있는 것은 아니라는 점에 유의하세요. 접근 권한에 관해서는 데이터베이스 관리자가 알려 주었을 것입니다.
 
-기본값이 맞지 않으면 환경 변수 `PGDATABASE`, `PGHOST`, `PGPORT`, `PGUSER`를 적절한 값으로 설정하여 입력을 줄일 수 있습니다. (추가 환경 변수는 [32.15절](https://www.postgresql.org/docs/19/libpq-envars.html)을 참고하세요.) 비밀번호를 매번 입력하지 않도록 `~/.pgpass` 파일을 두는 것도 편리합니다. 자세한 정보는 [32.16절](https://www.postgresql.org/docs/19/libpq-pgpass.html)을 참고하세요.
+기본값이 맞지 않으면 환경 변수 `PGDATABASE`, `PGHOST`, `PGPORT`, `PGUSER`를 적절한 값으로 설정하여 입력을 줄일 수 있습니다. (추가 환경 변수는 [32.15절](libpq-envars.md)을 참고하세요.) 비밀번호를 매번 입력하지 않도록 `~/.pgpass` 파일을 두는 것도 편리합니다. 자세한 정보는 [32.16절](libpq-pgpass.md)을 참고하세요.
 
 연결 매개변수를 지정하는 또 다른 방법은 데이터베이스 이름 대신 사용하는 `conninfo` 문자열이나 URI입니다. 이 메커니즘을 사용하면 연결을 매우 폭넓게 제어할 수 있습니다. 예를 들면 다음과 같습니다.
 
@@ -218,7 +218,7 @@ $ psql "service=myservice sslmode=require"
 $ psql postgresql://dbmaster:5433/mydb?sslmode=require
 ```
 
-이 방법으로 [32.18절](https://www.postgresql.org/docs/19/libpq-ldap.html)에서 설명하는 대로 연결 매개변수 조회에 LDAP를 사용할 수도 있습니다. 사용할 수 있는 모든 연결 옵션에 관한 자세한 정보는 [32.1.2절](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-PARAMKEYWORDS)을 참고하세요.
+이 방법으로 [32.18절](libpq-ldap.md)에서 설명하는 대로 연결 매개변수 조회에 LDAP를 사용할 수도 있습니다. 사용할 수 있는 모든 연결 옵션에 관한 자세한 정보는 [32.1.2절](libpq-connect.md#LIBPQ-PARAMKEYWORDS)을 참고하세요.
 
 어떤 이유로든(예: 권한 부족, 대상 호스트에서 서버가 실행되고 있지 않음 등) 연결할 수 없으면 psql은 오류를 반환하고 종료합니다.
 
@@ -295,7 +295,7 @@ psql 명령의 형식은 백슬래시 바로 뒤에 명령 동사가 오고 그 
     이 명령은 단순 쿼리 프로토콜을 사용하는 일반적인 psql 작동과 달리 확장 쿼리 프로토콜([54.1.2절](https://www.postgresql.org/docs/19/protocol-overview.html#PROTOCOL-QUERY-CONCEPTS) 참고)을 사용하게 합니다. 따라서 이 명령은 psql에서 확장 쿼리 프로토콜을 테스트하는 데 유용할 수 있습니다.
 
 <a id="APP-PSQL-META-COMMAND-C-LC"></a>`\c` 또는 `\connect [ -reuse-previous=on|off ] [ dbname [ username ] [ host ] [ port ] | conninfo ]`
-:   PostgreSQL 서버에 대한 새 연결을 맺습니다. 사용할 연결 매개변수는 위치 구문(데이터베이스 이름, 사용자, 호스트, 포트 가운데 하나 이상)이나 [32.1.1절](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNSTRING)에 자세히 설명된 `conninfo` 연결 문자열을 사용하여 지정할 수 있습니다. 인수가 주어지지 않으면 이전과 같은 매개변수를 사용하여 새 연결을 맺습니다.
+:   PostgreSQL 서버에 대한 새 연결을 맺습니다. 사용할 연결 매개변수는 위치 구문(데이터베이스 이름, 사용자, 호스트, 포트 가운데 하나 이상)이나 [32.1.1절](libpq-connect.md#LIBPQ-CONNSTRING)에 자세히 설명된 `conninfo` 연결 문자열을 사용하여 지정할 수 있습니다. 인수가 주어지지 않으면 이전과 같은 매개변수를 사용하여 새 연결을 맺습니다.
 
     `dbname`, `username`, `host`, `port` 가운데 어느 것이든 `-`로 지정하는 것은 그 매개변수를 생략하는 것과 동등합니다.
 
@@ -317,7 +317,7 @@ psql 명령의 형식은 백슬래시 바로 뒤에 명령 동사가 오고 그 
 :   쿼리 결과로 출력되는 모든 테이블의 제목을 설정하거나 그러한 제목을 설정 해제합니다. 이 명령은 `\pset title title`과 동등합니다. (이 명령의 이름은 "caption"에서 유래했습니다. 예전에는 HTML 테이블의 캡션을 설정하는 데만 사용되었기 때문입니다.)
 
 <a id="APP-PSQL-META-COMMAND-CD"></a>`\cd [ directory ]`
-:   현재 작업 디렉터리를 `directory`로 변경합니다. 인수가 없으면 현재 사용자의 홈 디렉터리로 변경합니다. 홈 디렉터리를 찾는 방법에 관한 자세한 내용은 [32.16절](https://www.postgresql.org/docs/19/libpq-pgpass.html)을 참고하세요.
+:   현재 작업 디렉터리를 `directory`로 변경합니다. 인수가 없으면 현재 사용자의 홈 디렉터리로 변경합니다. 홈 디렉터리를 찾는 방법에 관한 자세한 내용은 [32.16절](libpq-pgpass.md)을 참고하세요.
 
     !!! tip "Tip"
 
@@ -975,7 +975,7 @@ psql 명령의 형식은 백슬래시 바로 뒤에 명령 동사가 오고 그 
 `\flushrequest`
 `\flush`
 `\getresults [ number_results ]`
-:   이 명령 그룹은 SQL 문의 파이프라이닝을 구현합니다. 파이프라인은 `\startpipeline`으로 시작하고 `\endpipeline`으로 끝나야 합니다. 그 사이에 임의 개수의 `\syncpipeline` 명령이 있을 수 있으며, 이 명령은 진행 중인 파이프라인을 끝내거나 전송 버퍼를 비우지 않고 [동기화 메시지](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)를 보냅니다. 파이프라인 모드에서는 이전 문의 결과를 기다리지 않고 문을 서버로 보냅니다. 자세한 내용은 [32.5절](https://www.postgresql.org/docs/19/libpq-pipeline-mode.html)을 참고하세요.
+:   이 명령 그룹은 SQL 문의 파이프라이닝을 구현합니다. 파이프라인은 `\startpipeline`으로 시작하고 `\endpipeline`으로 끝나야 합니다. 그 사이에 임의 개수의 `\syncpipeline` 명령이 있을 수 있으며, 이 명령은 진행 중인 파이프라인을 끝내거나 전송 버퍼를 비우지 않고 [동기화 메시지](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)를 보냅니다. 파이프라인 모드에서는 이전 문의 결과를 기다리지 않고 문을 서버로 보냅니다. 자세한 내용은 [32.5절](libpq-pipeline-mode.md)을 참고하세요.
 
     파이프라인이 진행되는 동안 실행되는 모든 쿼리는 확장 쿼리 프로토콜을 사용합니다. 쿼리는 세미콜론으로 끝나면 파이프라인에 추가됩니다. 진행 중인 파이프라인에서 메타 명령 `\bind`, `\bind_named`, `\close_prepared`, `\parse`를 사용할 수 있습니다. 파이프라인이 진행되는 동안 `\sendpipeline`은 현재 쿼리 버퍼를 파이프라인에 추가합니다. `\g`, `\gx`, `\gdesc`와 같은 다른 메타 명령은 파이프라인 모드에서 허용되지 않습니다.
 
@@ -1410,7 +1410,7 @@ $endif
 `PGHOST`
 `PGPORT`
 `PGUSER`
-:   기본 연결 매개변수입니다([32.15절](https://www.postgresql.org/docs/19/libpq-envars.html) 참고).
+:   기본 연결 매개변수입니다([32.15절](libpq-envars.md) 참고).
 
 <a id="APP-PSQL-ENVIRONMENT-PG-COLOR"></a>`PG_COLOR`
 :   진단 메시지에 색상을 사용할지 지정합니다. 가능한 값은 `always`, `auto`, `never`입니다.
@@ -1449,7 +1449,7 @@ $endif
 <a id="APP-PSQL-ENVIRONMENT-TMPDIR"></a>`TMPDIR`
 :   임시 파일을 저장하는 디렉터리입니다. 기본값은 `/tmp`입니다.
 
-이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수도 사용합니다([32.15절](https://www.postgresql.org/docs/19/libpq-envars.html) 참고).
+이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수도 사용합니다([32.15절](libpq-envars.md) 참고).
 
 ## 파일
 

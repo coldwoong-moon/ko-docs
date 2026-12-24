@@ -114,6 +114,6 @@ LiveKit Agents의 내장 OpenTelemetry 스팬을 Phoenix로 보내 음성 및 �
 
 ## 관련 문서
 
-- **[Pipecat](https://arize.com/docs/phoenix/integrations/agent-frameworks/pipecat)**
+- **[Pipecat](pipecat.md)**
 
 - **[OpenAI](../llm-providers/openai.md)**

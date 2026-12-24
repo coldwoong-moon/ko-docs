@@ -9,7 +9,7 @@ LangSmith는 두 가지 대시보드 유형을 제공합니다.
 - **미리 만들어진 대시보드**: 모든 [에이전트 환경](agent-environments.md)에 대해 자동으로 생성됩니다.
 - **사용자 지정 대시보드**: 필요에 맞게 설정할 수 있는 차트 모음입니다. [플랫폼 설정](platform-setup.md)에 따라 두 가지 환경이 제공됩니다.
 
-    - [**사용자 지정 대시보드**](#custom-dashboards): LangSmith Cloud US와 [SmithDB를 쿼리](https://docs.langchain.com/langsmith/self-host-smithdb-features)하는 LangSmith Self-hosted 설치에서 사용할 수 있습니다.
+    - [**사용자 지정 대시보드**](#custom-dashboards): LangSmith Cloud US와 [SmithDB를 쿼리](self-host-smithdb-features.md)하는 LangSmith Self-hosted 설치에서 사용할 수 있습니다.
     - [**사용자 지정 대시보드(레거시)**](#custom-dashboards-legacy): LangSmith Cloud EU/APAC과 ClickHouse를 쿼리하는 LangSmith Self-hosted 설치에서 사용할 수 있습니다.
 
 ## 미리 만들어진 대시보드
@@ -43,7 +43,7 @@ LangSmith는 두 가지 대시보드 유형을 제공합니다.
 
 !!! note
 
-    LangSmith [Cloud](https://docs.langchain.com/langsmith/cloud) US와 [SmithDB를 쿼리](https://docs.langchain.com/langsmith/self-host-smithdb-install#step-6-switch-queries-to-smithdb)하는 LangSmith [Self-hosted](https://docs.langchain.com/langsmith/self-hosted) 설치에서 사용할 수 있습니다.
+    LangSmith [Cloud](https://docs.langchain.com/langsmith/cloud) US와 [SmithDB를 쿼리](https://docs.langchain.com/langsmith/self-host-smithdb-install#step-6-switch-queries-to-smithdb)하는 LangSmith [Self-hosted](self-hosted.md) 설치에서 사용할 수 있습니다.
 
 에이전트에 가장 중요한 지표를 추적하는 맞춤형 차트 모음을 만듭니다.
 
@@ -178,7 +178,7 @@ LangSmith는 두 가지 대시보드 유형을 제공합니다.
 
 !!! note
 
-    LangSmith [Cloud](https://docs.langchain.com/langsmith/cloud) EU/APAC 고객과 ClickHouse를 쿼리하는 LangSmith [Self-hosted](https://docs.langchain.com/langsmith/self-hosted) 설치에서 사용할 수 있습니다.
+    LangSmith [Cloud](https://docs.langchain.com/langsmith/cloud) EU/APAC 고객과 ClickHouse를 쿼리하는 LangSmith [Self-hosted](self-hosted.md) 설치에서 사용할 수 있습니다.
 
 에이전트에 가장 중요한 지표를 추적하는 맞춤형 차트 모음을 만듭니다.
 

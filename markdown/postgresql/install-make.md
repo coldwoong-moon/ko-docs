@@ -235,7 +235,7 @@ su - postgres
 :   GSSAPI 인증을 지원하도록 빌드합니다. GSSAPI를 사용하려면 MIT Kerberos가 설치되어 있어야 합니다. 많은 시스템에서 GSSAPI 시스템(MIT Kerberos 설치의 일부)은 기본적으로 검색되는 위치(예: `/usr/include`, `/usr/lib`)에 설치되어 있지 않으므로, 이 옵션과 함께 `--with-includes`와 `--with-libraries` 옵션을 사용해야 합니다. `configure`는 진행하기 전에 필요한 헤더 파일과 라이브러리를 검사하여 GSSAPI 설치가 충분한지 확인합니다.
 
 <a id="CONFIGURE-OPTION-WITH-LDAP"></a>`--with-ldap`
-:   인증과 연결 매개변수 조회에 LDAP를 지원하도록 빌드합니다(자세한 내용은 [32.18절](https://www.postgresql.org/docs/19/libpq-ldap.html)과 [20.10절](auth-ldap.md) 참고). Unix에서는 OpenLDAP 패키지가 설치되어 있어야 합니다. Windows에서는 기본 WinLDAP 라이브러리를 사용합니다. `configure`는 진행하기 전에 필요한 헤더 파일과 라이브러리를 검사하여 OpenLDAP 설치가 충분한지 확인합니다.
+:   인증과 연결 매개변수 조회에 LDAP를 지원하도록 빌드합니다(자세한 내용은 [32.18절](libpq-ldap.md)과 [20.10절](auth-ldap.md) 참고). Unix에서는 OpenLDAP 패키지가 설치되어 있어야 합니다. Windows에서는 기본 WinLDAP 라이브러리를 사용합니다. `configure`는 진행하기 전에 필요한 헤더 파일과 라이브러리를 검사하여 OpenLDAP 설치가 충분한지 확인합니다.
 
 <a id="CONFIGURE-OPTION-WITH-PAM"></a>`--with-pam`
 :   PAM(Pluggable Authentication Modules)을 지원하도록 빌드합니다.
@@ -282,10 +282,10 @@ su - postgres
     일반적이지 않은 위치에 있는 libxml2 설치를 사용하려면 `pkg-config` 관련 환경 변수를 설정하거나(해당 문서 참고), 환경 변수 `XML2_CONFIG`가 그 libxml2 설치에 속한 `xml2-config` 프로그램을 가리키도록 설정하거나, `XML2_CFLAGS`와 `XML2_LIBS` 변수를 설정할 수 있습니다. (`pkg-config`가 설치되어 있다면, 그것이 판단한 libxml2의 위치를 재정의하려면 `XML2_CONFIG`를 설정하거나 `XML2_CFLAGS`와 `XML2_LIBS`를 모두 비어 있지 않은 문자열로 설정해야 합니다.)
 
 <a id="CONFIGURE-OPTION-WITH-LIBXSLT"></a>`--with-libxslt`
-:   libxslt를 사용하여 빌드하며, [xml2](https://www.postgresql.org/docs/19/xml2.html) 모듈이 XML의 XSL 변환을 수행할 수 있게 합니다. `--with-libxml`도 함께 지정해야 합니다.
+:   libxslt를 사용하여 빌드하며, [xml2](xml2.md) 모듈이 XML의 XSL 변환을 수행할 수 있게 합니다. `--with-libxml`도 함께 지정해야 합니다.
 
 <a id="CONFIGURE-OPTION-WITH-SEPGSQL"></a>`--with-selinux`
-:   SElinux를 지원하도록 빌드하며, [sepgsql](https://www.postgresql.org/docs/19/sepgsql.html) 확장을 활성화합니다.
+:   SElinux를 지원하도록 빌드하며, [sepgsql](sepgsql.md) 확장을 활성화합니다.
 
 ### 17.3.3.3. 기능 비활성화 {#CONFIGURE-OPTIONS-ANTI-FEATURES}
 

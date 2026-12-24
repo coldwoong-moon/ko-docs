@@ -46,7 +46,7 @@ CREATE SERVER [ IF NOT EXISTS ] server_name [ TYPE 'server_type' ] [ VERSION 'se
 
 ## 참고
 
-[dblink](https://www.postgresql.org/docs/19/dblink.html) 모듈을 사용할 때 외부 서버의 이름을 [dblink_connect](https://www.postgresql.org/docs/19/contrib-dblink-connect.html) 함수의 인수로 사용하여 연결 매개변수를 나타낼 수 있습니다. 이런 방식으로 사용하려면 외부 서버에 대한 `USAGE` 권한이 있어야 합니다.
+[dblink](dblink.md) 모듈을 사용할 때 외부 서버의 이름을 [dblink_connect](contrib-dblink-connect.md) 함수의 인수로 사용하여 연결 매개변수를 나타낼 수 있습니다. 이런 방식으로 사용하려면 외부 서버에 대한 `USAGE` 권한이 있어야 합니다.
 
 외부 서버가 정렬 푸시다운을 지원하면 로컬 서버와 정렬 순서가 같아야 합니다.
 

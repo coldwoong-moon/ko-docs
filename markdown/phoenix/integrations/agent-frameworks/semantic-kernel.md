@@ -102,6 +102,6 @@ OpenLIT의 OpenTelemetry 스팬을 OpenInference로 변환해 Python Semantic Ke
 
 ## 관련 문서
 
-- **[OpenLIT](https://arize.com/docs/phoenix/integrations/agent-frameworks/openlit)**
+- **[OpenLIT](openlit.md)**
 
 - **[OpenAI](../llm-providers/openai.md)**

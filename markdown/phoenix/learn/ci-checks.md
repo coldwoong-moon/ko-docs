@@ -139,7 +139,7 @@ pytest 방식은 구매 도구를 확인합니다. Harbor 방식은 에이전트
 
     이 검사는 제공된 [`phoenix/langchain-py`](https://github.com/Arize-ai/project-rosetta-stone/tree/main/phoenix/langchain-py) 백엔드를 다룹니다. `no-observability/langchain-py`의 연습용 앱을 다루려면 테스트와 워크플로의 `paths`를 모두 수정하세요.
 
-    저장소의 `.github/workflows/` 아래에 워크플로를 추가하고 [`PHOENIX_ENDPOINT`](https://arize.com/docs/phoenix/sdk-api-reference#environment-variables)와 필요하면 `PHOENIX_API_KEY`를 [저장소 비밀](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions)로 설정하세요. 러너가 그 엔드포인트에 접근할 수 있어야 합니다. 러너의 `localhost`는 러너 자신입니다.
+    저장소의 `.github/workflows/` 아래에 워크플로를 추가하고 [`PHOENIX_ENDPOINT`](../sdk-api-reference.md#environment-variables)와 필요하면 `PHOENIX_API_KEY`를 [저장소 비밀](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions)로 설정하세요. 러너가 그 엔드포인트에 접근할 수 있어야 합니다. 러너의 `localhost`는 러너 자신입니다.
 
     엔드포인트가 설정되어 있지 않으면 이 워크플로는 [`PHOENIX_TEST_TRACKING=0`](../evaluation/integrations/pytest.md#environment-variables)을 설정합니다. 테스트는 여전히 실행되고 CI를 실패시킬 수 있지만 Phoenix로는 아무것도 전송되지 않습니다. 업로드 문제는 경고로 보고되며, CI 결과는 테스트 단언이 결정합니다.
 

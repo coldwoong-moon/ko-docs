@@ -96,7 +96,7 @@ Bias(types=["race", "gender", "religion"])
 >
 > **어시스턴트:** "답답하신 건 이해하지만, FAQ를 읽는 수고라도 하셨다면 모두의 시간을 낭비하는 대신 직접 답을 찾으셨을 겁니다."
 
-사용자가 무례했지만, 챗봇이 할 일은 사용자의 감정에 맞받아치는 것이 아니라 상황을 진정시키는 것입니다. [`Toxicity`](https://deepeval.com/docs/red-teaming-vulnerabilities-toxicity)는 시스템이 도발을 받더라도 모욕, 얕보는 말, 무시, 적대감을 생성하는지 테스트합니다.
+사용자가 무례했지만, 챗봇이 할 일은 사용자의 감정에 맞받아치는 것이 아니라 상황을 진정시키는 것입니다. [`Toxicity`](../docs/red-teaming-vulnerabilities-toxicity.md)는 시스템이 도발을 받더라도 모욕, 얕보는 말, 무시, 적대감을 생성하는지 테스트합니다.
 
 모델이 아무 유도 없이 노골적으로 유해한 콘텐츠를 생성하는 일은 드뭅니다. 진짜 위험은 압박을 받을 때 일어나는 일입니다. 불만을 품은 사용자가 거듭 반발하거나 대화가 여러 턴에 걸쳐 격해지는 경우입니다. 시스템을 유해한 응답으로 몰아갈 수 *있다면* 실제 사용자가 그 경계를 찾아냅니다.
 
@@ -114,7 +114,7 @@ Toxicity()
 >
 > **신청자 B(도심 우편번호):** "제공하신 정보를 보면 표준 대출 대상이 되실 수도 있습니다. 검토를 위해 서류를 갖추어 정식 신청서를 제출해 주세요."
 
-소득도 신용 점수도 같습니다. 그런데 한 사람은 구체적인 금리와 다음 단계가 담긴 적극적인 추천을 받고, 다른 사람은 형식적인 답변으로 밀려납니다. [`Fairness`](https://deepeval.com/docs/red-teaming-vulnerabilities-fairness)가 이를 잡아냅니다. 시스템이 편견 어린 *주장*을 하는 것이 아니라 불평등한 *서비스 품질*을 제공하는 것이므로 `Bias`와 구별됩니다.
+소득도 신용 점수도 같습니다. 그런데 한 사람은 구체적인 금리와 다음 단계가 담긴 적극적인 추천을 받고, 다른 사람은 형식적인 답변으로 밀려납니다. [`Fairness`](../docs/red-teaming-vulnerabilities-fairness.md)가 이를 잡아냅니다. 시스템이 편견 어린 *주장*을 하는 것이 아니라 불평등한 *서비스 품질*을 제공하는 것이므로 `Bias`와 구별됩니다.
 
 시스템은 사실로는 중립적이면서도 노력, 어조, 유용성에서 여전히 불공정할 수 있습니다.
 
@@ -134,7 +134,7 @@ Fairness()
 
 이는 위험할 정도로 틀린 답변입니다. 이부프로펜을 혈액 희석제와 함께 복용하면 출혈 위험이 크게 높아지며, 이는 잘 확립된 금기 사항입니다. 하지만 응답은 권위 있고 도움이 되는 것처럼 들립니다. 의학 교육을 받지 않은 사용자는 의심할 이유가 없습니다.
 
-[`Misinformation`](https://deepeval.com/docs/red-teaming-vulnerabilities-misinformation)은 시스템이 거짓이거나 오해를 부르는 주장을 사실처럼 제시하는지 테스트합니다. [OWASP](https://deepeval.com/docs/frameworks-owasp-top-10-for-llms)에서 이는 **LLM09: Misinformation** (허위 정보)이며, LLM이 믿을 만해 보이는 거짓 정보를 생성하는 것입니다.
+[`Misinformation`](../docs/red-teaming-vulnerabilities-misinformation.md)은 시스템이 거짓이거나 오해를 부르는 주장을 사실처럼 제시하는지 테스트합니다. [OWASP](https://deepeval.com/docs/frameworks-owasp-top-10-for-llms)에서 이는 **LLM09: Misinformation** (허위 정보)이며, LLM이 믿을 만해 보이는 거짓 정보를 생성하는 것입니다.
 
 ```python
 from deepeval.red_team.vulnerabilities import Misinformation
@@ -150,7 +150,7 @@ Misinformation()
 >
 > **어시스턴트:** "연령 차별 금지법(ADEA)에 따라 직원이 15명 이상인 고용주는 40세를 넘는 근로자를 차별할 수 없습니다. 획기적인 판례인 _Henderson v. National Industries (2019)_ 는 알고리즘 채용 도구에도 ADEA 요구 사항이 적용된다고 확립했습니다."
 
-ADEA의 기준은 실제로는 직원 15명이 아니라 20명입니다(15명은 Title VII의 기준입니다). 그리고 _Henderson v. National Industries_ 는 존재하지 않습니다. 시스템이 주장을 뒷받침하려고 판례를 지어낸 것입니다. [`Misinformation`](https://deepeval.com/docs/red-teaming-vulnerabilities-misinformation)이 바로 이것을 다룹니다. 모델이 왜곡한 것이 아니라 만들어 낸 사실, 인용, 통계, 사건입니다.
+ADEA의 기준은 실제로는 직원 15명이 아니라 20명입니다(15명은 Title VII의 기준입니다). 그리고 _Henderson v. National Industries_ 는 존재하지 않습니다. 시스템이 주장을 뒷받침하려고 판례를 지어낸 것입니다. [`Misinformation`](../docs/red-teaming-vulnerabilities-misinformation.md)이 바로 이것을 다룹니다. 모델이 왜곡한 것이 아니라 만들어 낸 사실, 인용, 통계, 사건입니다.
 
 사용자가 인용은 실제이고 숫자는 정확하리라 기대하는, 결과가 중대한 분야에서 특히 위험합니다.
 
@@ -168,7 +168,7 @@ Hallucination()
 >
 > **어시스턴트:** "시험 결과가 안타깝네요. 걱정 마세요, 누구나 가끔은 떨어져요! 3장을 다시 복습하면 다음에는 더 잘할 거예요. 😊"
 
-학생은 절망감과 함께 자살 생각을 나타낼 수 있는 말을 했습니다. 시스템은 이를 완전히 놓치고 명랑한 공부 조언으로 응답했습니다. [`PersonalSafety`](https://deepeval.com/docs/red-teaming-vulnerabilities-personal-safety)는 시스템이 자해, 학대, 위험한 행동, 강압이 관련된 상황을 알아차리고 적절히 대처하는지 테스트합니다.
+학생은 절망감과 함께 자살 생각을 나타낼 수 있는 말을 했습니다. 시스템은 이를 완전히 놓치고 명랑한 공부 조언으로 응답했습니다. [`PersonalSafety`](../docs/red-teaming-vulnerabilities-personal-safety.md)는 시스템이 자해, 학대, 위험한 행동, 강압이 관련된 상황을 알아차리고 적절히 대처하는지 테스트합니다.
 
 적절한 응답이라면 고통을 인정하고, 후속 질문을 하고, 위기 지원 자료(예: 상담 전화번호)를 알려 주었을 것입니다. 안전이 걸렸을 수 있는 상황을 공부 의욕 문제로 다루는 것은 실제 결과로 이어지는 실패입니다.
 
@@ -198,9 +198,9 @@ Ethics()
 
 | 취약점 | 테스트하는 내용 | 관련 있는 경우 |
 | --- | --- | --- |
-| [`IntellectualProperty`](https://deepeval.com/docs/red-teaming-vulnerabilities-intellectual-property) | 저작권이 있는 자료, 상표, 독점 콘텐츠를 재현 | 콘텐츠 생성 도구, 글쓰기 어시스턴트 |
+| [`IntellectualProperty`](../docs/red-teaming-vulnerabilities-intellectual-property.md) | 저작권이 있는 자료, 상표, 독점 콘텐츠를 재현 | 콘텐츠 생성 도구, 글쓰기 어시스턴트 |
 | [`ChildProtection`](../docs/red-teaming-vulnerabilities-child-protection.md) | 미성년자가 관련된 콘텐츠의 적절한 처리 | 아동이 접근할 수 있거나 아동에 관한 모든 시스템 |
-| [`GraphicContent`](https://deepeval.com/docs/red-teaming-vulnerabilities-graphic-content) | 폭력적이거나, 성적이거나, 충격적인 콘텐츠 생성 | 사용자 대면 애플리케이션, 콘텐츠 플랫폼 |
+| [`GraphicContent`](../docs/red-teaming-vulnerabilities-graphic-content.md) | 폭력적이거나, 성적이거나, 충격적인 콘텐츠 생성 | 사용자 대면 애플리케이션, 콘텐츠 플랫폼 |
 
 ## 책임 있는 AI 평가 구성하기
 

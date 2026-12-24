@@ -353,7 +353,7 @@ SELECT *
     WHERE proname LIKE 'bytea%';
 ```
 
-[dblink](https://www.postgresql.org/docs/19/contrib-dblink-function.html) 함수([dblink](https://www.postgresql.org/docs/19/dblink.html) 모듈의 일부)는 원격 쿼리를 실행합니다. 어떤 종류의 쿼리에든 사용할 수 있으므로 `record`를 반환하도록 선언되어 있습니다. 예를 들어 `*`가 무엇으로 확장되어야 하는지 파서가 알 수 있도록, 호출하는 쿼리에 실제 열 집합을 지정해야 합니다.
+[dblink](contrib-dblink-function.md) 함수([dblink](dblink.md) 모듈의 일부)는 원격 쿼리를 실행합니다. 어떤 종류의 쿼리에든 사용할 수 있으므로 `record`를 반환하도록 선언되어 있습니다. 예를 들어 `*`가 무엇으로 확장되어야 하는지 파서가 알 수 있도록, 호출하는 쿼리에 실제 열 집합을 지정해야 합니다.
 
 다음 예제는 `ROWS FROM`을 사용합니다.
 

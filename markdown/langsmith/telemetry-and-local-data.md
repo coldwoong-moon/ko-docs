@@ -38,7 +38,7 @@ Agent Server를 (인메모리로든 Docker에서든) 실행할 때, 더 빠르�
 
 ### 독립 실행형 서버
 
-`langgraph up`은 로컬 패키지를 Docker 이미지로 빌드하고, API 서버, PostgreSQL 컨테이너, Redis 컨테이너의 세 컨테이너로 이루어진 [데이터 플레인](https://docs.langchain.com/langsmith/self-hosted)으로 서버를 실행합니다. 모든 영속 데이터(체크포인트, 어시스턴트 등)는 PostgreSQL 데이터베이스에 저장됩니다. Redis는 이벤트를 실시간으로 스트리밍하기 위한 pubsub 연결로 사용됩니다. 유효한 `LANGGRAPH_AES_KEY` 환경 변수를 설정하면 데이터베이스에 저장하기 전에 모든 체크포인트를 암호화할 수 있습니다. `langgraph.json`에서 체크포인트와 스레드 간 메모리의 [TTL](configure-ttl.md)을 지정해 데이터가 저장되는 기간을 제어할 수도 있습니다. 영속화된 모든 스레드, 메모리, 기타 데이터는 관련 API 엔드포인트를 통해 삭제할 수 있습니다.
+`langgraph up`은 로컬 패키지를 Docker 이미지로 빌드하고, API 서버, PostgreSQL 컨테이너, Redis 컨테이너의 세 컨테이너로 이루어진 [데이터 플레인](self-hosted.md)으로 서버를 실행합니다. 모든 영속 데이터(체크포인트, 어시스턴트 등)는 PostgreSQL 데이터베이스에 저장됩니다. Redis는 이벤트를 실시간으로 스트리밍하기 위한 pubsub 연결로 사용됩니다. 유효한 `LANGGRAPH_AES_KEY` 환경 변수를 설정하면 데이터베이스에 저장하기 전에 모든 체크포인트를 암호화할 수 있습니다. `langgraph.json`에서 체크포인트와 스레드 간 메모리의 [TTL](configure-ttl.md)을 지정해 데이터가 저장되는 기간을 제어할 수도 있습니다. 영속화된 모든 스레드, 메모리, 기타 데이터는 관련 API 엔드포인트를 통해 삭제할 수 있습니다.
 
 서버에 유효한 라이선스가 있는지 확인하고 실행된 실행(run)과 태스크의 수를 추적하기 위해 추가 API 호출이 이루어집니다. API 서버는 제공된 라이선스 키(또는 API 키)를 주기적으로 검증합니다.
 

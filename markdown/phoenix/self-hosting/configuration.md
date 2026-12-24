@@ -165,7 +165,7 @@ PHOENIX_API_KEY="your-api-key"
     `PHOENIX_COLLECTOR_ENDPOINT`는 값을 읽는 내보내기에 필요한 형태를 사용합니다.
 
     - TypeScript의 `register()`는 항상 OTLP/HTTP로 내보냅니다. 경로가 없으면 `/v1/traces`를 덧붙입니다.
-    - Python의 `register()`는 값에서 전송 방식을 고릅니다. Phoenix Cloud URL이나 경로가 있는 URL은 OTLP/HTTP를 사용하며, 경로가 없으면 `register()`가 `/v1/traces`를 덧붙입니다. 경로가 없는 URL은 같은 호스트의 `PHOENIX_GRPC_PORT`(기본값 `4317`)에 OTLP/gRPC를 사용합니다. `protocol` 인수는 이 선택을 재정의합니다. [프로토콜 선택](https://arize.com/docs/phoenix/sdk-api-reference/python/arize-phoenix-otel#protocol-selection)을 참고하세요.
+    - Python의 `register()`는 값에서 전송 방식을 고릅니다. Phoenix Cloud URL이나 경로가 있는 URL은 OTLP/HTTP를 사용하며, 경로가 없으면 `register()`가 `/v1/traces`를 덧붙입니다. 경로가 없는 URL은 같은 호스트의 `PHOENIX_GRPC_PORT`(기본값 `4317`)에 OTLP/gRPC를 사용합니다. `protocol` 인수는 이 선택을 재정의합니다. [프로토콜 선택](../sdk-api-reference/python/arize-phoenix-otel.md#protocol-selection)을 참고하세요.
 
     주어진 URL 그대로 POST하는 내보내기, 즉 `@mastra/arize`의 `ArizeExporter`나 단독 `OTLPTraceExporter`에는 *전체* OTLP/HTTP URL이 필요합니다. `PHOENIX_COLLECTOR_ENDPOINT`를 `/v1/traces`가 붙은 형태로 설정하거나, Mastra 예제처럼 내보내기를 생성하는 코드에서 그 URL을 만드세요(`` `${PHOENIX_COLLECTOR_ENDPOINT}/v1/traces` ``). `px` CLI와 API 클라이언트는 이 값에서 기본 URL을 추론할 때 접미사를 제거합니다.
 
@@ -200,7 +200,7 @@ PHOENIX_PROJECT=my-app
 
 - **프로세스 환경이 항상 우선합니다.** 환경에 이미 설정된 값은 파일이 재정의하지 않습니다.
 
-    *전역으로* 내보낸 엔드포인트 변수에 주의하세요. 셸 프로필에 있거나 [Claude Code 추적](https://arize.com/docs/phoenix/integrations/coding-agents/claude-code)으로 `~/.claude/settings.json`에 들어간 `PHOENIX_ENDPOINT`는 모든 디렉터리에 적용되어 프로젝트의 `.env.phoenix`를 가립니다. `px`나 클라이언트가 잘못된 Phoenix에 연결된다면 먼저 `echo $PHOENIX_ENDPOINT`를 확인하세요. 이런 변수는 필요한 세션이나 프로젝트로 범위를 한정하세요.
+    *전역으로* 내보낸 엔드포인트 변수에 주의하세요. 셸 프로필에 있거나 [Claude Code 추적](../integrations/coding-agents/claude-code.md)으로 `~/.claude/settings.json`에 들어간 `PHOENIX_ENDPOINT`는 모든 디렉터리에 적용되어 프로젝트의 `.env.phoenix`를 가립니다. `px`나 클라이언트가 잘못된 Phoenix에 연결된다면 먼저 `echo $PHOENIX_ENDPOINT`를 확인하세요. 이런 변수는 필요한 세션이나 프로젝트로 범위를 한정하세요.
 
 - **파일 이름은 `.env`가 아니라 `.env.phoenix`입니다.**
 - 자격 증명을 저장하기 전에 **무시 규칙에 추가하세요**. Phoenix 저장소는 이미 `.env.phoenix`를 git에서 무시합니다.

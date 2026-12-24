@@ -155,7 +155,7 @@ createuser는 연결 매개변수에 대해 다음 명령줄 인수도 받습니
 `PG_COLOR`
 :   진단 메시지에 색상을 사용할지 지정합니다. 가능한 값은 `always`, `auto`, `never`입니다.
 
-이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수도 사용합니다([32.15절](https://www.postgresql.org/docs/19/libpq-envars.html) 참고).
+이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수도 사용합니다([32.15절](libpq-envars.md) 참고).
 
 ## 진단
 

@@ -6,15 +6,15 @@ Docker 이미지를 빌드하고 컨트롤 플레인 UI를 사용해 셀프 호�
 
 !!! info
 
-    **이 가이드는** 인스턴스에서 [Agent Server 호스팅을 활성화](https://docs.langchain.com/langsmith/enable-self-hosted-agent-server)한 **셀프 호스팅 LangSmith 고객을 위한 것입니다**. 클라우드 고객은 [클라우드에 배포하기](deploy-to-cloud.md)를 참고하세요. 컨트롤 플레인이 없는 독립형 Agent Server는 [독립형 서버 셀프 호스팅하기](deploy-standalone-server.md)를 참고하세요.
+    **이 가이드는** 인스턴스에서 [Agent Server 호스팅을 활성화](enable-self-hosted-agent-server.md)한 **셀프 호스팅 LangSmith 고객을 위한 것입니다**. 클라우드 고객은 [클라우드에 배포하기](deploy-to-cloud.md)를 참고하세요. 컨트롤 플레인이 없는 독립형 Agent Server는 [독립형 서버 셀프 호스팅하기](deploy-standalone-server.md)를 참고하세요.
 
-이 가이드는 [컨트롤 플레인](control-plane.md)을 사용해 [셀프 호스팅](https://docs.langchain.com/langsmith/self-hosted) LangSmith 인스턴스에 애플리케이션을 배포하는 방법을 보여 줍니다. 컨트롤 플레인을 사용하면 로컬에서 Docker 이미지를 빌드하고, Kubernetes 클러스터가 접근할 수 있는 레지스트리에 푸시한 다음, [LangSmith UI](https://smith.langchain.com)로 배포합니다.
+이 가이드는 [컨트롤 플레인](control-plane.md)을 사용해 [셀프 호스팅](self-hosted.md) LangSmith 인스턴스에 애플리케이션을 배포하는 방법을 보여 줍니다. 컨트롤 플레인을 사용하면 로컬에서 Docker 이미지를 빌드하고, Kubernetes 클러스터가 접근할 수 있는 레지스트리에 푸시한 다음, [LangSmith UI](https://smith.langchain.com)로 배포합니다.
 
 ## 토폴로지
 
 기존 셀프 호스팅 LangSmith 인스턴스에서 Agent Server 호스팅을 활성화하면 컨트롤 플레인, 데이터 플레인 리스너, 클러스터에 Agent Server를 프로비저닝하는 오퍼레이터가 추가됩니다. 기본 LangSmith 플랫폼은 계속 관측 가능성, 평가, 프롬프트를 처리하고, 배포된 Agent Server는 이 플랫폼으로 트레이스를 보냅니다.
 
-Agent Server 호스팅을 활성화할 때 추가되는 구성 요소에 대한 자세한 내용은 [Agent Server 호스팅 활성화하기](https://docs.langchain.com/langsmith/enable-self-hosted-agent-server)를 참고하세요.
+Agent Server 호스팅을 활성화할 때 추가되는 구성 요소에 대한 자세한 내용은 [Agent Server 호스팅 활성화하기](enable-self-hosted-agent-server.md)를 참고하세요.
 
 ## 개요
 
@@ -29,7 +29,7 @@ Agent Server 호스팅을 활성화할 때 추가되는 구성 요소에 대한 
 
 이 가이드를 완료하기 전에 다음이 필요합니다.
 
-- 셀프 호스팅 LangSmith 인스턴스에서 [활성화된 Agent Server 호스팅](https://docs.langchain.com/langsmith/enable-self-hosted-agent-server).
+- 셀프 호스팅 LangSmith 인스턴스에서 [활성화된 Agent Server 호스팅](enable-self-hosted-agent-server.md).
 - Agent Server 호스팅이 활성화된 [LangSmith UI](https://smith.langchain.com)에 대한 접근 권한.
 - Kubernetes 클러스터에서 접근할 수 있는 컨테이너 레지스트리. 인증이 필요한 비공개 레지스트리를 사용한다면 인프라 설정의 일부로 이미지 풀 시크릿을 구성해야 합니다. [비공개 레지스트리 인증](#private-registry-authentication)을 참고하세요.
 
@@ -136,7 +136,7 @@ LangSmith UI에서 시작합니다.
 1. 셀프 호스팅 LangSmith 설치에서 라이선스 키를 업데이트하고 컨트롤 플레인이 이를 다시 로드하는지 확인합니다.
 
     - **Helm 값**: `config.apiKeySalt`가 설정되어 있는지 확인한 다음 `config.langsmithLicenseKey`를 업데이트하고 `helm upgrade`를 실행합니다.
-    - **기존 Kubernetes Secret**: `config.existingSecretName`이 지정하는 Secret에서 `api_key_salt`를 변경하지 않고 `langsmith_license_key`를 업데이트한 다음, 이를 읽는 LangSmith 워크로드를 다시 시작합니다. [설치에 기존 시크릿 사용하기](https://docs.langchain.com/langsmith/self-host-using-an-existing-secret#replace-the-license-key)를 참고하세요.
+    - **기존 Kubernetes Secret**: `config.existingSecretName`이 지정하는 Secret에서 `api_key_salt`를 변경하지 않고 `langsmith_license_key`를 업데이트한 다음, 이를 읽는 LangSmith 워크로드를 다시 시작합니다. [설치에 기존 시크릿 사용하기](self-host-using-an-existing-secret.md#replace-the-license-key)를 참고하세요.
     - **Mission Control**: **License & upgrades** 페이지에서 키를 업데이트합니다. [LangSmith 업그레이드와 라이선스 변경하기](https://docs.langchain.com/langsmith/self-hosted-mission-control#upgrade-langsmith-and-change-its-license)를 참고하세요.
 
 1. 컨트롤 플레인 파드의 롤아웃이 끝날 때까지 기다립니다.
@@ -155,7 +155,7 @@ LangSmith UI에서 시작합니다.
 
     **이 구성은 Agent Server별이 아니라 인프라 수준에서 이루어집니다.** 구성하고 나면 모든 Agent Server가 레지스트리 자격 증명을 자동으로 상속합니다.
 
-LangSmith Helm 차트의 `values.yaml` 파일에 `imagePullSecrets`를 구성하세요. 자세한 단계는 [Agent Server 호스팅 활성화 가이드](https://docs.langchain.com/langsmith/enable-self-hosted-agent-server)를 참고하세요.
+LangSmith Helm 차트의 `values.yaml` 파일에 `imagePullSecrets`를 구성하세요. 자세한 단계는 [Agent Server 호스팅 활성화 가이드](enable-self-hosted-agent-server.md)를 참고하세요.
 
 레지스트리 제공자별로 이미지 풀 시크릿을 만드는 자세한 단계는 [비공개 레지스트리에서 이미지 가져오기에 관한 Kubernetes 문서](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/)를 참고하세요.
 

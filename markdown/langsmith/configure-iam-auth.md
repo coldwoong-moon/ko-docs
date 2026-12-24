@@ -161,5 +161,5 @@ queue:
 - [독립형 서버 셀프 호스팅하기](deploy-standalone-server.md)
 - [셀프 호스팅 Agent Server 환경 변수](env-var-self-hosted.md)
 - [셀프 호스팅 플랫폼 기능](https://docs.langchain.com/langsmith/self-hosted-platform-features)
-- [배포별 ID](https://docs.langchain.com/langsmith/self-hosted-deployment-identities)
+- [배포별 ID](self-hosted-deployment-identities.md)
 - [확장을 위한 Agent Server 구성하기](agent-server-scale.md)

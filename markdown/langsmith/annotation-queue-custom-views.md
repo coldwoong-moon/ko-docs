@@ -12,7 +12,7 @@ Engine으로 사용자 지정 보기를 만들어 주석 대기열에서 실행�
 
 !!! note
 
-    사용자 지정 보기는 LangSmith Cloud에서 기본적으로 켜져 있습니다. 셀프 호스팅 LangSmith에서는 [Engine 채팅이 활성화된](https://docs.langchain.com/langsmith/self-host-insights-chat) v0.18 이상이 필요합니다.
+    사용자 지정 보기는 LangSmith Cloud에서 기본적으로 켜져 있습니다. 셀프 호스팅 LangSmith에서는 [Engine 채팅이 활성화된](self-host-insights-chat.md) v0.18 이상이 필요합니다.
 
 ## 요구 사항
 

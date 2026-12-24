@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gateway와 Upstream 관리하기 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../assets/code.css"></head>
+<body data-up="../../../../../" data-key="redis/develop/ai/context-engine/context-gateway/manage-gateways.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/context-engine/context-gateway/manage-gateways/" rel="noopener">영어 원문</a><a href="../../../../../markdown/redis/develop/ai/context-engine/context-gateway/manage-gateways.md">Markdown</a></div>
+<article><div><h1 id="manage-gateways-and-upstreams">Gateway와 Upstream 관리하기</h1>
+<p>Gateway를 만들고 변경하고, 자격 증명과 함께 MCP 서버를 등록하고, 도구 정책을 설정하고, Upstream을 제거합니다.</p>
+<p>Gateway를 만들고, MCP(Model Context Protocol) 서버를 연결하고, 에이전트가 도구를 발견하고 결과를 받는 방법을 구성합니다.</p>
+<p>이 안내서는 Iris 명령줄 인터페이스(CLI)를 사용한 자체 관리형 배포의 관리를 다룹니다. Redis Cloud는 <a href="https://redis.io/docs/latest/operate/iris/context-gateway/create-gateway/">Gateway 만들기</a>와 <a href="https://redis.io/docs/latest/operate/iris/context-gateway/manage-gateway/">Gateway 관리하기</a>를 참고하세요.</p>
+<p>Redis에 저장된 레코드용 도구를 생성하려면 <a href="manage-context-surfaces.html">Context Surface 관리하기</a>를 참고하세요.</p>
+<h2 id="before-you-begin">시작하기 전에<a class="anchor" href="#before-you-begin" aria-label="이 절의 링크">#</a></h2>
+<p>다음이 필요합니다.</p>
+<ul>
+<li>실행 중인 Context Gateway 배포.</li>
+<li>그 관리 URL과 관리자 토큰.</li>
+<li>Python 3.11 이상.</li>
+<li>Gateway가 Streamable HTTP로 연결할 수 있는 MCP 서버.</li>
+</ul>
+<p>관리 요청은 Gateway를 구성합니다. 에이전트는 별도의 자격 증명을 사용하여 MCP 엔드포인트를 통해 도구를 발견하고 호출합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>---
+config:
+  look: neo
+---
+flowchart LR
+    Admin["Administrator"] --&gt;|"Admin token"| Config["Gateway configuration"]
+    Agent["Agent"] --&gt;|"Agent credential"| Gateway["Gateway MCP endpoint"]
+    Config -.-&gt;|"Configures"| Gateway
+    Gateway --&gt;|"Upstream credential"| Server["Connected MCP server"]
+</code></pre></div>
+<p>통합 Python SDK와 CLI를 설치합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>redis-iris
+</code></pre></div>
+<p>관리 연결 값을 설정합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">IRIS_CONTEXT_GATEWAY_SERVICE_URL</span><span class="o">=</span><span class="s1">'&lt;administration-url&gt;'</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">IRIS_CONTEXT_GATEWAY_SERVICE_TOKEN</span><span class="o">=</span><span class="s1">'&lt;admin-token&gt;'</span>
+</code></pre></div>
+<p>스킴과 호스트를 포함한 관리 기본 URL을 사용하세요. CLI가 애플리케이션 프로그래밍 인터페이스(API) 경로를 추가합니다.</p>
+<p>관리자 토큰은 배포의 모든 Gateway를 관리합니다. 에이전트와 애플리케이션 구성에 포함하지 마세요. <a href="https://redis.io/docs/latest/operate/iris/context-gateway/self-managed/authentication/">인증과 인가</a>를 참고하세요.</p>
+<h3 id="use-the-http-api">HTTP API 사용하기<a class="anchor" href="#use-the-http-api" aria-label="이 절의 링크">#</a></h3>
+<p>컨트롤 플레인 API로 같은 작업을 수행할 수 있습니다. HTTP 예제는 Bash, cURL, jq를 사용합니다. 셸에서 다음 도우미를 정의하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">GATEWAY_API</span><span class="o">=</span><span class="s2">"</span><span class="nv">$IRIS_CONTEXT_GATEWAY_SERVICE_URL</span><span class="s2">/iris/v1/context-gateway"</span>
+<span class="nb">umask</span><span class="w"> </span><span class="m">077</span>
+
+gateway_api<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">method</span><span class="o">=</span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span><span class="nv">path</span><span class="o">=</span><span class="s2">"</span><span class="nv">$2</span><span class="s2">"</span>
+<span class="w">  </span><span class="nb">shift</span><span class="w"> </span><span class="m">2</span>
+<span class="w">  </span>curl<span class="w"> </span>--fail-with-body<span class="w"> </span>--silent<span class="w"> </span>--show-error<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-X<span class="w"> </span><span class="s2">"</span><span class="nv">$method</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$GATEWAY_API$path</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$IRIS_CONTEXT_GATEWAY_SERVICE_TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span>
+<span class="o">}</span>
+</code></pre></div>
+<p>API 값은 대소문자를 구분합니다. JSON에서는 <code>FULL</code> 또는 <code>SEARCH</code>, <code>ENABLED</code> 또는 <code>DISABLED</code>를 사용하세요. CLI 옵션은 이 안내서에 나온 소문자 형식을 받습니다. Python 및 TypeScript SDK 선택은 <a href="mcp.html#choose-a-client">클라이언트 선택하기</a>를 참고하세요.</p>
+<h2 id="create-a-gateway">Gateway 만들기<a class="anchor" href="#create-a-gateway" aria-label="이 절의 링크">#</a></h2>
+<p>Support라는 이름의 Gateway를 검색 모드로 만듭니다. 결과 처리를 구성하기 전에 도구를 연결하고 확인할 수 있도록 캐싱과 압축을 비활성화한 상태로 시작합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">CLI</label><label for="__tabbed_1_2">HTTP</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>service<span class="w"> </span>create<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--name<span class="w"> </span>Support<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--tool-exposure-mode<span class="w"> </span>search<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cache<span class="w"> </span>disabled<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--compression<span class="w"> </span>disabled<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--no-key
+</code></pre></div>
+<p>반환된 Gateway ID를 복사합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">IRIS_CONTEXT_GATEWAY_ID</span><span class="o">=</span><span class="s1">'&lt;gateway-id&gt;'</span>
+</code></pre></div>
+<p><code>--no-key</code> 옵션은 에이전트 키를 발급하지 않고 Gateway를 만듭니다.</p>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>gateway_api<span class="w"> </span>POST<span class="w"> </span>/gateways<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "name": "Support",</span>
+<span class="s1">    "toolExposureMode": "SEARCH",</span>
+<span class="s1">    "cache": "DISABLED",</span>
+<span class="s1">    "compression": "DISABLED"</span>
+<span class="s1">  }'</span><span class="w"> </span>&gt;<span class="w"> </span>gateway.json
+
+<span class="nb">export</span><span class="w"> </span><span class="nv">IRIS_CONTEXT_GATEWAY_ID</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>jq<span class="w"> </span>-er<span class="w"> </span><span class="s1">'.gatewayId'</span><span class="w"> </span>gateway.json<span class="k">)</span><span class="s2">"</span>
+jq<span class="w"> </span><span class="s1">'{gatewayId, mcpEndpoint, revision}'</span><span class="w"> </span>gateway.json
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>에이전트 연결을 위해 반환된 <code>mcpEndpoint</code>를 저장하세요. Gateway ID는 <code>gw_</code>로, Upstream ID는 <code>up_</code>로 시작합니다. 직접 만들지 말고 반환된 ID를 복사하세요.</p>
+<h3 id="database-and-feature-defaults">데이터베이스와 기능의 기본값<a class="anchor" href="#database-and-feature-defaults" aria-label="이 절의 링크">#</a></h3>
+<p>Gateway 데이터베이스는 캐시된 결과와 핸들을 저장합니다. 생성할 때 CLI에서는 <code>--database-id</code>로, API에서는 <code>databaseId</code>로 선택할 수 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>생성 설정</th>
+<th>동작</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>데이터베이스를 지정하지 않음</td>
+<td>구성되어 있으면 배포의 기본 Gateway 데이터베이스를 사용합니다.</td>
+</tr>
+<tr>
+<td>명시적 또는 기본 데이터베이스가 없음</td>
+<td>캐싱과 압축이 비활성화됩니다.</td>
+</tr>
+<tr>
+<td>데이터베이스를 사용할 수 있고 기능 설정을 생략함</td>
+<td>캐싱과 압축이 기본적으로 활성화되며, 압축 기능 확인을 거칩니다.</td>
+</tr>
+<tr>
+<td>기능을 명시적으로 비활성화함</td>
+<td>이 예제와 같이 비활성화된 상태로 유지됩니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>HTTP 생성 요청에서 <code>databaseId</code>가 비어 있거나 <code>null</code>이면 <code>400</code>을 반환합니다. 응답은 확인된 데이터베이스를 <code>databaseBinding</code>으로 노출하며, 사용할 수 있으면 이름도 포함합니다.</p>
+<p>배포 구성은 <a href="https://redis.io/docs/latest/operate/iris/context-gateway/self-managed/configuration/#default-databases">기본 데이터베이스</a>를 참고하세요.</p>
+<h2 id="register-an-mcp-server">MCP 서버 연결하기<a class="anchor" href="#register-an-mcp-server" aria-label="이 절의 링크">#</a></h2>
+<p>서버를 Upstream으로 등록합니다. 그 엔드포인트는 Gateway에서 연결할 수 있어야 하고 배포의 아웃바운드 정책이 허용해야 합니다.</p>
+<p>이 예제는 베어러 토큰을 받는 서버를 연결합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">UPSTREAM_URL</span><span class="o">=</span><span class="s1">'&lt;upstream-mcp-url&gt;'</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">UPSTREAM_TOKEN</span><span class="o">=</span><span class="s1">'&lt;upstream-bearer-token&gt;'</span>
+</code></pre></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">CLI</label><label for="__tabbed_2_2">HTTP</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>upstream<span class="w"> </span>add<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--name<span class="w"> </span><span class="s1">'Support tools'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--namespace<span class="w"> </span>support<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--endpoint<span class="w"> </span><span class="s2">"</span><span class="nv">$UPSTREAM_URL</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--bearer-secret<span class="w"> </span>env:UPSTREAM_TOKEN
+</code></pre></div>
+<p>나중에 삭제가 도중에 중지될 경우 복구할 수 있도록 반환된 Upstream ID를 복사합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">UPSTREAM_ID</span><span class="o">=</span><span class="s1">'&lt;upstream-id&gt;'</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>jq<span class="w"> </span>-n<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--arg<span class="w"> </span>endpoint<span class="w"> </span><span class="s2">"</span><span class="nv">$UPSTREAM_URL</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--arg<span class="w"> </span>token<span class="w"> </span><span class="s2">"</span><span class="nv">$UPSTREAM_TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    name: "Support tools",</span>
+<span class="s1">    namespace: "support",</span>
+<span class="s1">    kind: "MCP",</span>
+<span class="s1">    mcp: {</span>
+<span class="s1">      endpoint: $endpoint,</span>
+<span class="s1">      transport: "streamable-http",</span>
+<span class="s1">      authentication: {methods: [{bearer: {value: $token}}]}</span>
+<span class="s1">    }</span>
+<span class="s1">  }'</span><span class="w"> </span>&gt;<span class="w"> </span>upstream-create.json
+
+gateway_api<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">/upstreams"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data-binary<span class="w"> </span>@upstream-create.json<span class="w"> </span>&gt;<span class="w"> </span>upstream.json
+
+rm<span class="w"> </span>upstream-create.json
+<span class="nb">export</span><span class="w"> </span><span class="nv">UPSTREAM_ID</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>jq<span class="w"> </span>-er<span class="w"> </span><span class="s1">'.upstreamId'</span><span class="w"> </span>upstream.json<span class="k">)</span><span class="s2">"</span>
+jq<span class="w"> </span><span class="s1">'{upstreamId, revision, initialCatalogFailure}'</span><span class="w"> </span>upstream.json
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>마치면 셸에서 토큰을 제거합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">unset</span><span class="w"> </span>UPSTREAM_TOKEN
+</code></pre></div>
+<p>자격 증명은 쓰기 전용이며, Upstream을 검사해도 값이 반환되지 않습니다. 자격 증명이 들어 있는 요청 파일을 출력하거나 보관하지 마세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>서버 인증</th>
+<th>CLI</th>
+<th>HTTP 구성</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>없음</td>
+<td>인증 옵션 생략</td>
+<td><code>"authentication": {"methods": []}</code></td>
+</tr>
+<tr>
+<td>베어러 토큰</td>
+<td><code>--bearer-secret env:UPSTREAM_TOKEN</code></td>
+<td><code>authentication.methods</code>의 <code>{"bearer": {"value": "&lt;upstream-key&gt;"}}</code></td>
+</tr>
+<tr>
+<td>사용자 지정 헤더</td>
+<td><code>--header X-Api-Key --header-secret env:UPSTREAM_TOKEN</code></td>
+<td><code>authentication.methods</code>의 <code>{"header": {"name": "X-Api-Key", "value": "&lt;upstream-key&gt;"}}</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>네임스페이스는 이 소스의 도구를 다른 Upstream과 구분합니다. 네임스페이스는 최대 32자입니다. <code>support</code> 네임스페이스에 있는 <code>get_ticket</code>이라는 도구는 <code>support__get_ticket</code>으로 노출됩니다. 이름 지정 규칙을 재현하지 말고 발견에서 반환된 이름을 사용하세요.</p>
+<h2 id="inspect-the-tool-catalog">사용 가능한 도구 확인하기<a class="anchor" href="#inspect-the-tool-catalog" aria-label="이 절의 링크">#</a></h2>
+<p>Upstream과 그 카탈로그를 검사합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><input id="__tabbed_3_2" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">CLI</label><label for="__tabbed_3_2">HTTP</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>upstream<span class="w"> </span>show<span class="w"> </span>support
+iris<span class="w"> </span>context-gateway<span class="w"> </span>upstream<span class="w"> </span>tools<span class="w"> </span>support
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>gateway_api<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">/upstreams/</span><span class="nv">$UPSTREAM_ID</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>upstream.json
+gateway_api<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">/upstreams/</span><span class="nv">$UPSTREAM_ID</span><span class="s2">/tools"</span><span class="w"> </span>&gt;<span class="w"> </span>tools.json
+jq<span class="w"> </span>.<span class="w"> </span>tools.json
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>카탈로그에 서버에서 예상한 도구가 들어 있는지 확인합니다.</p>
+<p>초기 도구 발견에 실패해도 등록은 성공할 수 있습니다. 응답에 <code>initialCatalogFailure</code>가 포함되어 있으면 보고된 연결, 인증 또는 발견 문제를 해결한 다음 <a href="#refresh-or-disable-an-upstream">카탈로그를 새로 고치세요</a>.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>upstream<span class="w"> </span>refresh<span class="w"> </span>support
+</code></pre></div>
+<p>에이전트를 연결하기 전에 카탈로그를 다시 검사하세요. 카탈로그 목록은 발견을 확인해 줍니다. 실행을 확인하려면 이 Gateway용 에이전트 키를 발급하세요. 관리자에게 Identity Service 관리 URL과 토큰을 받은 다음 실행합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">IRIS_IDENTITY_URL</span><span class="o">=</span><span class="s1">'&lt;identity-service-url&gt;'</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">IRIS_IDENTITY_TOKEN</span><span class="o">=</span><span class="s1">'&lt;identity-service-admin-token&gt;'</span>
+iris<span class="w"> </span>context-gateway<span class="w"> </span>service<span class="w"> </span>key<span class="w"> </span><span class="s2">"</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">"</span><span class="w"> </span>--write<span class="w"> </span>.env.gateway
+</code></pre></div>
+<p>이 파일에는 에이전트 연결 값이 들어 있습니다. 소스 관리에 포함하지 마세요. 접근 요구 사항은 <a href="https://redis.io/docs/latest/operate/iris/context-gateway/self-managed/authentication/#gateway-authorization-and-grants">Gateway 인가와 권한</a>을 참고하세요.</p>
+<p>연결 값을 로드하고 이 안내서에서 만든 검색 모드 Gateway에서 도구를 발견합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">set</span><span class="w"> </span>-a
+<span class="nb">source</span><span class="w"> </span>.env.gateway
+<span class="nb">set</span><span class="w"> </span>+a
+iris<span class="w"> </span>--json<span class="w"> </span>context-gateway<span class="w"> </span>tools<span class="w"> </span>search<span class="w"> </span><span class="s1">'*'</span>
+</code></pre></div>
+<p>실행할 도구를 선택하고, 입력 스키마를 검사하고, 일치하는 인수를 <code>tool-input.json</code>에 JSON 객체로 저장합니다. 발견에서 반환된 이름으로 호출하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>--json<span class="w"> </span>context-gateway<span class="w"> </span>tools<span class="w"> </span>call<span class="w"> </span><span class="s1">'&lt;discovered-tool-name&gt;'</span><span class="w"> </span>--input<span class="w"> </span>tool-input.json
+</code></pre></div>
+<p>결과가 성공이고 소스와 일치하는지 확인하세요. 준비된 진료소 데이터를 사용하는 별도의 단계별 안내는 <a href="quickstart.html">빠른 시작</a>을 참고하세요.</p>
+<h2 id="list-and-inspect-gateways-and-upstreams">기존 Gateway와 Upstream 찾기<a class="anchor" href="#list-and-inspect-gateways-and-upstreams" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>작업</th>
+<th>명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gateway 나열</td>
+<td><code>iris context-gateway service list</code></td>
+</tr>
+<tr>
+<td>선택한 Gateway 검사</td>
+<td><code>iris context-gateway service show "$IRIS_CONTEXT_GATEWAY_ID"</code></td>
+</tr>
+<tr>
+<td>해당 Upstream 나열</td>
+<td><code>iris context-gateway upstream list</code></td>
+</tr>
+<tr>
+<td>Upstream 검사</td>
+<td><code>iris context-gateway upstream show support</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Upstream 인수는 네임스페이스나 반환된 ID일 수 있습니다.</p>
+<p>출력을 저장하거나 처리할 때는 <code>--json</code>을 <code>iris</code> 바로 뒤에 두세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>--json<span class="w"> </span>context-gateway<span class="w"> </span>upstream<span class="w"> </span>list
+</code></pre></div>
+<h3 id="list-resources-through-http">HTTP로 리소스 나열하기<a class="anchor" href="#list-resources-through-http" aria-label="이 절의 링크">#</a></h3>
+<p>HTTP 목록 작업은 <code>items</code>와 선택적 <code>nextCursor</code>가 들어 있는 페이지를 반환합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>gateway_api<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/gateways?limit=50'</span><span class="w"> </span>&gt;<span class="w"> </span>gateways.json
+jq<span class="w"> </span><span class="s1">'.items[] | {gatewayId, name}'</span><span class="w"> </span>gateways.json
+</code></pre></div>
+<p>다른 페이지를 가져오려면 반환된 커서를 변경하지 않고 URL 인코딩하여 전달하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">cursor</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.nextCursor // empty'</span><span class="w"> </span>gateways.json<span class="k">)</span><span class="s2">"</span>
+<span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$cursor</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">  </span>gateway_api<span class="w"> </span>GET<span class="w"> </span>/gateways<span class="w"> </span>--get<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--data-urlencode<span class="w"> </span><span class="s1">'limit=50'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--data-urlencode<span class="w"> </span><span class="s2">"cursor=</span><span class="nv">$cursor</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>gateways-next.json
+<span class="k">fi</span>
+</code></pre></div>
+<p>Upstream 페이지를 나열하려면 <code>/gateways/$IRIS_CONTEXT_GATEWAY_ID/upstreams</code>를 사용합니다.</p>
+<h2 id="change-a-gateway">Gateway 변경하기<a class="anchor" href="#change-a-gateway" aria-label="이 절의 링크">#</a></h2>
+<p>Gateway의 이름이나 발견 모드를 업데이트합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>service<span class="w"> </span>update<span class="w"> </span><span class="s2">"</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--name<span class="w"> </span><span class="s1">'Customer support'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--tool-exposure-mode<span class="w"> </span>search
+</code></pre></div>
+<p>모든 도구 정의를 직접 노출하려면 <code>--tool-exposure-mode full</code>을 사용하세요. <a href="concepts.html#tool-exposure-modes">도구 노출 모드</a>를 참고하세요.</p>
+<p>클라이언트는 다음에 도구 목록을 요청할 때 업데이트된 목록을 받습니다. 정의를 캐시하는 클라이언트는 로컬 목록을 새로 고쳐야 할 수 있습니다.</p>
+<h3 id="handle-concurrent-changes">동시 변경 처리하기<a class="anchor" href="#handle-concurrent-changes" aria-label="이 절의 링크">#</a></h3>
+<p>CLI는 리소스를 변경하거나 삭제하기 전에 현재 리비전을 읽습니다. 다른 관리자가 먼저 변경하면 작업이 리비전 충돌로 실패할 수 있습니다.</p>
+<p>명령을 반복하기 전에 리소스를 다시 검사하고 의도한 변경을 조정하세요.</p>
+<p>HTTP로 업데이트할 때는 리소스를 읽고 현재 리비전을 <code>expectedRevision</code>으로 보냅니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>gateway_api<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>gateway.json
+jq<span class="w"> </span><span class="s1">'{expectedRevision: .revision, toolExposureMode: "SEARCH"}'</span><span class="w"> </span>gateway.json<span class="w"> </span>&gt;<span class="w"> </span>update.json
+gateway_api<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data-binary<span class="w"> </span>@update.json<span class="w"> </span>&gt;<span class="w"> </span>gateway.json
+</code></pre></div>
+<p>리비전은 카운터가 아니라 불투명한 값으로 취급하세요. 오래된 리비전은 문제 유형 <code>/errors/revision-conflict</code>와 함께 <code>412</code>를 반환합니다.</p>
+<h2 id="turn-the-cache-and-compression-on-or-off">캐싱과 압축 구성하기<a class="anchor" href="#turn-the-cache-and-compression-on-or-off" aria-label="이 절의 링크">#</a></h2>
+<p>두 기능 모두 Gateway 데이터베이스가 필요하며 배포와 Gateway에서 활성화되어 있어야 합니다.</p>
+<p>캐싱에는 결과를 캐시할 도구마다 정책도 필요합니다. 압축은 활성화되어 있는 동안 대상이 되는 큰 결과에 적용되며, 도구 정책으로 그 동작을 바꿀 수 있습니다.</p>
+<h3 id="enable-the-gateway-features">Gateway 기능 활성화하기<a class="anchor" href="#enable-the-gateway-features" aria-label="이 절의 링크">#</a></h3>
+<p>관리자에게 등록된 Gateway 데이터베이스 ID를 받습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">GATEWAY_DATABASE_ID</span><span class="o">=</span><span class="s1">'&lt;gateway-database-id&gt;'</span>
+</code></pre></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><input id="__tabbed_4_2" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">CLI</label><label for="__tabbed_4_2">HTTP</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>service<span class="w"> </span>update<span class="w"> </span><span class="s2">"</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--database-id<span class="w"> </span><span class="s2">"</span><span class="nv">$GATEWAY_DATABASE_ID</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cache<span class="w"> </span>enabled<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--compression<span class="w"> </span>enabled
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>gateway_api<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>gateway.json
+jq<span class="w"> </span>--arg<span class="w"> </span>database<span class="w"> </span><span class="s2">"</span><span class="nv">$GATEWAY_DATABASE_ID</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s1">'{expectedRevision: .revision, databaseId: $database, cache: "ENABLED", compression: "ENABLED"}'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>gateway.json<span class="w"> </span>&gt;<span class="w"> </span>update.json
+gateway_api<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">"</span><span class="w"> </span>--data-binary<span class="w"> </span>@update.json<span class="w"> </span>&gt;<span class="w"> </span>gateway.json
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>Gateway 데이터베이스는 캐시된 결과와 핸들을 저장합니다. Context Surface의 소스 데이터베이스와는 별개입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>변경</th>
+<th>구성할 내용</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>데이터베이스 추가</td>
+<td>데이터베이스를 선택하고 원하는 기능을 명시적으로 활성화합니다</td>
+<td>데이터베이스만 추가하면 기존 기능 설정이 유지됩니다.</td>
+</tr>
+<tr>
+<td>캐싱 비활성화</td>
+<td><code>--cache disabled</code></td>
+<td>캐시된 항목에는 여전히 TTL(time to live)이 적용됩니다.</td>
+</tr>
+<tr>
+<td>압축 비활성화</td>
+<td><code>--compression disabled</code></td>
+<td>핸들 도구가 발견에서 사라집니다. 저장된 핸들에는 여전히 만료가 적용됩니다.</td>
+</tr>
+<tr>
+<td>데이터베이스 분리</td>
+<td>같은 업데이트에서 바인딩을 지우고 두 기능을 모두 비활성화합니다</td>
+<td>Gateway가 더 이상 그 데이터베이스를 캐싱이나 압축에 사용하지 않습니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>데이터베이스를 분리하려면 다음과 같이 합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>service<span class="w"> </span>update<span class="w"> </span><span class="s2">"</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--clear-database<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cache<span class="w"> </span>disabled<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--compression<span class="w"> </span>disabled
+</code></pre></div>
+<p>HTTP로 업데이트할 때는 <code>expectedRevision</code>과 함께 <code>databaseId: null</code>, <code>cache: "DISABLED"</code>, <code>compression: "DISABLED"</code>를 보내세요.</p>
+<h3 id="compression-database-requirements">압축 데이터베이스 요구 사항<a class="anchor" href="#compression-database-requirements" aria-label="이 절의 링크">#</a></h3>
+<p>압축에는 Redis JSON을 지원하고 <code>volatile-*</code> 제거 정책이나 <code>noeviction</code>을 사용하는, 연결 가능한 데이터베이스가 필요합니다. 유한한 <code>maxmemory</code>와 <code>volatile-ttl</code>을 권장합니다.</p>
+<ul>
+<li>자체 관리형 배포에서는 <code>noeviction</code>과 0인 <code>maxmemory</code>도 지원 중단 경고와 함께 여전히 통과합니다. 1.1 이전 릴리스는 <code>noeviction</code>만 받습니다.</li>
+<li>Redis Cloud Gateway 데이터베이스는 또한 기본 사용자가 활성화되고 공개 엔드포인트가 있는 활성 상태의 Pro 또는 Essentials 데이터베이스여야 하며, Active-Active일 수 없습니다.</li>
+</ul>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>상황</th>
+<th>동작</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>적합하지 않은 데이터베이스로 압축을 명시적으로 활성화함</td>
+<td>요청이 <code>400</code>으로 실패합니다. <code>errors[]</code>의 항목에 <code>/compression</code>을 식별하는 <code>pointer</code>가 있습니다.</td>
+</tr>
+<tr>
+<td>명시적 활성화 확인 중에 데이터베이스에 연결할 수 없음</td>
+<td>요청이 <code>503</code>으로 실패합니다.</td>
+</tr>
+<tr>
+<td>Gateway를 만들 때 압축을 지정하지 않았고 기능 확인에 실패함</td>
+<td>압축이 비활성화된 상태로 Gateway가 만들어집니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>배포 설정과 메모리 제한은 <a href="https://redis.io/docs/latest/operate/iris/context-gateway/self-managed/configuration/#cache-and-compression">캐시와 압축</a>을 참고하세요.</p>
+<h2 id="set-tool-policies">도구 정책 설정하기<a class="anchor" href="#set-tool-policies" aria-label="이 절의 링크">#</a></h2>
+<p>정책은 한 Upstream 안의 도구 하나를 구성합니다. 노출된 이름 <code>support__get_ticket</code>이 아니라 <code>get_ticket</code>과 같이 Upstream 카탈로그에 있는 도구의 정확한 원래 이름을 사용하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>정책</th>
+<th>CLI 옵션</th>
+<th>API 필드</th>
+<th>효과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>캐시 수명</td>
+<td><code>--cache-ttl</code></td>
+<td><code>cache.ttlSeconds</code></td>
+<td>대상이 되는 결과를 1~86400초(24시간) 동안 재사용합니다.</td>
+</tr>
+<tr>
+<td>핸들 수명</td>
+<td><code>--compression-ttl</code></td>
+<td><code>compression.ttlSeconds</code></td>
+<td>캡처된 결과를 1~86400초(24시간) 동안 보존합니다.</td>
+</tr>
+<tr>
+<td>캡처 비활성화</td>
+<td><code>--compression-capture never</code></td>
+<td><code>compression.capture: "NEVER"</code></td>
+<td>일반 호출은 결과를 인라인으로 반환합니다. 명시적 핸들 요청은 도구 오류를 반환합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>도구의 압축 정책은 수명을 지정하거나 캡처를 비활성화할 수 있지만 둘 다 할 수는 없습니다. 캐시 정책은 독립적입니다.</p>
+<h3 id="cache-a-tools-results">도구 결과 캐시하기<a class="anchor" href="#cache-a-tools-results" aria-label="이 절의 링크">#</a></h3>
+<p>캐싱할 수 있는 도구를 나열합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>upstream<span class="w"> </span>tools<span class="w"> </span>support<span class="w"> </span>--cacheable-only
+</code></pre></div>
+<p><code>readOnlyHint: false</code> 또는 <code>destructiveHint: true</code>를 선언한 도구는 캐시할 수 없습니다.</p>
+<p>Gateway에서 캐싱을 활성화한 다음 정책을 설정합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>policy<span class="w"> </span><span class="nb">set</span><span class="w"> </span>support<span class="w"> </span><span class="s1">'&lt;original-tool-name&gt;'</span><span class="w"> </span>--cache-ttl<span class="w"> </span>60s
+</code></pre></div>
+<p>소스 데이터가 얼마나 빨리 바뀌는지를 반영하는 수명을 선택하세요. Gateway에 접근할 수 있는 모든 호출자가 캐시 항목을 공유합니다.</p>
+<p>Gateway 캐싱이 비활성화되어 있으면 새로 만들거나 변경한 캐시 정책은 <code>400</code>을 반환합니다. 변경하지 않은 기존 정책은 저장된 상태로 남을 수 있습니다.</p>
+<h3 id="customize-compression">압축 사용자 지정하기<a class="anchor" href="#customize-compression" aria-label="이 절의 링크">#</a></h3>
+<p>핸들 수명을 5분으로 설정합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>policy<span class="w"> </span><span class="nb">set</span><span class="w"> </span>support<span class="w"> </span><span class="s1">'&lt;original-tool-name&gt;'</span><span class="w"> </span>--compression-ttl<span class="w"> </span>5m
+</code></pre></div>
+<p>또는 해당 도구의 캡처를 막습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>policy<span class="w"> </span><span class="nb">set</span><span class="w"> </span>support<span class="w"> </span><span class="s1">'&lt;original-tool-name&gt;'</span><span class="w"> </span>--compression-capture<span class="w"> </span>never
+</code></pre></div>
+<p>정책을 검사합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>policy<span class="w"> </span>list<span class="w"> </span>support
+</code></pre></div>
+<p>지우려는 설정만 제거하세요. 캐시 정책을 제거하려면 다음과 같이 합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>policy<span class="w"> </span>clear<span class="w"> </span>support<span class="w"> </span><span class="s1">'&lt;original-tool-name&gt;'</span><span class="w"> </span>--cache
+</code></pre></div>
+<p>대신 압축 재정의를 제거하려면 다음과 같이 합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>policy<span class="w"> </span>clear<span class="w"> </span>support<span class="w"> </span><span class="s1">'&lt;original-tool-name&gt;'</span><span class="w"> </span>--compression
+</code></pre></div>
+<p>압축 재정의를 제거하면 그 도구에 대한 Gateway의 기본 동작이 복원됩니다.</p>
+<h3 id="preserve-other-policies-in-http-updates">HTTP 업데이트에서 다른 정책 보존하기<a class="anchor" href="#preserve-other-policies-in-http-updates" aria-label="이 절의 링크">#</a></h3>
+<p>CLI는 도구를 업데이트할 때 관련 없는 정책을 보존합니다. HTTP에서는 기존 정책 맵과 선택한 도구의 다른 설정을 직접 보존하세요.</p>
+<p>예를 들어 다음 요청은 도구의 캐시 수명만 변경합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">ORIGINAL_TOOL_NAME</span><span class="o">=</span><span class="s1">'&lt;original-tool-name&gt;'</span>
+gateway_api<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">/upstreams/</span><span class="nv">$UPSTREAM_ID</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>upstream.json
+
+jq<span class="w"> </span>--arg<span class="w"> </span>tool<span class="w"> </span><span class="s2">"</span><span class="nv">$ORIGINAL_TOOL_NAME</span><span class="s2">"</span><span class="w"> </span><span class="s1">'</span>
+<span class="s1">  (.toolPolicies // {}) as $policies |</span>
+<span class="s1">  {</span>
+<span class="s1">    expectedRevision: .revision,</span>
+<span class="s1">    toolPolicies: (</span>
+<span class="s1">      $policies + {</span>
+<span class="s1">        ($tool): (</span>
+<span class="s1">          ($policies[$tool] // {}) + {</span>
+<span class="s1">            cache: (($policies[$tool].cache // {}) + {ttlSeconds: 60})</span>
+<span class="s1">          }</span>
+<span class="s1">        )</span>
+<span class="s1">      }</span>
+<span class="s1">    )</span>
+<span class="s1">  }</span>
+<span class="s1">'</span><span class="w"> </span>upstream.json<span class="w"> </span>&gt;<span class="w"> </span>update.json
+
+gateway_api<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">/upstreams/</span><span class="nv">$UPSTREAM_ID</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data-binary<span class="w"> </span>@update.json<span class="w"> </span>&gt;<span class="w"> </span>upstream.json
+</code></pre></div>
+<p>Upstream의 엔드포인트를 변경하면 응답의 <code>droppedToolPolicies</code>를 검사하세요. 새 카탈로그와 호환되지 않는 정책은 제거될 수 있습니다.</p>
+<h2 id="refresh-or-disable-an-upstream">Upstream 새로 고치거나 비활성화하기<a class="anchor" href="#refresh-or-disable-an-upstream" aria-label="이 절의 링크">#</a></h2>
+<p>MCP 서버에서 도구를 추가, 제거 또는 변경한 후 새로 고칩니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><input id="__tabbed_5_2" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">CLI</label><label for="__tabbed_5_2">HTTP</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>upstream<span class="w"> </span>refresh<span class="w"> </span>support
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>gateway_api<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">/upstreams/</span><span class="nv">$UPSTREAM_ID</span><span class="s2">/refresh"</span><span class="w"> </span>&gt;<span class="w"> </span>upstream.json
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>새로 고치면 새 카탈로그 리비전이 게시됩니다. 이전 리비전과 연결된 캐시된 결과는 더 이상 제공되지 않습니다.</p>
+<h3 id="enable-or-disable-an-upstream">도구 비활성화하거나 활성화하기<a class="anchor" href="#enable-or-disable-an-upstream" aria-label="이 절의 링크">#</a></h3>
+<p>Upstream의 도구를 발견에서 일시적으로 제거합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked id="__tabbed_6_1" name="__tabbed_6" type="radio"><input id="__tabbed_6_2" name="__tabbed_6" type="radio"><div class="tabbed-labels"><label for="__tabbed_6_1">CLI</label><label for="__tabbed_6_2">HTTP</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>upstream<span class="w"> </span>disable<span class="w"> </span>support
+</code></pre></div>
+<p>다음과 같이 복원합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>upstream<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>support
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>gateway_api<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">/upstreams/</span><span class="nv">$UPSTREAM_ID</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>upstream.json
+jq<span class="w"> </span><span class="s1">'{expectedRevision: .revision, enabled: false}'</span><span class="w"> </span>upstream.json<span class="w"> </span>&gt;<span class="w"> </span>update.json
+gateway_api<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">/upstreams/</span><span class="nv">$UPSTREAM_ID</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data-binary<span class="w"> </span>@update.json<span class="w"> </span>&gt;<span class="w"> </span>upstream.json
+</code></pre></div>
+<p>도구를 복원하려면 현재 리비전을 다시 읽고 <code>enabled: true</code>를 보내세요.</p>
+</div>
+</div>
+</div>
+<p>비활성화해도 등록은 보존됩니다.</p>
+<h2 id="rotate-an-upstream-credential">Upstream 자격 증명 업데이트하기<a class="anchor" href="#rotate-an-upstream-credential" aria-label="이 절의 링크">#</a></h2>
+<p>소스의 베어러 토큰이 바뀌면 등록된 자격 증명을 업데이트합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">UPSTREAM_TOKEN</span><span class="o">=</span><span class="s1">'&lt;replacement-upstream-token&gt;'</span>
+</code></pre></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="7:2"><input checked id="__tabbed_7_1" name="__tabbed_7" type="radio"><input id="__tabbed_7_2" name="__tabbed_7" type="radio"><div class="tabbed-labels"><label for="__tabbed_7_1">CLI</label><label for="__tabbed_7_2">HTTP</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>upstream<span class="w"> </span>update<span class="w"> </span>support<span class="w"> </span>--bearer-secret<span class="w"> </span>env:UPSTREAM_TOKEN
+</code></pre></div>
+<p>CLI는 명령이 변경하지 않는 인증 방법을 보존합니다.</p>
+</div>
+<div class="tabbed-block">
+<p>이 안내서에서 등록한 베어러 전용 서버의 경우 현재 리비전으로 대체 인증 구성을 보냅니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>gateway_api<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">/upstreams/</span><span class="nv">$UPSTREAM_ID</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>upstream.json
+jq<span class="w"> </span>--arg<span class="w"> </span>token<span class="w"> </span><span class="s2">"</span><span class="nv">$UPSTREAM_TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="s1">'{</span>
+<span class="s1">  expectedRevision: .revision,</span>
+<span class="s1">  mcp: {authentication: {methods: [{bearer: {value: $token}}]}}</span>
+<span class="s1">}'</span><span class="w"> </span>upstream.json<span class="w"> </span>&gt;<span class="w"> </span>credential-update.json
+gateway_api<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">/upstreams/</span><span class="nv">$UPSTREAM_ID</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data-binary<span class="w"> </span>@credential-update.json<span class="w"> </span>&gt;<span class="w"> </span>upstream.json
+rm<span class="w"> </span>credential-update.json
+</code></pre></div>
+<p>자격 증명이 들어 있는 요청 파일은 비공개로 유지하고 사용 후 제거하세요.</p>
+</div>
+</div>
+</div>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">unset</span><span class="w"> </span>UPSTREAM_TOKEN
+</code></pre></div>
+<p>자격 증명을 외부 비밀 백엔드에서 직접 관리하고 교체한다면, 이전에 캐시된 결과가 더 이상 제공되지 않도록 교체 후 카탈로그를 새로 고치세요.</p>
+<h2 id="delete-an-upstream-or-a-gateway">Upstream 또는 Gateway 삭제하기<a class="anchor" href="#delete-an-upstream-or-a-gateway" aria-label="이 절의 링크">#</a></h2>
+<p>Gateway를 삭제하기 전에 모든 Upstream을 제거하세요. CLI에는 <code>--cascade</code> 플래그가 없습니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="8:2"><input checked id="__tabbed_8_1" name="__tabbed_8" type="radio"><input id="__tabbed_8_2" name="__tabbed_8" type="radio"><div class="tabbed-labels"><label for="__tabbed_8_1">CLI</label><label for="__tabbed_8_2">HTTP</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>Gateway가 더 이상 도구를 노출하지 않게 하려면 Upstream을 삭제합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>upstream<span class="w"> </span>delete<span class="w"> </span>support
+</code></pre></div>
+<p>명령이 확인을 요청합니다. 삭제가 도중에 중지되면 저장한 Upstream ID로 반복하세요. 일부만 삭제된 Upstream은 목록에 더 이상 나타나지 않을 수 있습니다.</p>
+<p>모든 Upstream을 제거한 후 Gateway 삭제를 미리 봅니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>service<span class="w"> </span>delete<span class="w"> </span><span class="s2">"</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">"</span><span class="w"> </span>--dry-run
+</code></pre></div>
+<p>그런 다음 삭제합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>iris<span class="w"> </span>context-gateway<span class="w"> </span>service<span class="w"> </span>delete<span class="w"> </span><span class="s2">"</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>각 리소스의 최신 리비전을 읽고 URL 인코딩하여 <code>expectedRevision</code>으로 전달합니다. 먼저 Upstream을 삭제하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>gateway_api<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">/upstreams/</span><span class="nv">$UPSTREAM_ID</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>upstream.json
+<span class="nv">revision</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>jq<span class="w"> </span>-er<span class="w"> </span><span class="s1">'.revision | @uri'</span><span class="w"> </span>upstream.json<span class="k">)</span><span class="s2">"</span>
+gateway_api<span class="w"> </span>DELETE<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">/upstreams/</span><span class="nv">$UPSTREAM_ID</span><span class="s2">?expectedRevision=</span><span class="nv">$revision</span><span class="s2">"</span>
+</code></pre></div>
+<p>모든 Upstream을 제거한 후 Gateway를 삭제합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>gateway_api<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>gateway.json
+<span class="nv">revision</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>jq<span class="w"> </span>-er<span class="w"> </span><span class="s1">'.revision | @uri'</span><span class="w"> </span>gateway.json<span class="k">)</span><span class="s2">"</span>
+gateway_api<span class="w"> </span>DELETE<span class="w"> </span><span class="s2">"/gateways/</span><span class="nv">$IRIS_CONTEXT_GATEWAY_ID</span><span class="s2">?expectedRevision=</span><span class="nv">$revision</span><span class="s2">"</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>삭제는 정리하기 전에 Upstream에 표시를 남깁니다. 정리가 중지되면 ID로 삭제를 반복하여 끝내세요. 읽기가 일부만 삭제된 Upstream을 찾을 수 없다고 보고할 때의 복구는 <a href="limits.html#retry-uncertain-operations">불확실한 작업 재시도하기</a>를 참고하세요.</p>
+<p>더 이상 필요하지 않은 에이전트 키를 취소하세요. <a href="https://redis.io/docs/latest/operate/iris/context-gateway/self-managed/operations/#rotate-credentials">자격 증명 교체</a>를 참고하세요.</p>
+<h2 id="related-guides">관련 안내서<a class="anchor" href="#related-guides" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="manage-context-surfaces.html">Context Surface 관리하기</a>: Redis 데이터를 쿼리하는 도구를 생성합니다.</li>
+<li><a href="agent-integration.html">에이전트와 통합하기</a>: 에이전트 프레임워크를 연결합니다.</li>
+<li><a href="https://redis.io/docs/latest/operate/iris/context-gateway/self-managed/control-plane-api-reference/">컨트롤 플레인 API 레퍼런스</a>: 요청 및 응답 스키마를 조회합니다.</li>
+<li><a href="limits.html">제한과 오류</a>: 실패를 진단하고 충돌에서 복구합니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/context-engine/context-gateway/manage-gateways/" rel="noopener">https://redis.io/docs/latest/develop/ai/context-engine/context-gateway/manage-gateways/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#before-you-begin">시작하기 전에</a><a class="h3" href="#use-the-http-api">HTTP API 사용하기</a><a class="h2" href="#create-a-gateway">Gateway 만들기</a><a class="h3" href="#database-and-feature-defaults">데이터베이스와 기능의 기본값</a><a class="h2" href="#register-an-mcp-server">MCP 서버 연결하기</a><a class="h2" href="#inspect-the-tool-catalog">사용 가능한 도구 확인하기</a><a class="h2" href="#list-and-inspect-gateways-and-upstreams">기존 Gateway와 Upstream 찾기</a><a class="h3" href="#list-resources-through-http">HTTP로 리소스 나열하기</a><a class="h2" href="#change-a-gateway">Gateway 변경하기</a><a class="h3" href="#handle-concurrent-changes">동시 변경 처리하기</a><a class="h2" href="#turn-the-cache-and-compression-on-or-off">캐싱과 압축 구성하기</a><a class="h3" href="#enable-the-gateway-features">Gateway 기능 활성화하기</a><a class="h3" href="#compression-database-requirements">압축 데이터베이스 요구 사항</a><a class="h2" href="#set-tool-policies">도구 정책 설정하기</a><a class="h3" href="#cache-a-tools-results">도구 결과 캐시하기</a><a class="h3" href="#customize-compression">압축 사용자 지정하기</a><a class="h3" href="#preserve-other-policies-in-http-updates">HTTP 업데이트에서 다른 정책 보존하기</a><a class="h2" href="#refresh-or-disable-an-upstream">Upstream 새로 고치거나 비활성화하기</a><a class="h3" href="#enable-or-disable-an-upstream">도구 비활성화하거나 활성화하기</a><a class="h2" href="#rotate-an-upstream-credential">Upstream 자격 증명 업데이트하기</a><a class="h2" href="#delete-an-upstream-or-a-gateway">Upstream 또는 Gateway 삭제하기</a><a class="h2" href="#related-guides">관련 안내서</a></nav></div>
+<script src="../../../../../assets/app.js"></script><script src="../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

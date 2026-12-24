@@ -45,7 +45,7 @@ Agent Server의 실행은 특정 실패(현재는 실행 중에 발생한 일시
 
 ## 데이터 플레인 기능
 
-이 절에서는 데이터 플레인의 여러 기능을 설명합니다. 플랫폼별 동작은 [Cloud 플랫폼 기능](cloud-platform-features.md) 또는 [셀프 호스팅에 배포하기](https://docs.langchain.com/langsmith/deploy-to-self-hosted-overview)를 참고하세요.
+이 절에서는 데이터 플레인의 여러 기능을 설명합니다. 플랫폼별 동작은 [Cloud 플랫폼 기능](cloud-platform-features.md) 또는 [셀프 호스팅에 배포하기](deploy-to-self-hosted-overview.md)를 참고하세요.
 
 ### 오토스케일링
 

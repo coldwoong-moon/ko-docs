@@ -2,7 +2,7 @@
 
 # 53.37. `pg_user` {#VIEW-PG-USER}
 
-`pg_user` 뷰는 데이터베이스 사용자에 관한 정보에 접근할 수 있게 해 줍니다. 이는 비밀번호 필드를 가린, [`pg_shadow`](https://www.postgresql.org/docs/19/view-pg-shadow.html)의 공개적으로 읽을 수 있는 뷰일 뿐입니다.
+`pg_user` 뷰는 데이터베이스 사용자에 관한 정보에 접근할 수 있게 해 줍니다. 이는 비밀번호 필드를 가린, [`pg_shadow`](view-pg-shadow.md)의 공개적으로 읽을 수 있는 뷰일 뿐입니다.
 
 **표 53.37. `pg_user` 열**
 

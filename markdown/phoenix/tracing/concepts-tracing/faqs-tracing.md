@@ -41,7 +41,7 @@
     # run your LangChain application
     ```
 
-    나머지 연결 설정은 [환경 변수](https://arize.com/docs/phoenix/sdk-api-reference#environment-variables)를 참고하세요.
+    나머지 연결 설정은 [환경 변수](../../sdk-api-reference.md#environment-variables)를 참고하세요.
 
 ## 추적을 끄는 방법
 

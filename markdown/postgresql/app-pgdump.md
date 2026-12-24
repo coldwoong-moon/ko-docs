@@ -396,7 +396,7 @@ pg_dump를 실행하는 동안, 특히 아래에 나열된 제한 사항을 고�
 
 `-d dbname`
 `--dbname=dbname`
-:   연결할 데이터베이스의 이름을 지정합니다. 이는 명령줄에서 옵션이 아닌 첫 번째 인수로 `dbname`을 지정하는 것과 동등합니다. `dbname`은 [연결 문자열](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNSTRING)일 수 있습니다. 이 경우 연결 문자열 매개변수가 충돌하는 모든 명령줄 옵션을 재정의합니다.
+:   연결할 데이터베이스의 이름을 지정합니다. 이는 명령줄에서 옵션이 아닌 첫 번째 인수로 `dbname`을 지정하는 것과 동등합니다. `dbname`은 [연결 문자열](libpq-connect.md#LIBPQ-CONNSTRING)일 수 있습니다. 이 경우 연결 문자열 매개변수가 충돌하는 모든 명령줄 옵션을 재정의합니다.
 
 `-h host`
 `--host=host`
@@ -435,7 +435,7 @@ pg_dump를 실행하는 동안, 특히 아래에 나열된 제한 사항을 고�
 `PG_COLOR`
 :   진단 메시지에 색상을 사용할지 지정합니다. 가능한 값은 `always`, `auto`, `never`입니다.
 
-이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수도 사용합니다([32.15절](https://www.postgresql.org/docs/19/libpq-envars.html) 참고).
+이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수도 사용합니다([32.15절](libpq-envars.md) 참고).
 
 ## 진단 {#APP-PGDUMP-DIAGNOSTICS}
 

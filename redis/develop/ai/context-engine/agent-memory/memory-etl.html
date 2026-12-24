@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MemoryETL로 문서에서 메모리 추출하기 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../assets/code.css"></head>
+<body data-up="../../../../../" data-key="redis/develop/ai/context-engine/agent-memory/memory-etl.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/memory-etl/" rel="noopener">영어 원문</a><a href="../../../../../markdown/redis/develop/ai/context-engine/agent-memory/memory-etl.md">Markdown</a></div>
+<article><div><h1 id="extract-memories-from-documents-with-memoryetl">MemoryETL로 문서에서 메모리 추출하기</h1>
+<p>문서에서 장기 메모리를 추출하고, 처리를 추적하고, 소스 근거를 검사합니다.</p>
+<p>MemoryETL은 ETL(extract, transform, load) 처리를 사용하여 텍스트 또는 Markdown 문서를 장기 메모리로 바꿉니다. 예를 들어 여행 어시스턴트는 대화가 시작되기 전에 사용자가 업로드한 여행 메모에서 사용자의 계획을 파악할 수 있습니다.</p>
+<p><strong>추출기(extractor)</strong>는 MemoryETL에 무엇을 추출할지 알려 주며, 사용자 지정 메모리 유형과 모델을 위한 지침으로 이루어집니다. 추출기를 만드는 것은 관리 작업입니다. 그런 다음 애플리케이션이 추출기에 문서를 제출할 수 있습니다.</p>
+<p>대화 이벤트에는 <a href="sessions/index.html">세션 추출</a>을 사용하세요. 애플리케이션에 저장하려는 레코드가 이미 있으면 <a href="https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/long-term-memory/#create-a-custom-memory-directly">직접 메모리 만들기</a>를 사용하세요.</p>
+<h2 id="prepare-the-service">서비스 준비하기<a class="anchor" href="#prepare-the-service" aria-label="이 절의 링크">#</a></h2>
+<p>MemoryETL은 Redis Cloud에서 사용할 수 있으며 자체 관리형 배포에서 활성화되어 있습니다. 자체 관리형 서비스의 모델, 처리 제한, 워커 설정은 <a href="https://redis.io/docs/latest/operate/iris/agent-memory/self-managed/configuration/#enable-document-ingestion">문서 수집 구성하기</a>를 참고하세요.</p>
+<p>이 예제들은 <a href="quickstart.html">빠른 시작</a>에서 이어집니다. 같은 <code>.env</code> 연결 값을 로드하고 그 사용자 ID를 재사용하세요. 예제를 펼치면 연결까지 처리하는 전체 프로그램을 복사할 수 있습니다.</p>
+<p>실행할 때마다 프로그램의 모든 쓰기가 반복됩니다. 새 멱등성 키를 사용하는 세션 이벤트 쓰기와 메모리 생성은 새 레코드를 추가하므로, 다시 실행하기 전에 정리를 실행하거나 식별자를 변경하세요.</p>
+<p>예제는 <code>quickstart-user</code>의 메모리를 저장합니다. 애플리케이션에서는 문서를 소유한 인증된 사용자 ID를 사용하세요. 소유권을 적용하는 자체 관리형 서비스에서는 <a href="https://redis.io/docs/latest/operate/iris/agent-memory/self-managed/authentication/#delegate-a-user-with-an-agent-key">위임</a>의 인증된 클라이언트 설정을 사용하세요.</p>
+<h2 id="create-an-extractor">추출기 만들기<a class="anchor" href="#create-an-extractor" aria-label="이 절의 링크">#</a></h2>
+<p>운영자에게 <a href="https://redis.io/docs/latest/operate/iris/agent-memory/self-managed/api-examples/#create-an-extractor">메모리 유형을 등록하고 문서 추출기를 만들어</a> 달라고 요청하세요. 반환된 추출기 ID를 <code>.env</code>에 <code>EXTRACTOR_ID</code>로 추가합니다. 애플리케이션은 데이터 플레인 자격 증명을 사용하여 문서를 제출합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>EXTRACTOR_ID='&lt;extractor-id&gt;'
+</code></pre></div>
+<h2 id="submit-and-track-a-document">문서 제출하고 추적하기<a class="anchor" href="#submit-and-track-a-document" aria-label="이 절의 링크">#</a></h2>
+<p>다음 줄이 들어 있는 <code>trip-notes.md</code>를 만듭니다. 파일이 없으면 예제가 만듭니다. 추출기는 자신의 메모리 유형이 담는 정보만 게시하므로 추출기에 맞는 문서를 사용하세요.</p>
+<div class="language-text highlight"><pre><span></span><code>Trip to Kyoto, April 3 to April 10. I am vegetarian and want to try local tofu dishes.
+</code></pre></div>
+<p><code>text/plain</code>과 <code>text/markdown</code>만 허용됩니다. <code>content</code>를 REST나 SDK에 전달하기 전에 UTF-8 바이트를 base64로 <strong>한 번</strong> 인코딩하세요. SDK는 파일 객체나 원시 텍스트가 아니라 인코딩된 문자열을 기대합니다.</p>
+<p>제출마다 다음 필드가 필요합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">필드</th>
+<th style="text-align: left;">용도</th>
+<th style="text-align: left;">예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>documentId</code></td>
+<td style="text-align: left;">논리적 문서에 대한 자체 ID.</td>
+<td style="text-align: left;"><code>example-trip-notes</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>revision</code></td>
+<td style="text-align: left;">변경할 수 없고 대소문자를 구분하는 버전. 콘텐츠가 바뀌면 새 값을 사용하세요.</td>
+<td style="text-align: left;"><code>1</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>content</code></td>
+<td style="text-align: left;">base64로 한 번 인코딩된 파일의 UTF-8 바이트.</td>
+<td style="text-align: left;">예제가 <code>trip-notes.md</code>를 인코딩합니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>mediaType</code></td>
+<td style="text-align: left;">문서의 콘텐츠 타입.</td>
+<td style="text-align: left;"><code>text/plain</code> 또는 <code>text/markdown</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ownerId</code></td>
+<td style="text-align: left;">메모리가 속하는 인증된 사용자.</td>
+<td style="text-align: left;"><code>quickstart-user</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>extractorId</code></td>
+<td style="text-align: left;">추출기의 반환된 <code>id</code>.</td>
+<td style="text-align: left;"><code>$EXTRACTOR_ID</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>idempotencyKey</code></td>
+<td style="text-align: left;">같은 제출을 재시도할 때 재사용할 키.</td>
+<td style="text-align: left;"><code>example-trip-notes-revision-1</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>파일을 제출합니다. 서버는 실행을 추적할 별도의 수집 ID를 반환합니다. 폴링 시간이 초과되더라도 필요하므로 저장하세요.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><input id="__tabbed_1_3" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Python</label><label for="__tabbed_1_2">TypeScript</label><label for="__tabbed_1_3">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">accepted</span> <span class="o">=</span> <span class="n">memory</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">create_document_ingestion</span><span class="p">(</span>
+    <span class="n">document_id</span><span class="o">=</span><span class="s2">"example-trip-notes"</span><span class="p">,</span>
+    <span class="n">revision</span><span class="o">=</span><span class="s2">"1"</span><span class="p">,</span>
+    <span class="n">content</span><span class="o">=</span><span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="s2">"trip-notes.md"</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">())</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"ascii"</span><span class="p">),</span>
+    <span class="n">media_type</span><span class="o">=</span><span class="s2">"text/markdown"</span><span class="p">,</span>
+    <span class="n">owner_id</span><span class="o">=</span><span class="n">OWNER_ID</span><span class="p">,</span>
+    <span class="n">extractor_id</span><span class="o">=</span><span class="n">EXTRACTOR_ID</span><span class="p">,</span>
+    <span class="n">idempotency_key</span><span class="o">=</span><span class="s2">"example-trip-notes-revision-1"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">ingestion_id</span> <span class="o">=</span> <span class="n">accepted</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">ingestion_id</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Ingestion ID:"</span><span class="p">,</span> <span class="n">ingestion_id</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-typescript highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">accepted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">memory</span><span class="p">.</span><span class="nx">createDocumentIngestion</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">documentId</span><span class="o">:</span><span class="w"> </span><span class="s2">"example-trip-notes"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">revision</span><span class="o">:</span><span class="w"> </span><span class="s2">"1"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">readFileSync</span><span class="p">(</span><span class="nx">notes</span><span class="p">).</span><span class="nx">toString</span><span class="p">(</span><span class="s2">"base64"</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">mediaType</span><span class="o">:</span><span class="w"> </span><span class="s2">"text/markdown"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">ownerId</span><span class="o">:</span><span class="w"> </span><span class="kt">OWNER_ID</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">extractorId</span><span class="o">:</span><span class="w"> </span><span class="kt">EXTRACTOR_ID</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">idempotencyKey</span><span class="o">:</span><span class="w"> </span><span class="s2">"example-trip-notes-revision-1"</span><span class="p">,</span>
+<span class="p">});</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">ingestionId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">accepted</span><span class="p">.</span><span class="nx">result</span><span class="p">.</span><span class="nx">ingestionId</span><span class="p">;</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"Ingestion ID:"</span><span class="p">,</span><span class="w"> </span><span class="nx">ingestionId</span><span class="p">);</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-shell highlight"><pre><span></span><code>jq<span class="w"> </span>-n<span class="w"> </span>--rawfile<span class="w"> </span>text<span class="w"> </span>trip-notes.md<span class="w"> </span>--arg<span class="w"> </span>owner<span class="w"> </span><span class="s2">"</span><span class="nv">$OWNER_ID</span><span class="s2">"</span><span class="w"> </span>--arg<span class="w"> </span>extractor<span class="w"> </span><span class="s2">"</span><span class="nv">$EXTRACTOR_ID</span><span class="s2">"</span><span class="w"> </span><span class="s1">'{</span>
+<span class="s1">  documentId: "example-trip-notes",</span>
+<span class="s1">  revision: "1",</span>
+<span class="s1">  content: ($text | @base64),</span>
+<span class="s1">  mediaType: "text/markdown",</span>
+<span class="s1">  ownerId: $owner,</span>
+<span class="s1">  extractorId: $extractor,</span>
+<span class="s1">  idempotencyKey: "example-trip-notes-revision-1"</span>
+<span class="s1">}'</span><span class="w"> </span>&gt;<span class="w"> </span>ingestion.json
+<span class="nv">ACCEPTED</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>--fail-with-body<span class="w"> </span>--silent<span class="w"> </span>--show-error<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$MEMORY_API</span><span class="s2">/document-ingestions"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"</span><span class="nv">$AUTH</span><span class="s2">"</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>--data-binary<span class="w"> </span>@ingestion.json<span class="k">)</span>
+<span class="nv">INGESTION_ID</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-er<span class="w"> </span>.ingestionId<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$ACCEPTED</span><span class="s2">"</span><span class="k">)</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"Ingestion ID: </span><span class="nv">$INGESTION_ID</span><span class="s2">"</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>REST는 <code>202 Accepted</code>를 반환합니다. 이는 추출 성공이 아니라 제출을 확인하는 것입니다. Python에서 제출 콘텐츠는 <code>accepted.result</code> 아래에 있습니다.</p>
+<p>최종 처리 상태에 도달할 때까지 수집을 폴링합니다. 예제는 최대 15분 동안 10초마다 확인합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:3"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><input id="__tabbed_2_3" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Python</label><label for="__tabbed_2_2">TypeScript</label><label for="__tabbed_2_3">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">90</span><span class="p">):</span>
+    <span class="n">status</span> <span class="o">=</span> <span class="n">memory</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">get_document_ingestion</span><span class="p">(</span><span class="n">ingestion_id</span><span class="o">=</span><span class="n">ingestion_id</span><span class="p">)</span><span class="o">.</span><span class="n">ingestion</span><span class="o">.</span><span class="n">status</span>
+    <span class="k">if</span> <span class="n">status</span><span class="o">.</span><span class="n">processing</span><span class="o">.</span><span class="n">value</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"SUCCEEDED"</span><span class="p">,</span> <span class="s2">"PARTIAL"</span><span class="p">,</span> <span class="s2">"FAILED"</span><span class="p">}:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">status</span><span class="o">.</span><span class="n">model_dump_json</span><span class="p">(</span><span class="n">by_alias</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exclude_none</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+        <span class="k">break</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="k">raise</span> <span class="ne">TimeoutError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Continue polling ingestion </span><span class="si">{</span><span class="n">ingestion_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-typescript highlight"><pre><span></span><code><span class="kd">let</span><span class="w"> </span><span class="nx">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">memory</span><span class="p">.</span><span class="nx">getDocumentIngestion</span><span class="p">(</span><span class="nx">ingestionId</span><span class="p">)).</span><span class="nx">ingestion</span><span class="p">.</span><span class="nx">status</span><span class="p">;</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">let</span><span class="w"> </span><span class="nx">attempt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span><span class="w"> </span><span class="o">!</span><span class="p">[</span><span class="s2">"SUCCEEDED"</span><span class="p">,</span><span class="w"> </span><span class="s2">"PARTIAL"</span><span class="p">,</span><span class="w"> </span><span class="s2">"FAILED"</span><span class="p">].</span><span class="nx">includes</span><span class="p">(</span><span class="nx">status</span><span class="p">.</span><span class="nx">processing</span><span class="p">);</span><span class="w"> </span><span class="nx">attempt</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mf">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">attempt</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">89</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`Continue polling ingestion </span><span class="si">${</span><span class="nx">ingestionId</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Promise</span><span class="p">((</span><span class="nx">resolve</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setTimeout</span><span class="p">(</span><span class="nx">resolve</span><span class="p">,</span><span class="w"> </span><span class="mf">10</span><span class="nx">_000</span><span class="p">));</span>
+<span class="w">  </span><span class="nx">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">memory</span><span class="p">.</span><span class="nx">getDocumentIngestion</span><span class="p">(</span><span class="nx">ingestionId</span><span class="p">)).</span><span class="nx">ingestion</span><span class="p">.</span><span class="nx">status</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">status</span><span class="p">);</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-shell highlight"><pre><span></span><code><span class="nv">STATE</span><span class="o">=</span><span class="s1">''</span>
+<span class="k">for</span><span class="w"> </span>_<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">90</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="nv">RECORD</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>--fail-with-body<span class="w"> </span>--silent<span class="w"> </span>--show-error<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="s2">"</span><span class="nv">$MEMORY_API</span><span class="s2">/document-ingestions/</span><span class="nv">$INGESTION_ID</span><span class="s2">"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"</span><span class="nv">$AUTH</span><span class="s2">"</span><span class="k">)</span>
+<span class="w">  </span><span class="nv">STATE</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span>.ingestion.status.processing<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RECORD</span><span class="s2">"</span><span class="k">)</span>
+<span class="w">  </span><span class="k">case</span><span class="w"> </span><span class="s2">"</span><span class="nv">$STATE</span><span class="s2">"</span><span class="w"> </span><span class="k">in</span>
+<span class="w">    </span>SUCCEEDED<span class="p">|</span>PARTIAL<span class="p">|</span>FAILED<span class="o">)</span><span class="w"> </span>jq<span class="w"> </span>.ingestion.status<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RECORD</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">  </span><span class="k">esac</span>
+<span class="w">  </span>sleep<span class="w"> </span><span class="m">10</span>
+<span class="k">done</span>
+<span class="k">case</span><span class="w"> </span><span class="s2">"</span><span class="nv">$STATE</span><span class="s2">"</span><span class="w"> </span><span class="k">in</span>
+<span class="w">  </span>SUCCEEDED<span class="p">|</span>PARTIAL<span class="p">|</span>FAILED<span class="o">)</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">  </span>*<span class="o">)</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Continue polling ingestion </span><span class="nv">$INGESTION_ID</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="p">;;</span>
+<span class="k">esac</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>실행이 게시한 메모리의 ID를 나열합니다. 다음 페이지를 읽으려면 <code>nextCursor</code>를 <code>cursor</code>로 전달하세요.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:3"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><input id="__tabbed_3_2" name="__tabbed_3" type="radio"><input id="__tabbed_3_3" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">Python</label><label for="__tabbed_3_2">TypeScript</label><label for="__tabbed_3_3">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">output_ids</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">cursor</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="n">page</span> <span class="o">=</span> <span class="n">memory</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">list_document_ingestion_outputs</span><span class="p">(</span>
+        <span class="n">ingestion_id</span><span class="o">=</span><span class="n">ingestion_id</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">cursor</span><span class="o">=</span><span class="n">cursor</span>
+    <span class="p">)</span>
+    <span class="n">output_ids</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">page</span><span class="o">.</span><span class="n">items</span><span class="p">)</span>
+    <span class="n">cursor</span> <span class="o">=</span> <span class="n">page</span><span class="o">.</span><span class="n">next_cursor</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">cursor</span><span class="p">:</span>
+        <span class="k">break</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Output memory IDs:"</span><span class="p">,</span> <span class="n">output_ids</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">status</span><span class="o">.</span><span class="n">processing</span><span class="o">.</span><span class="n">value</span> <span class="o">!=</span> <span class="s2">"SUCCEEDED"</span><span class="p">:</span>
+    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Inspect ingestion </span><span class="si">{</span><span class="n">ingestion_id</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">status</span><span class="o">.</span><span class="n">processing</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">output_ids</span><span class="p">:</span>
+    <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="s2">"The extractor published no memories from this document."</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-typescript highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">outputIds</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[];</span>
+<span class="kd">let</span><span class="w"> </span><span class="nx">cursor</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">undefined</span><span class="p">;</span>
+<span class="k">do</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">memory</span><span class="p">.</span><span class="nx">listDocumentIngestionOutputs</span><span class="p">(</span><span class="nx">ingestionId</span><span class="p">,</span><span class="w"> </span><span class="mf">100</span><span class="p">,</span><span class="w"> </span><span class="nx">cursor</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">outputIds</span><span class="p">.</span><span class="nx">push</span><span class="p">(...</span><span class="nx">page</span><span class="p">.</span><span class="nx">items</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">cursor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">nextCursor</span><span class="p">;</span>
+<span class="p">}</span><span class="w"> </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="nx">cursor</span><span class="p">);</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"Output memory IDs:"</span><span class="p">,</span><span class="w"> </span><span class="nx">outputIds</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">status</span><span class="p">.</span><span class="nx">processing</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"SUCCEEDED"</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`Inspect ingestion </span><span class="si">${</span><span class="nx">ingestionId</span><span class="si">}</span><span class="sb">: </span><span class="si">${</span><span class="nx">status</span><span class="p">.</span><span class="nx">processing</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">outputIds</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"The extractor published no memories from this document."</span><span class="p">);</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-shell highlight"><pre><span></span><code><span class="nv">OUTPUT_IDS</span><span class="o">=()</span>
+<span class="nv">CURSOR</span><span class="o">=</span><span class="s1">''</span>
+<span class="k">while</span><span class="w"> </span>:<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="nv">PAGE</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>--fail-with-body<span class="w"> </span>--silent<span class="w"> </span>--show-error<span class="w"> </span>--get<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="s2">"</span><span class="nv">$MEMORY_API</span><span class="s2">/document-ingestions/</span><span class="nv">$INGESTION_ID</span><span class="s2">/outputs"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"</span><span class="nv">$AUTH</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--data-urlencode<span class="w"> </span><span class="s1">'limit=100'</span><span class="w"> </span><span class="si">${</span><span class="nv">CURSOR</span><span class="p">:+--data-urlencode </span><span class="s2">"cursor=</span><span class="nv">$CURSOR</span><span class="s2">"</span><span class="si">}</span><span class="k">)</span>
+<span class="w">  </span><span class="k">while</span><span class="w"> </span><span class="nv">IFS</span><span class="o">=</span><span class="w"> </span><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>id<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="nv">OUTPUT_IDS</span><span class="o">+=(</span><span class="s2">"</span><span class="nv">$id</span><span class="s2">"</span><span class="o">)</span><span class="p">;</span><span class="w"> </span><span class="k">done</span><span class="w"> </span>&lt;<span class="w"> </span>&lt;<span class="o">(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.items[]'</span><span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PAGE</span><span class="s2">"</span><span class="o">)</span>
+<span class="w">  </span><span class="nv">CURSOR</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.nextCursor // empty'</span><span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PAGE</span><span class="s2">"</span><span class="k">)</span>
+<span class="w">  </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$CURSOR</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">break</span>
+<span class="k">done</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"Output memory IDs: </span><span class="si">${</span><span class="nv">OUTPUT_IDS</span><span class="p">[*]</span><span class="k">:-</span><span class="si">}</span><span class="s2">"</span>
+<span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$STATE</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>SUCCEEDED<span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Inspect ingestion </span><span class="nv">$INGESTION_ID</span><span class="s2">: </span><span class="nv">$STATE</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+<span class="o">[</span><span class="w"> </span><span class="si">${#</span><span class="nv">OUTPUT_IDS</span><span class="p">[@]</span><span class="si">}</span><span class="w"> </span>-gt<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"The extractor published no memories from this document."</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="interpret-results-and-recover">결과 해석하고 복구하기<a class="anchor" href="#interpret-results-and-recover" aria-label="이 절의 링크">#</a></h2>
+<p>MemoryETL은 문서를 두 단계로 처리합니다. 먼저 각 청크에서 후보 메모리를 추출합니다. 이 후보는 게시되지 않고 준비 상태로 보관됩니다. 그런 다음 최종 조정 단계가 여러 청크에 걸친 중복과 이어지는 관찰을 병합하고 결과를 게시합니다. 조정이 끝날 때까지는 어떤 메모리도 검색할 수 없습니다. 게시는 점진적으로 이루어지므로 게시 중에 중지된 실행은 일부 메모리를 남길 수 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">처리 상태</th>
+<th style="text-align: left;">의미와 조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>QUEUED</code> 또는 <code>RUNNING</code></td>
+<td style="text-align: left;">저장한 수집 ID를 계속 폴링하세요. 진행 상황을 확인하려고 다시 제출하지 마세요. 조정이 아직 실행 중일 때 <code>completedChunks</code>가 <code>totalChunks</code>와 같을 수 있습니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>SUCCEEDED</code></td>
+<td style="text-align: left;">처리가 끝났습니다. <code>createdCount</code>와 <code>filteredCount</code>를 검사하세요. 성공해도 메모리가 생성되지 않을 수 있습니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>PARTIAL</code></td>
+<td style="text-align: left;">일부 메모리가 게시된 후 처리가 중지되었습니다. <code>error</code>, 개수, 사용 가능한 출력 ID를 검사하세요. 게시된 메모리는 유지됩니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>FAILED</code></td>
+<td style="text-align: left;"><code>error</code>와 사용 가능한 출력을 검사하세요. 이전 쓰기가 모두 롤백되었다고 가정하지 마세요.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>completedChunks</code>, <code>totalChunks</code>, <code>extractorId</code>, <code>extractorRevision</code>은 무엇이 실행되었는지 식별하는 데 도움이 됩니다. 청크 개수는 소스 청크만 포함하며, 조정은 세지 않습니다. <code>cleanup</code>은 독립적입니다. <code>PENDING</code>, <code>DELETED</code>, <code>FAILED</code>는 임시 소스 정리 상태를 나타냅니다. 추출은 성공했지만 정리에 실패한 경우 운영자의 조치가 필요하며, 이는 문서를 다시 제출할 이유가 아닙니다. 추출된 메모리와 출처 정보는 소스 바이트가 삭제된 후에도 남아 있을 수 있습니다.</p>
+<p>타임아웃이 발생하거나 제출 응답을 잃어버린 후에는 같은 멱등성 키와 원래 요청을 재사용하세요. 같은 키로 입력을 변경하면 충돌합니다. 변경할 수 없는 문서 리비전을 다른 콘텐츠로 재사용해도 충돌합니다. 콘텐츠가 바뀌면 새 리비전을 사용하세요. 단지 기존 실행을 강제로 재시도하려고 바이트를 변경하지 마세요.</p>
+<p>서비스는 디코딩된 바이트, 추정 입력 토큰, 청크, 출력 레코드, 큐에 있는 바이트, 재시도, 실행 시간, 소스/체크포인트 보존을 제한합니다. 참조용 자체 관리형 구성은 추출 요청당 입력 토큰 8,000개를 허용하며, 조정에는 요청당 기본값이 32,000토큰인 별도의 예산이 있습니다. 배포 설정과 <code>retentionDeadline</code>을 검사하세요. 멱등성과 상태 보존은 한정되어 있으므로 논리적 문서 ID, 리비전, 수집 ID, 복구 결정은 애플리케이션에 보관하세요. 새 리비전이 이전 리비전의 모든 메모리를 자동으로 제거한다고 보장하지는 않습니다.</p>
+<p>추출된 레코드는 <code>documentManaged: true</code>를 반환합니다. <code>excludeDocumentManaged: true</code>를 설정하지 않으면 일반적인 장기 메모리 검색에 나타납니다. 텍스트와 어트리뷰트는 문서 수집이 관리하므로 일반 덮어쓰기 및 PATCH 요청으로는 교체할 수 없습니다. 네임스페이스만 변경하는 PATCH는 예외입니다. 이 요청은 메모리를 옮기고, 콘텐츠를 유지하고, 현재 만료를 유지합니다. 문서 청크 범위는 UTF-8 바이트 오프셋을 사용하므로 문자 단위로 인덱싱된 문자열에 이 오프셋을 적용하지 마세요.</p>
+<p><a href="ingestion-webhooks.html">수집 웹훅</a>을 사용하면 제출과 조정된 후보도 데이터를 변경하기 전에 검토할 수 있습니다. 훅 결정은 수집 처리와 별도로 확인하세요. 수신자 실패와 명시적 필터링은 결과가 다릅니다.</p>
+<h2 id="trace-memories-to-their-sources">메모리를 소스까지 추적하기<a class="anchor" href="#trace-memories-to-their-sources" aria-label="이 절의 링크">#</a></h2>
+<p>출처 정보는 메모리를 추출에 사용된 문서 또는 세션 입력에 연결합니다. <code>sourceId</code>는 저장소에서 리비전이 있는 하나의 원본을 식별하고, <code>ingestionId</code>는 특정 문서 실행을 식별합니다. 세션 근거는 입력 이벤트 ID를 나열합니다. 문서 근거는 수집, 청크, 선택적 소스 범위를 식별합니다. 이는 추출에 제공된 입력을 설명하는 것이며, 결과 메모리의 각 문장이 인용된 사실임을 보장하지 않습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">요청</th>
+<th style="text-align: left;">Python 메서드</th>
+<th style="text-align: left;">REST 엔드포인트</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">메모리 → 소스</td>
+<td style="text-align: left;"><code>list_memory_source_links</code></td>
+<td style="text-align: left;"><code>GET .../memories/{memoryId}/sources</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">메모리/소스 → 추가 근거</td>
+<td style="text-align: left;"><code>list_memory_source_evidence</code></td>
+<td style="text-align: left;"><code>GET .../memories/{memoryId}/sources/{sourceId}/evidence</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">소스 → 한 소유자의 메모리</td>
+<td style="text-align: left;"><code>list_source_memories</code></td>
+<td style="text-align: left;"><code>GET .../sources/{sourceId}/memories</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Redis가 소스 링크 인덱스를 재구축하는 동안 쿼리가 <code>424 Database Server Busy</code>를 반환하면, 소스 링크가 있는지 판단하기 전에 백오프를 적용하여 재시도하세요.</p>
+<p>예제는 첫 번째 출력 메모리 ID를 사용합니다. 소스 페이지와 각 소스의 독립적인 근거 페이지를 따라간 다음, 같은 문서 소스가 <code>quickstart-user</code>에 대해 생성한 메모리를 나열합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:3"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><input id="__tabbed_4_2" name="__tabbed_4" type="radio"><input id="__tabbed_4_3" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">Python</label><label for="__tabbed_4_2">TypeScript</label><label for="__tabbed_4_3">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">memory_id</span> <span class="o">=</span> <span class="n">output_ids</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">source_cursor</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="n">links</span> <span class="o">=</span> <span class="n">memory</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">list_memory_source_links</span><span class="p">(</span>
+        <span class="n">memory_id</span><span class="o">=</span><span class="n">memory_id</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">cursor</span><span class="o">=</span><span class="n">source_cursor</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">source</span> <span class="ow">in</span> <span class="n">links</span><span class="o">.</span><span class="n">items</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">model_dump_json</span><span class="p">(</span><span class="n">by_alias</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exclude_none</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+        <span class="n">evidence_cursor</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">evidence_next_cursor</span>
+        <span class="k">while</span> <span class="n">evidence_cursor</span><span class="p">:</span>
+            <span class="n">more</span> <span class="o">=</span> <span class="n">memory</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">list_memory_source_evidence</span><span class="p">(</span>
+                <span class="n">memory_id</span><span class="o">=</span><span class="n">memory_id</span><span class="p">,</span> <span class="n">source_id</span><span class="o">=</span><span class="n">source</span><span class="o">.</span><span class="n">source_id</span><span class="p">,</span>
+                <span class="n">limit</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">cursor</span><span class="o">=</span><span class="n">evidence_cursor</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">more</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">model_dump_json</span><span class="p">(</span><span class="n">by_alias</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exclude_none</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+            <span class="n">evidence_cursor</span> <span class="o">=</span> <span class="n">more</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">evidence_next_cursor</span>
+        <span class="k">if</span> <span class="n">source</span><span class="o">.</span><span class="n">kind</span><span class="o">.</span><span class="n">value</span> <span class="o">!=</span> <span class="s2">"DOCUMENT"</span><span class="p">:</span>
+            <span class="k">continue</span>  <span class="c1"># reverse lookup covers document sources</span>
+        <span class="n">related_cursor</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">related</span> <span class="o">=</span> <span class="n">memory</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">list_source_memories</span><span class="p">(</span>
+                <span class="n">source_id</span><span class="o">=</span><span class="n">source</span><span class="o">.</span><span class="n">source_id</span><span class="p">,</span> <span class="n">owner_id</span><span class="o">=</span><span class="n">OWNER_ID</span><span class="p">,</span>
+                <span class="n">limit</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">cursor</span><span class="o">=</span><span class="n">related_cursor</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">related</span><span class="o">.</span><span class="n">items</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s2">"From the same source:"</span><span class="p">,</span> <span class="n">record</span><span class="o">.</span><span class="n">memory_id</span><span class="p">,</span> <span class="n">record</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+            <span class="n">related_cursor</span> <span class="o">=</span> <span class="n">related</span><span class="o">.</span><span class="n">next_cursor</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">related_cursor</span><span class="p">:</span>
+                <span class="k">break</span>
+    <span class="n">source_cursor</span> <span class="o">=</span> <span class="n">links</span><span class="o">.</span><span class="n">next_cursor</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">source_cursor</span><span class="p">:</span>
+        <span class="k">break</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-typescript highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">memoryId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">outputIds</span><span class="p">[</span><span class="mf">0</span><span class="p">];</span>
+<span class="kd">let</span><span class="w"> </span><span class="nx">sourceCursor</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">undefined</span><span class="p">;</span>
+<span class="k">do</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">links</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">memory</span><span class="p">.</span><span class="nx">listMemorySourceLinks</span><span class="p">(</span><span class="nx">memoryId</span><span class="p">,</span><span class="w"> </span><span class="mf">100</span><span class="p">,</span><span class="w"> </span><span class="nx">sourceCursor</span><span class="p">);</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">source</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">links</span><span class="p">.</span><span class="nx">items</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">source</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="nx">evidenceCursor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">source</span><span class="p">.</span><span class="nx">evidenceNextCursor</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="nx">evidenceCursor</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">more</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">memory</span><span class="p">.</span><span class="nx">listMemorySourceEvidence</span><span class="p">(</span>
+<span class="w">        </span><span class="nx">memoryId</span><span class="p">,</span><span class="w"> </span><span class="nx">source</span><span class="p">.</span><span class="nx">sourceId</span><span class="p">,</span><span class="w"> </span><span class="mf">100</span><span class="p">,</span><span class="w"> </span><span class="nx">evidenceCursor</span><span class="p">,</span>
+<span class="w">      </span><span class="p">);</span>
+<span class="w">      </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">more</span><span class="p">.</span><span class="nx">source</span><span class="p">);</span>
+<span class="w">      </span><span class="nx">evidenceCursor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">more</span><span class="p">.</span><span class="nx">source</span><span class="p">.</span><span class="nx">evidenceNextCursor</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">source</span><span class="p">.</span><span class="nx">kind</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"DOCUMENT"</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="nx">relatedCursor</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">undefined</span><span class="p">;</span>
+<span class="w">    </span><span class="k">do</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">related</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">memory</span><span class="p">.</span><span class="nx">listSourceMemories</span><span class="p">(</span><span class="nx">source</span><span class="p">.</span><span class="nx">sourceId</span><span class="p">,</span><span class="w"> </span><span class="nx">OWNER_ID</span><span class="p">,</span><span class="w"> </span><span class="mf">100</span><span class="p">,</span><span class="w"> </span><span class="nx">relatedCursor</span><span class="p">);</span>
+<span class="w">      </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">item</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">related</span><span class="p">.</span><span class="nx">items</span><span class="p">)</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"From the same source:"</span><span class="p">,</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">memoryId</span><span class="p">,</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">text</span><span class="p">);</span>
+<span class="w">      </span><span class="nx">relatedCursor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">related</span><span class="p">.</span><span class="nx">nextCursor</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="nx">relatedCursor</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="nx">sourceCursor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">links</span><span class="p">.</span><span class="nx">nextCursor</span><span class="p">;</span>
+<span class="p">}</span><span class="w"> </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="nx">sourceCursor</span><span class="p">);</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-shell highlight"><pre><span></span><code><span class="nv">MEMORY_ID</span><span class="o">=</span><span class="si">${</span><span class="nv">OUTPUT_IDS</span><span class="p">[0]</span><span class="si">}</span>
+<span class="nv">SOURCE_CURSOR</span><span class="o">=</span><span class="s1">''</span>
+<span class="k">while</span><span class="w"> </span>:<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="nv">LINKS</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>--fail-with-body<span class="w"> </span>--silent<span class="w"> </span>--show-error<span class="w"> </span>--get<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="s2">"</span><span class="nv">$MEMORY_API</span><span class="s2">/memories/</span><span class="nv">$MEMORY_ID</span><span class="s2">/sources"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"</span><span class="nv">$AUTH</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--data-urlencode<span class="w"> </span><span class="s1">'limit=100'</span><span class="w"> </span><span class="si">${</span><span class="nv">SOURCE_CURSOR</span><span class="p">:+--data-urlencode </span><span class="s2">"cursor=</span><span class="nv">$SOURCE_CURSOR</span><span class="s2">"</span><span class="si">}</span><span class="k">)</span>
+<span class="w">  </span>jq<span class="w"> </span><span class="s1">'.items'</span><span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$LINKS</span><span class="s2">"</span>
+<span class="w">  </span><span class="k">while</span><span class="w"> </span><span class="nv">IFS</span><span class="o">=</span><span class="w"> </span><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>SOURCE<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="nv">SOURCE_ID</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span>.sourceId<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SOURCE</span><span class="s2">"</span><span class="k">)</span>
+<span class="w">    </span><span class="nv">EVIDENCE_CURSOR</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.evidenceNextCursor // empty'</span><span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SOURCE</span><span class="s2">"</span><span class="k">)</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$EVIDENCE_CURSOR</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">      </span><span class="nv">MORE</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>--fail-with-body<span class="w"> </span>--silent<span class="w"> </span>--show-error<span class="w"> </span>--get<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span><span class="s2">"</span><span class="nv">$MEMORY_API</span><span class="s2">/memories/</span><span class="nv">$MEMORY_ID</span><span class="s2">/sources/</span><span class="nv">$SOURCE_ID</span><span class="s2">/evidence"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"</span><span class="nv">$AUTH</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--data-urlencode<span class="w"> </span><span class="s1">'limit=100'</span><span class="w"> </span>--data-urlencode<span class="w"> </span><span class="s2">"cursor=</span><span class="nv">$EVIDENCE_CURSOR</span><span class="s2">"</span><span class="k">)</span>
+<span class="w">      </span>jq<span class="w"> </span>.source<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$MORE</span><span class="s2">"</span>
+<span class="w">      </span><span class="nv">EVIDENCE_CURSOR</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.source.evidenceNextCursor // empty'</span><span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$MORE</span><span class="s2">"</span><span class="k">)</span>
+<span class="w">    </span><span class="k">done</span>
+<span class="w">    </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span>.kind<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SOURCE</span><span class="s2">"</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>DOCUMENT<span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">continue</span><span class="w">  </span><span class="c1"># reverse lookup covers document sources</span>
+<span class="w">    </span><span class="nv">RELATED_CURSOR</span><span class="o">=</span><span class="s1">''</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span>:<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">      </span><span class="nv">RELATED</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>--fail-with-body<span class="w"> </span>--silent<span class="w"> </span>--show-error<span class="w"> </span>--get<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span><span class="s2">"</span><span class="nv">$MEMORY_API</span><span class="s2">/sources/</span><span class="nv">$SOURCE_ID</span><span class="s2">/memories"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"</span><span class="nv">$AUTH</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--data-urlencode<span class="w"> </span><span class="s2">"ownerId=</span><span class="nv">$OWNER_ID</span><span class="s2">"</span><span class="w"> </span>--data-urlencode<span class="w"> </span><span class="s1">'limit=100'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">        </span><span class="si">${</span><span class="nv">RELATED_CURSOR</span><span class="p">:+--data-urlencode </span><span class="s2">"cursor=</span><span class="nv">$RELATED_CURSOR</span><span class="s2">"</span><span class="si">}</span><span class="k">)</span>
+<span class="w">      </span>jq<span class="w"> </span><span class="s1">'.items[] | {memoryId, text}'</span><span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RELATED</span><span class="s2">"</span>
+<span class="w">      </span><span class="nv">RELATED_CURSOR</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.nextCursor // empty'</span><span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RELATED</span><span class="s2">"</span><span class="k">)</span>
+<span class="w">      </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$RELATED_CURSOR</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">break</span>
+<span class="w">    </span><span class="k">done</span>
+<span class="w">  </span><span class="k">done</span><span class="w"> </span>&lt;<span class="w"> </span>&lt;<span class="o">(</span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.items[]'</span><span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$LINKS</span><span class="s2">"</span><span class="o">)</span>
+<span class="w">  </span><span class="nv">SOURCE_CURSOR</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.nextCursor // empty'</span><span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$LINKS</span><span class="s2">"</span><span class="k">)</span>
+<span class="w">  </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$SOURCE_CURSOR</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">break</span>
+<span class="k">done</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>근거 응답은 <code>source</code>를 감싸며, 최상위 <code>items</code> 리스트를 반환하지 않습니다. 소스 객체에는 문서의 경우 <code>evidence</code>, 세션의 경우 <code>sessionEvidence</code>가 들어 있습니다. 최신 근거에는 <code>evidenceId</code>, <code>schemaVersion</code>, <code>capturedAt</code>, <code>producer</code>도 포함될 수 있습니다. 레거시 데이터에는 이 값들이 없을 수 있으므로 이를 처리하세요. <code>capturedAt</code>은 원래 이벤트가 발생한 시점이 아니라 추출 입력이 준비된 시점입니다. 재시도된 전달은 근거 식별자를 유지합니다.</p>
+<p>역방향 조회에는 <code>ownerId</code>와 함께 <code>GET /iris/data/v1/agent-memory/stores/{storeId}/sources/{sourceId}/memories</code>를 사용하거나 <code>list_source_memories</code>를 사용하세요. 역방향 조회는 문서 소스를 다루며, 세션 소스는 <code>404</code>를 반환합니다. 해당 응답의 <code>nextCursor</code>는 독립적으로 따라가세요. 모든 토큰은 그 토큰을 발급한 정확한 쿼리 및 엔드포인트와 함께 보관하세요. 토큰은 만료됩니다. 유효하지 않으면 쿼리를 다시 시작하고, REST 호출에서는 토큰을 URL 인코딩하세요.</p>
+<p>소스 링크는 원본 문서, 세션 또는 다른 소유자의 메모리에 대한 접근 권한을 부여하지 않습니다. 서비스는 소스 접근과 레코드 접근을 별도로 확인합니다. 추출된 메모리를 공유해도 그 메모리가 나온 비공개 문서는 공유되지 않습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/memory-etl/" rel="noopener">https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/memory-etl/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prepare-the-service">서비스 준비하기</a><a class="h2" href="#create-an-extractor">추출기 만들기</a><a class="h2" href="#submit-and-track-a-document">문서 제출하고 추적하기</a><a class="h2" href="#interpret-results-and-recover">결과 해석하고 복구하기</a><a class="h2" href="#trace-memories-to-their-sources">메모리를 소스까지 추적하기</a></nav></div>
+<script src="../../../../../assets/app.js"></script><script src="../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

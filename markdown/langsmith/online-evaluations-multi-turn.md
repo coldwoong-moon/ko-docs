@@ -128,7 +128,7 @@ LLM 대신 직접 작성한 Python 또는 JavaScript 코드로 스레드에 점�
 
     [BYOC](https://docs.langchain.com/langsmith/byoc)에서 `trajectory` 변수는 SmithDB에 트레이스를 저장하고 쿼리하는 데이터 플레인에서 사용할 수 있습니다.
 
-    [셀프 호스팅](https://docs.langchain.com/langsmith/self-hosted) 설치에서는 [쿼리를 SmithDB로 전환](https://docs.langchain.com/langsmith/self-host-smithdb-install#step-6-switch-queries-to-smithdb)한 뒤 LangSmith v0.17 이상에서 `trajectory` 변수를 지원합니다. [SmithDB 기능 제공 현황](https://docs.langchain.com/langsmith/self-host-smithdb-features)을 참고하세요.
+    [셀프 호스팅](self-hosted.md) 설치에서는 [쿼리를 SmithDB로 전환](https://docs.langchain.com/langsmith/self-host-smithdb-install#step-6-switch-queries-to-smithdb)한 뒤 LangSmith v0.17 이상에서 `trajectory` 변수를 지원합니다. [SmithDB 기능 제공 현황](self-host-smithdb-features.md)을 참고하세요.
 
 변수에 따라 판정자가 받는 내용이 다릅니다.
 

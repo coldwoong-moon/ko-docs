@@ -2,7 +2,7 @@
 
 # 사용자 지정 인증 추가하기
 
-이 안내에서는 LangSmith 애플리케이션에 사용자 지정 인증을 추가하는 방법을 보여 줍니다. 이 페이지의 단계는 [클라우드](https://docs.langchain.com/langsmith/cloud)와 [셀프 호스팅](https://docs.langchain.com/langsmith/self-hosted) 배포 모두에 적용됩니다. 자체 사용자 지정 서버에서 [LangGraph 오픈 소스 라이브러리](https://docs.langchain.com/oss/python/langgraph/overview)만 따로 사용하는 경우에는 적용되지 않습니다.
+이 안내에서는 LangSmith 애플리케이션에 사용자 지정 인증을 추가하는 방법을 보여 줍니다. 이 페이지의 단계는 [클라우드](https://docs.langchain.com/langsmith/cloud)와 [셀프 호스팅](self-hosted.md) 배포 모두에 적용됩니다. 자체 사용자 지정 서버에서 [LangGraph 오픈 소스 라이브러리](https://docs.langchain.com/oss/python/langgraph/overview)만 따로 사용하는 경우에는 적용되지 않습니다.
 
 ## 배포에 사용자 지정 인증 추가하기
 

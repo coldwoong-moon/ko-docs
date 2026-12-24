@@ -34,7 +34,7 @@ OpenSSL은 다양한 강도의 여러 암호와 인증 알고리즘을 지원합
 
 ## 18.9.3. 클라이언트 인증서 사용 {#SSL-CLIENT-CERTIFICATES}
 
-클라이언트가 신뢰할 수 있는 인증서를 제공하도록 요구하려면, 신뢰하는 루트 인증 기관(CA)의 인증서를 데이터 디렉터리의 파일에 넣고, `postgresql.conf`에서 [ssl_ca_file](runtime-config-connection.md#GUC-SSL-CA-FILE) 매개변수를 새 파일 이름으로 설정하고, `pg_hba.conf`의 적절한 `hostssl` 줄에 인증 옵션 `clientcert=verify-ca` 또는 `clientcert=verify-full`을 추가하세요. 그러면 SSL 연결을 시작할 때 클라이언트에 인증서를 요청합니다. (클라이언트에서 인증서를 설정하는 방법은 [32.19절](https://www.postgresql.org/docs/19/libpq-ssl.html)을 참고하세요.)
+클라이언트가 신뢰할 수 있는 인증서를 제공하도록 요구하려면, 신뢰하는 루트 인증 기관(CA)의 인증서를 데이터 디렉터리의 파일에 넣고, `postgresql.conf`에서 [ssl_ca_file](runtime-config-connection.md#GUC-SSL-CA-FILE) 매개변수를 새 파일 이름으로 설정하고, `pg_hba.conf`의 적절한 `hostssl` 줄에 인증 옵션 `clientcert=verify-ca` 또는 `clientcert=verify-full`을 추가하세요. 그러면 SSL 연결을 시작할 때 클라이언트에 인증서를 요청합니다. (클라이언트에서 인증서를 설정하는 방법은 [32.19절](libpq-ssl.md)을 참고하세요.)
 
 `clientcert=verify-ca`가 있는 `hostssl` 항목의 경우, 서버는 클라이언트의 인증서가 신뢰할 수 있는 인증 기관 중 하나가 서명한 것인지 확인합니다. `clientcert=verify-full`을 지정하면 서버는 인증서 체인을 확인할 뿐만 아니라, 사용자 이름이나 그 매핑이 제공된 인증서의 `cn`(Common Name)과 일치하는지도 검사합니다. `cert` 인증 방법을 사용할 때는 항상 인증서 체인 검증이 보장된다는 점에 유의하세요([20.11절](auth-cert.md) 참고).
 

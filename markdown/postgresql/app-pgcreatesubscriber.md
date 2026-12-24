@@ -54,7 +54,7 @@ pg_createsubscriber는 다음 명령줄 인수를 받습니다.
 
 `-P connstr`
 `--publisher-server=connstr`
-:   발행자에 대한 연결 문자열입니다. 자세한 내용은 [32.1.1절](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNSTRING)을 참고하세요.
+:   발행자에 대한 연결 문자열입니다. 자세한 내용은 [32.1.1절](libpq-connect.md#LIBPQ-CONNSTRING)을 참고하세요.
 
 `-s dir`
 `--socketdir=dir`

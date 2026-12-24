@@ -4,7 +4,7 @@
 
 셀프 호스팅 인프라에 배포한 LangSmith Agent Server가 지원하는 환경 변수입니다.
 
-Agent Server를 [셀프 호스팅](https://docs.langchain.com/langsmith/deploy-to-self-hosted-overview) 인프라에 배포하면 다음 환경 변수를 지원합니다. 클라우드 배포에만 해당하는 변수는 [클라우드 Agent Server 환경 변수](env-var-cloud.md)를 참고하세요.
+Agent Server를 [셀프 호스팅](deploy-to-self-hosted-overview.md) 인프라에 배포하면 다음 환경 변수를 지원합니다. 클라우드 배포에만 해당하는 변수는 [클라우드 Agent Server 환경 변수](env-var-cloud.md)를 참고하세요.
 
 ## `BG_JOB_ISOLATED_LOOPS`
 
@@ -304,7 +304,7 @@ Redis 키의 접두사를 지정합니다. 이를 통해 여러 Agent Server 인
 !!! info
 
     **하이브리드와 셀프 호스팅 전용**
-    사용자 지정 Redis 인스턴스는 [하이브리드](https://docs.langchain.com/langsmith/hybrid) 배포와 [셀프 호스팅](https://docs.langchain.com/langsmith/self-hosted) 배포에서만 사용할 수 있습니다.
+    사용자 지정 Redis 인스턴스는 [하이브리드](https://docs.langchain.com/langsmith/hybrid) 배포와 [셀프 호스팅](self-hosted.md) 배포에서만 사용할 수 있습니다.
 
 사용자 지정 Redis 인스턴스를 사용하려면 `REDIS_URI_CUSTOM`을 지정하세요. `REDIS_URI_CUSTOM`의 값은 유효한 [Redis 연결 URI](https://redis.readthedocs.io/en/stable/connections.html#redis.Redis.from_url)여야 합니다.
 

@@ -371,4 +371,4 @@ Pydantic AI 에이전트의 에이전트 실행, 모델 호출, 도구 호출을
 
 - **[OpenAI](../llm-providers/openai.md)**
 
-- **[Temporal](https://arize.com/docs/phoenix/integrations/agent-frameworks/temporal)**
+- **[Temporal](temporal.md)**

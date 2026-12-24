@@ -25,12 +25,12 @@
 | 검색과 그래프 | FAISS | 1.16.1 | 미완료 (완료 30, 부분 번역 0, 미번역 48) | MIT | https://faiss.ai/ |  |
 | 검색과 그래프 | BM25 (rank_bm25) | 0.2.2 | 완료 (문서 1개) | Apache-2.0 | https://github.com/dorianbrown/rank_bm25 |  |
 | 검색과 그래프 | NetworkX | 3.7 | 미완료 (완료 113, 부분 번역 0, 미번역 3) | BSD-3-Clause | https://networkx.org/documentation/stable/ |  |
-| 데이터베이스 | PostgreSQL | 19.0 | 미완료 (완료 690, 부분 번역 0, 미번역 465) | PostgreSQL License | https://www.postgresql.org/docs/current/ |  |
+| 데이터베이스 | PostgreSQL | 19.0 | 미완료 (완료 756, 부분 번역 0, 미번역 399) | PostgreSQL License | https://www.postgresql.org/docs/current/ |  |
 | 데이터베이스 | pgvector | 1.0.0 | 미완료 (완료 1, 부분 번역 0, 미번역 1) | PostgreSQL License | https://github.com/pgvector/pgvector |  |
 | 데이터베이스 | Psycopg | 3.3.11 | 미완료 (완료 37, 부분 번역 0, 미번역 2) | LGPL-3.0 | https://www.psycopg.org/psycopg3/docs/ |  |
 | 데이터베이스 | SQLAlchemy | 2.1.10 | 미완료 (완료 124, 부분 번역 0, 미번역 31) | MIT | https://docs.sqlalchemy.org/en/21/ |  |
 | 데이터베이스 | Alembic | 1.20.1 | 미완료 (완료 21, 부분 번역 0, 미번역 1) | MIT | https://alembic.sqlalchemy.org/en/latest/ |  |
-| 데이터베이스 | Redis | - | 미완료 (완료 301, 부분 번역 0, 미번역 58) | CC BY-NC-SA 4.0 | https://redis.io/docs/latest/ | 비영리 조건으로만 번역과 재배포 가능 |
+| 데이터베이스 | Redis | - | 미완료 (완료 350, 부분 번역 0, 미번역 63) | CC BY-NC-SA 4.0 | https://redis.io/docs/latest/ | 비영리 조건으로만 번역과 재배포 가능 |
 | 데이터베이스 | Neo4j | Cypher 25, 드라이버 6.0 | 미완료 (완료 56, 부분 번역 0, 미번역 163) | 문서별: CC BY-NC-SA 4.0, CC BY-SA 4.0 | https://neo4j.com/docs/ | 시작하기 문서는 비영리 조건. Cypher 매뉴얼은 라이선스 표기가 엇갈리고 운영 매뉴얼은 라이선스 미확인이라 원문 링크만 제공 |
 | 웹 프레임워크 | FastAPI | 0.168.4 | 미완료 (완료 123, 부분 번역 0, 미번역 31) | MIT | https://fastapi.tiangolo.com/ |  |
 | 웹 프레임워크 | Starlette | 1.11.2 | 미완료 (완료 23, 부분 번역 0, 미번역 1) | BSD-3-Clause | https://starlette.dev/ |  |
@@ -43,17 +43,17 @@
 | LLM과 에이전트 | Anthropic API 문서 | - | 미완료 | 공개 라이선스 미확인 | https://platform.claude.com/docs | 허가가 확인되지 않아 원문 링크만 제공 |
 | LLM과 에이전트 | LangChain | 1.7.1 | 미완료 (완료 86, 부분 번역 0, 미번역 2) | MIT | https://docs.langchain.com/ |  |
 | LLM과 에이전트 | LangGraph | 1.3.6 | 미완료 (완료 45, 부분 번역 0, 미번역 1) | MIT | https://docs.langchain.com/oss/python/langgraph/overview |  |
-| LLM과 에이전트 | LangSmith | 0.18.3 | 미완료 (완료 300, 부분 번역 0, 미번역 333) | MIT | https://docs.langchain.com/langsmith/home |  |
+| LLM과 에이전트 | LangSmith | 0.18.3 | 미완료 (완료 348, 부분 번역 0, 미번역 285) | MIT | https://docs.langchain.com/langsmith/home |  |
 | LLM과 에이전트 | MCP | 2.4.1 | 미완료 (완료 142, 부분 번역 0, 미번역 90) | 문서 CC BY 4.0, 명세 Apache-2.0, 일부 MIT | https://modelcontextprotocol.io/ | 버전은 Python SDK 기준 |
 | 테스트와 평가 | Ragas | 0.4.4 | 미완료 (완료 118, 부분 번역 0, 미번역 19) | Apache-2.0 | https://docs.ragas.io/ |  |
-| 테스트와 평가 | DeepEval | 4.3.7 | 미완료 (완료 308, 부분 번역 0, 미번역 82) | Apache-2.0 | https://deepeval.com/docs/ |  |
+| 테스트와 평가 | DeepEval | 4.3.7 | 미완료 (완료 341, 부분 번역 0, 미번역 49) | Apache-2.0 | https://deepeval.com/docs/ |  |
 | 테스트와 평가 | pytest | 9.2.0 | 미완료 (완료 55, 부분 번역 0, 미번역 2) | MIT | https://docs.pytest.org/en/stable/ |  |
 | 테스트와 평가 | pytest-asyncio | 1.5.0 | 미완료 (완료 26, 부분 번역 0, 미번역 1) | Apache-2.0 | https://pytest-asyncio.readthedocs.io/en/stable/ |  |
 | 테스트와 평가 | Hypothesis | 6.177.3 | 미완료 (완료 42, 부분 번역 0, 미번역 2) | MPL-2.0 | https://hypothesis.readthedocs.io/en/latest/ |  |
 | 관측과 모니터링 | OpenTelemetry | 1.46.2 | 미완료 (완료 87, 부분 번역 11, 미번역 73) | CC BY 4.0 | https://opentelemetry.io/docs/ | 버전은 Python SDK 기준 |
 | 관측과 모니터링 | Prometheus | 3.17.0 | 미완료 (완료 117, 부분 번역 0, 미번역 5) | Apache-2.0 | https://prometheus.io/docs/ |  |
 | 관측과 모니터링 | Grafana | 13.4.1 | 미완료 (완료 121, 부분 번역 0, 미번역 584) | AGPL-3.0 | https://grafana.com/docs/grafana/latest/ |  |
-| 관측과 모니터링 | Arize Phoenix | 23.3.0 | 미완료 (완료 252, 부분 번역 0, 미번역 248) | Elastic License 2.0 | https://arize.com/docs/phoenix |  |
+| 관측과 모니터링 | Arize Phoenix | 23.3.0 | 미완료 (완료 310, 부분 번역 0, 미번역 190) | Elastic License 2.0 | https://arize.com/docs/phoenix |  |
 | 인프라와 자동화 | Docker, Docker Compose | Engine 29.10.2, Compose 5.6.0 | 미완료 (완료 389, 부분 번역 0, 미번역 183) | Apache-2.0 | https://docs.docker.com/ |  |
 | 인프라와 자동화 | GitHub Actions | - | 완료 (문서 251개) | CC BY 4.0 | https://docs.github.com/actions |  |
 | 인프라와 자동화 | Linux (man-pages) | 5.13 | 완료 (문서 33개) | 문서별 상이 | https://man7.org/linux/man-pages/ | 페이지마다 원 저작권 고지를 문서 끝에 실음. 최신 판을 받을 수 없어 5.13(2021-08) 기준 |

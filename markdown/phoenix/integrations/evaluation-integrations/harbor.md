@@ -78,7 +78,7 @@ export PHOENIX_COLLECTOR_ENDPOINT=http://localhost:6006
 export PHOENIX_API_KEY=<your-api-key>
 ```
 
-인스턴스에 인증이 필요하지 않으면 `PHOENIX_API_KEY`를 생략할 수 있습니다. 엔드포인트 형식은 [환경 변수](https://arize.com/docs/phoenix/sdk-api-reference#environment-variables)를 참고하세요.
+인스턴스에 인증이 필요하지 않으면 `PHOENIX_API_KEY`를 생략할 수 있습니다. 엔드포인트 형식은 [환경 변수](../../sdk-api-reference.md#environment-variables)를 참고하세요.
 
 Harbor 작업에 플러그인을 추가합니다.
 

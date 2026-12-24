@@ -4,7 +4,7 @@
 
 이 부록과 다음 부록에는 PostgreSQL 배포판의 `contrib` 디렉터리에 있는 선택적 구성 요소에 관한 정보가 들어 있습니다. 여기에는 이식 도구, 분석 유틸리티, 그리고 핵심 PostgreSQL 시스템의 일부가 아닌 플러그인 기능이 포함됩니다. 이들이 분리되어 있는 주된 이유는 제한된 대상을 다루거나 주 소스 트리의 일부가 되기에는 너무 실험적이기 때문입니다. 그렇다고 해서 유용하지 않다는 뜻은 아닙니다.
 
-이 부록은 `contrib`에 있는 확장과 그 밖의 서버 플러그인 모듈 라이브러리를 다룹니다. [부록 G](https://www.postgresql.org/docs/19/contrib-prog.html)는 유틸리티 프로그램을 다룹니다.
+이 부록은 `contrib`에 있는 확장과 그 밖의 서버 플러그인 모듈 라이브러리를 다룹니다. [부록 G](contrib-prog.md)는 유틸리티 프로그램을 다룹니다.
 
 소스 배포판에서 빌드할 때 이 선택적 구성 요소들은 "world" 타깃을 빌드하지 않는 한 자동으로 빌드되지 않습니다([2](install-make.md#BUILD)단계 참고). 다음을 실행하면 이들을 모두 빌드하고 설치할 수 있습니다.
 
@@ -113,26 +113,26 @@ CREATE EXTENSION extension_name;
     -   [F.10.4. 기본값](cube.md#CUBE-DEFAULTS)
     -   [F.10.5. 참고](cube.md#CUBE-NOTES)
     -   [F.10.6. 감사의 말](cube.md#CUBE-CREDITS)
--   [F.11. dblink: 다른 PostgreSQL 데이터베이스에 연결](https://www.postgresql.org/docs/19/dblink.html)
-    -   [dblink_connect](https://www.postgresql.org/docs/19/contrib-dblink-connect.html): 원격 데이터베이스에 대한 지속 연결을 엽니다
-    -   [dblink_connect_u](https://www.postgresql.org/docs/19/contrib-dblink-connect-u.html): 원격 데이터베이스에 대한 지속 연결을 안전하지 않은 방식으로 엽니다
-    -   [dblink_disconnect](https://www.postgresql.org/docs/19/contrib-dblink-disconnect.html): 원격 데이터베이스에 대한 지속 연결을 닫습니다
-    -   [dblink](https://www.postgresql.org/docs/19/contrib-dblink-function.html): 원격 데이터베이스에서 쿼리를 실행합니다
-    -   [dblink_exec](https://www.postgresql.org/docs/19/contrib-dblink-exec.html): 원격 데이터베이스에서 명령을 실행합니다
-    -   [dblink_open](https://www.postgresql.org/docs/19/contrib-dblink-open.html): 원격 데이터베이스에서 커서를 엽니다
-    -   [dblink_fetch](https://www.postgresql.org/docs/19/contrib-dblink-fetch.html): 원격 데이터베이스의 열린 커서에서 행을 반환합니다
-    -   [dblink_close](https://www.postgresql.org/docs/19/contrib-dblink-close.html): 원격 데이터베이스의 커서를 닫습니다
-    -   [dblink_get_connections](https://www.postgresql.org/docs/19/contrib-dblink-get-connections.html): 열려 있는 모든 이름 있는 dblink 연결의 이름을 반환합니다
-    -   [dblink_error_message](https://www.postgresql.org/docs/19/contrib-dblink-error-message.html): 이름 있는 연결의 마지막 오류 메시지를 가져옵니다
-    -   [dblink_send_query](https://www.postgresql.org/docs/19/contrib-dblink-send-query.html): 원격 데이터베이스에 비동기 쿼리를 보냅니다
-    -   [dblink_is_busy](https://www.postgresql.org/docs/19/contrib-dblink-is-busy.html): 연결이 비동기 쿼리로 사용 중인지 확인합니다
-    -   [dblink_get_notify](https://www.postgresql.org/docs/19/contrib-dblink-get-notify.html): 연결의 비동기 알림을 가져옵니다
-    -   [dblink_get_result](https://www.postgresql.org/docs/19/contrib-dblink-get-result.html): 비동기 쿼리 결과를 가져옵니다
-    -   [dblink_cancel_query](https://www.postgresql.org/docs/19/contrib-dblink-cancel-query.html): 이름 있는 연결의 활성 쿼리를 취소합니다
-    -   [dblink_get_pkey](https://www.postgresql.org/docs/19/contrib-dblink-get-pkey.html): 릴레이션의 기본 키 필드의 위치와 필드 이름을 반환합니다
-    -   [dblink_build_sql_insert](https://www.postgresql.org/docs/19/contrib-dblink-build-sql-insert.html): 로컬 튜플을 사용하고 기본 키 필드 값을 제공된 다른 값으로 바꾸어 INSERT 문을 만듭니다
-    -   [dblink_build_sql_delete](https://www.postgresql.org/docs/19/contrib-dblink-build-sql-delete.html): 기본 키 필드 값에 제공된 값을 사용하여 DELETE 문을 만듭니다
-    -   [dblink_build_sql_update](https://www.postgresql.org/docs/19/contrib-dblink-build-sql-update.html): 로컬 튜플을 사용하고 기본 키 필드 값을 제공된 다른 값으로 바꾸어 UPDATE 문을 만듭니다
+-   [F.11. dblink: 다른 PostgreSQL 데이터베이스에 연결](dblink.md)
+    -   [dblink_connect](contrib-dblink-connect.md): 원격 데이터베이스에 대한 지속 연결을 엽니다
+    -   [dblink_connect_u](contrib-dblink-connect-u.md): 원격 데이터베이스에 대한 지속 연결을 안전하지 않은 방식으로 엽니다
+    -   [dblink_disconnect](contrib-dblink-disconnect.md): 원격 데이터베이스에 대한 지속 연결을 닫습니다
+    -   [dblink](contrib-dblink-function.md): 원격 데이터베이스에서 쿼리를 실행합니다
+    -   [dblink_exec](contrib-dblink-exec.md): 원격 데이터베이스에서 명령을 실행합니다
+    -   [dblink_open](contrib-dblink-open.md): 원격 데이터베이스에서 커서를 엽니다
+    -   [dblink_fetch](contrib-dblink-fetch.md): 원격 데이터베이스의 열린 커서에서 행을 반환합니다
+    -   [dblink_close](contrib-dblink-close.md): 원격 데이터베이스의 커서를 닫습니다
+    -   [dblink_get_connections](contrib-dblink-get-connections.md): 열려 있는 모든 이름 있는 dblink 연결의 이름을 반환합니다
+    -   [dblink_error_message](contrib-dblink-error-message.md): 이름 있는 연결의 마지막 오류 메시지를 가져옵니다
+    -   [dblink_send_query](contrib-dblink-send-query.md): 원격 데이터베이스에 비동기 쿼리를 보냅니다
+    -   [dblink_is_busy](contrib-dblink-is-busy.md): 연결이 비동기 쿼리로 사용 중인지 확인합니다
+    -   [dblink_get_notify](contrib-dblink-get-notify.md): 연결의 비동기 알림을 가져옵니다
+    -   [dblink_get_result](contrib-dblink-get-result.md): 비동기 쿼리 결과를 가져옵니다
+    -   [dblink_cancel_query](contrib-dblink-cancel-query.md): 이름 있는 연결의 활성 쿼리를 취소합니다
+    -   [dblink_get_pkey](contrib-dblink-get-pkey.md): 릴레이션의 기본 키 필드의 위치와 필드 이름을 반환합니다
+    -   [dblink_build_sql_insert](contrib-dblink-build-sql-insert.md): 로컬 튜플을 사용하고 기본 키 필드 값을 제공된 다른 값으로 바꾸어 INSERT 문을 만듭니다
+    -   [dblink_build_sql_delete](contrib-dblink-build-sql-delete.md): 기본 키 필드 값에 제공된 값을 사용하여 DELETE 문을 만듭니다
+    -   [dblink_build_sql_update](contrib-dblink-build-sql-update.md): 로컬 튜플을 사용하고 기본 키 필드 값을 제공된 다른 값으로 바꾸어 UPDATE 문을 만듭니다
 -   [F.12. dict_int: 정수용 예제 전문 검색 사전](dict-int.md)
     -   [F.12.1. 구성](dict-int.md#DICT-INT-CONFIG)
     -   [F.12.2. 사용법](dict-int.md#DICT-INT-USAGE)
@@ -187,14 +187,14 @@ CREATE EXTENSION extension_name;
     -   [F.22.4. 예제](ltree.md#LTREE-EXAMPLE)
     -   [F.22.5. 변환](ltree.md#LTREE-TRANSFORMS)
     -   [F.22.6. 저자](ltree.md#LTREE-AUTHORS)
--   [F.23. pageinspect: 데이터베이스 페이지의 저수준 검사](https://www.postgresql.org/docs/19/pageinspect.html)
-    -   [F.23.1. 일반 함수](https://www.postgresql.org/docs/19/pageinspect.html#PAGEINSPECT-GENERAL-FUNCS)
-    -   [F.23.2. 힙 함수](https://www.postgresql.org/docs/19/pageinspect.html#PAGEINSPECT-HEAP-FUNCS)
-    -   [F.23.3. B-Tree 함수](https://www.postgresql.org/docs/19/pageinspect.html#PAGEINSPECT-B-TREE-FUNCS)
-    -   [F.23.4. BRIN 함수](https://www.postgresql.org/docs/19/pageinspect.html#PAGEINSPECT-BRIN-FUNCS)
-    -   [F.23.5. GIN 함수](https://www.postgresql.org/docs/19/pageinspect.html#PAGEINSPECT-GIN-FUNCS)
-    -   [F.23.6. GiST 함수](https://www.postgresql.org/docs/19/pageinspect.html#PAGEINSPECT-GIST-FUNCS)
-    -   [F.23.7. 해시 함수](https://www.postgresql.org/docs/19/pageinspect.html#PAGEINSPECT-HASH-FUNCS)
+-   [F.23. pageinspect: 데이터베이스 페이지의 저수준 검사](pageinspect.md)
+    -   [F.23.1. 일반 함수](pageinspect.md#PAGEINSPECT-GENERAL-FUNCS)
+    -   [F.23.2. 힙 함수](pageinspect.md#PAGEINSPECT-HEAP-FUNCS)
+    -   [F.23.3. B-Tree 함수](pageinspect.md#PAGEINSPECT-B-TREE-FUNCS)
+    -   [F.23.4. BRIN 함수](pageinspect.md#PAGEINSPECT-BRIN-FUNCS)
+    -   [F.23.5. GIN 함수](pageinspect.md#PAGEINSPECT-GIN-FUNCS)
+    -   [F.23.6. GiST 함수](pageinspect.md#PAGEINSPECT-GIST-FUNCS)
+    -   [F.23.7. 해시 함수](pageinspect.md#PAGEINSPECT-HASH-FUNCS)
 -   [F.24. passwordcheck: 비밀번호 강도 검증](passwordcheck.md)
     -   [F.24.1. 구성 매개변수](passwordcheck.md#PASSWORDCHECK-CONFIGURATION-PARAMETERS)
 -   [F.25. pg_buffercache: PostgreSQL 버퍼 캐시 상태 검사](pgbuffercache.md)
@@ -225,22 +225,22 @@ CREATE EXTENSION extension_name;
     -   [F.27.1. 함수](pgfreespacemap.md#PGFREESPACEMAP-FUNCS)
     -   [F.27.2. 출력 예](pgfreespacemap.md#PGFREESPACEMAP-SAMPLE-OUTPUT)
     -   [F.27.3. 저자](pgfreespacemap.md#PGFREESPACEMAP-AUTHOR)
--   [F.28. pg_logicalinspect: 논리적 디코딩 구성 요소 검사](https://www.postgresql.org/docs/19/pglogicalinspect.html)
-    -   [F.28.1. 함수](https://www.postgresql.org/docs/19/pglogicalinspect.html#PGLOGICALINSPECT-FUNCS)
-    -   [F.28.2. 저자](https://www.postgresql.org/docs/19/pglogicalinspect.html#PGLOGICALINSPECT-AUTHOR)
--   [F.29. pg_overexplain: EXPLAIN이 더 많은 세부 정보를 덤프하도록 허용](https://www.postgresql.org/docs/19/pgoverexplain.html)
-    -   [F.29.1. EXPLAIN (DEBUG)](https://www.postgresql.org/docs/19/pgoverexplain.html#PGOVEREXPLAIN-DEBUG)
-    -   [F.29.2. EXPLAIN (RANGE_TABLE)](https://www.postgresql.org/docs/19/pgoverexplain.html#PGOVEREXPLAIN-RANGE-TABLE)
-    -   [F.29.3. 저자](https://www.postgresql.org/docs/19/pgoverexplain.html#PGOVEREXPLAIN-AUTHOR)
--   [F.30. pg_plan_advice: 플래너가 올바른 플랜을 얻도록 지원](https://www.postgresql.org/docs/19/pgplanadvice.html)
-    -   [F.30.1. 시작하기](https://www.postgresql.org/docs/19/pgplanadvice.html#PGPLANADVICE-GETTING-STARTED)
-    -   [F.30.2. 동작 방식](https://www.postgresql.org/docs/19/pgplanadvice.html#PGPLANADVICE-HOW-IT-WORKS)
-    -   [F.30.3. 조언 대상](https://www.postgresql.org/docs/19/pgplanadvice.html#PGPLANADVICE-TARGETS)
-    -   [F.30.4. 조언 태그](https://www.postgresql.org/docs/19/pgplanadvice.html#PGPLANADVICE-TAGS)
-    -   [F.30.5. 조언 피드백](https://www.postgresql.org/docs/19/pgplanadvice.html#PGPLANADVICE-FEEDBACK)
-    -   [F.30.6. 구성 매개변수](https://www.postgresql.org/docs/19/pgplanadvice.html#PGPLANADVICE-CONFIG-PARAMS)
-    -   [F.30.7. 한계](https://www.postgresql.org/docs/19/pgplanadvice.html#PGPLANADVICE-LIMITATIONS)
-    -   [F.30.8. 저자](https://www.postgresql.org/docs/19/pgplanadvice.html#PGPLANADVICE-AUTHOR)
+-   [F.28. pg_logicalinspect: 논리적 디코딩 구성 요소 검사](pglogicalinspect.md)
+    -   [F.28.1. 함수](pglogicalinspect.md#PGLOGICALINSPECT-FUNCS)
+    -   [F.28.2. 저자](pglogicalinspect.md#PGLOGICALINSPECT-AUTHOR)
+-   [F.29. pg_overexplain: EXPLAIN이 더 많은 세부 정보를 덤프하도록 허용](pgoverexplain.md)
+    -   [F.29.1. EXPLAIN (DEBUG)](pgoverexplain.md#PGOVEREXPLAIN-DEBUG)
+    -   [F.29.2. EXPLAIN (RANGE_TABLE)](pgoverexplain.md#PGOVEREXPLAIN-RANGE-TABLE)
+    -   [F.29.3. 저자](pgoverexplain.md#PGOVEREXPLAIN-AUTHOR)
+-   [F.30. pg_plan_advice: 플래너가 올바른 플랜을 얻도록 지원](pgplanadvice.md)
+    -   [F.30.1. 시작하기](pgplanadvice.md#PGPLANADVICE-GETTING-STARTED)
+    -   [F.30.2. 동작 방식](pgplanadvice.md#PGPLANADVICE-HOW-IT-WORKS)
+    -   [F.30.3. 조언 대상](pgplanadvice.md#PGPLANADVICE-TARGETS)
+    -   [F.30.4. 조언 태그](pgplanadvice.md#PGPLANADVICE-TAGS)
+    -   [F.30.5. 조언 피드백](pgplanadvice.md#PGPLANADVICE-FEEDBACK)
+    -   [F.30.6. 구성 매개변수](pgplanadvice.md#PGPLANADVICE-CONFIG-PARAMS)
+    -   [F.30.7. 한계](pgplanadvice.md#PGPLANADVICE-LIMITATIONS)
+    -   [F.30.8. 저자](pgplanadvice.md#PGPLANADVICE-AUTHOR)
 -   [F.31. pg_prewarm: 릴레이션 데이터를 버퍼 캐시에 미리 로드](pgprewarm.md)
     -   [F.31.1. 함수](pgprewarm.md#PGPREWARM-FUNCS)
     -   [F.31.2. 구성 매개변수](pgprewarm.md#PGPREWARM-CONFIG-PARAMS)
@@ -249,10 +249,10 @@ CREATE EXTENSION extension_name;
     -   [F.32.1. 개요](pgrowlocks.md#PGROWLOCKS-OVERVIEW)
     -   [F.32.2. 출력 예](pgrowlocks.md#PGROWLOCKS-SAMPLE-OUTPUT)
     -   [F.32.3. 저자](pgrowlocks.md#PGROWLOCKS-AUTHOR)
--   [F.33. pg_stash_advice: 플랜 조언을 저장하고 자동으로 적용](https://www.postgresql.org/docs/19/pgstashadvice.html)
-    -   [F.33.1. 함수](https://www.postgresql.org/docs/19/pgstashadvice.html#PGSTASHADVICE-FUNCTIONS)
-    -   [F.33.2. 구성 매개변수](https://www.postgresql.org/docs/19/pgstashadvice.html#PGSTASHADVICE-CONFIG-PARAMS)
-    -   [F.33.3. 저자](https://www.postgresql.org/docs/19/pgstashadvice.html#PGSTASHADVICE-AUTHOR)
+-   [F.33. pg_stash_advice: 플랜 조언을 저장하고 자동으로 적용](pgstashadvice.md)
+    -   [F.33.1. 함수](pgstashadvice.md#PGSTASHADVICE-FUNCTIONS)
+    -   [F.33.2. 구성 매개변수](pgstashadvice.md#PGSTASHADVICE-CONFIG-PARAMS)
+    -   [F.33.3. 저자](pgstashadvice.md#PGSTASHADVICE-AUTHOR)
 -   [F.34. pg_stat_statements: SQL 계획 수립과 실행 통계 추적](pgstatstatements.md)
     -   [F.34.1. `pg_stat_statements` 뷰](pgstatstatements.md#PGSTATSTATEMENTS-PG-STAT-STATEMENTS)
     -   [F.34.2. `pg_stat_statements_info` 뷰](pgstatstatements.md#PGSTATSTATEMENTS-PG-STAT-STATEMENTS-INFO)
@@ -300,16 +300,16 @@ CREATE EXTENSION extension_name;
     -   [F.41.4. 사용법](seg.md#SEG-USAGE)
     -   [F.41.5. 참고](seg.md#SEG-NOTES)
     -   [F.41.6. 감사의 말](seg.md#SEG-CREDITS)
--   [F.42. sepgsql: SELinux 기반, 레이블 기반 강제 접근 제어(MAC) 보안 모듈](https://www.postgresql.org/docs/19/sepgsql.html)
-    -   [F.42.1. 개요](https://www.postgresql.org/docs/19/sepgsql.html#SEPGSQL-OVERVIEW)
-    -   [F.42.2. 설치](https://www.postgresql.org/docs/19/sepgsql.html#SEPGSQL-INSTALLATION)
-    -   [F.42.3. 회귀 테스트](https://www.postgresql.org/docs/19/sepgsql.html#SEPGSQL-REGRESSION)
-    -   [F.42.4. GUC 매개변수](https://www.postgresql.org/docs/19/sepgsql.html#SEPGSQL-PARAMETERS)
-    -   [F.42.5. 기능](https://www.postgresql.org/docs/19/sepgsql.html#SEPGSQL-FEATURES)
-    -   [F.42.6. Sepgsql 함수](https://www.postgresql.org/docs/19/sepgsql.html#SEPGSQL-FUNCTIONS)
-    -   [F.42.7. 한계](https://www.postgresql.org/docs/19/sepgsql.html#SEPGSQL-LIMITATIONS)
-    -   [F.42.8. 외부 자료](https://www.postgresql.org/docs/19/sepgsql.html#SEPGSQL-RESOURCES)
-    -   [F.42.9. 저자](https://www.postgresql.org/docs/19/sepgsql.html#SEPGSQL-AUTHOR)
+-   [F.42. sepgsql: SELinux 기반, 레이블 기반 강제 접근 제어(MAC) 보안 모듈](sepgsql.md)
+    -   [F.42.1. 개요](sepgsql.md#SEPGSQL-OVERVIEW)
+    -   [F.42.2. 설치](sepgsql.md#SEPGSQL-INSTALLATION)
+    -   [F.42.3. 회귀 테스트](sepgsql.md#SEPGSQL-REGRESSION)
+    -   [F.42.4. GUC 매개변수](sepgsql.md#SEPGSQL-PARAMETERS)
+    -   [F.42.5. 기능](sepgsql.md#SEPGSQL-FEATURES)
+    -   [F.42.6. Sepgsql 함수](sepgsql.md#SEPGSQL-FUNCTIONS)
+    -   [F.42.7. 한계](sepgsql.md#SEPGSQL-LIMITATIONS)
+    -   [F.42.8. 외부 자료](sepgsql.md#SEPGSQL-RESOURCES)
+    -   [F.42.9. 저자](sepgsql.md#SEPGSQL-AUTHOR)
 -   [F.43. spi: 서버 프로그래밍 인터페이스 기능/예제](contrib-spi.md)
     -   [F.43.1. refint: 참조 무결성을 구현하는 함수](contrib-spi.md#CONTRIB-SPI-REFINT)
     -   [F.43.2. autoinc: 필드를 자동 증가시키는 함수](contrib-spi.md#CONTRIB-SPI-AUTOINC)
@@ -335,9 +335,9 @@ CREATE EXTENSION extension_name;
     -   [F.51.1. `uuid-ossp` 함수](uuid-ossp.md#UUID-OSSP-FUNCTIONS-SECT)
     -   [F.51.2. `uuid-ossp` 빌드하기](uuid-ossp.md#UUID-OSSP-BUILDING)
     -   [F.51.3. 저자](uuid-ossp.md#UUID-OSSP-AUTHOR)
--   [F.52. xml2: XPath 쿼리와 XSLT 기능](https://www.postgresql.org/docs/19/xml2.html)
-    -   [F.52.1. 사용 중단 안내](https://www.postgresql.org/docs/19/xml2.html#XML2-DEPRECATION)
-    -   [F.52.2. 함수 설명](https://www.postgresql.org/docs/19/xml2.html#XML2-FUNCTIONS)
-    -   [F.52.3. `xpath_table`](https://www.postgresql.org/docs/19/xml2.html#XML2-XPATH-TABLE)
-    -   [F.52.4. XSLT 함수](https://www.postgresql.org/docs/19/xml2.html#XML2-XSLT)
-    -   [F.52.5. 저자](https://www.postgresql.org/docs/19/xml2.html#XML2-AUTHOR)
+-   [F.52. xml2: XPath 쿼리와 XSLT 기능](xml2.md)
+    -   [F.52.1. 사용 중단 안내](xml2.md#XML2-DEPRECATION)
+    -   [F.52.2. 함수 설명](xml2.md#XML2-FUNCTIONS)
+    -   [F.52.3. `xpath_table`](xml2.md#XML2-XPATH-TABLE)
+    -   [F.52.4. XSLT 함수](xml2.md#XML2-XSLT)
+    -   [F.52.5. 저자](xml2.md#XML2-AUTHOR)

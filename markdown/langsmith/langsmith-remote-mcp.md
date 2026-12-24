@@ -228,11 +228,11 @@ Remote MCP에는 [독립 실행형 서버](langsmith-mcp-server.md#available-too
 
 ## 셀프 호스팅 LangSmith
 
-v0.16 이상의 [셀프 호스팅 LangSmith](https://docs.langchain.com/langsmith/self-hosted) 배포는 `https://<your-langsmith-host>/api/mcp`에서 Remote MCP를 제공합니다. 활성화하면 인증은 LangSmith Cloud에서와 같이 동작합니다. 사용할 수 있는 도구는 설치된 릴리스에 따라 다르므로 서버의 MCP `tools/list` 응답을 확인하세요.
+v0.16 이상의 [셀프 호스팅 LangSmith](self-hosted.md) 배포는 `https://<your-langsmith-host>/api/mcp`에서 Remote MCP를 제공합니다. 활성화하면 인증은 LangSmith Cloud에서와 같이 동작합니다. 사용할 수 있는 도구는 설치된 릴리스에 따라 다르므로 서버의 MCP `tools/list` 응답을 확인하세요.
 
 ### Remote MCP 활성화하기
 
-`config.hostname`이 설정되면 Remote MCP와 그 OAuth 인가 서버가 자동으로 연결되지만, 서명용 JWKS를 제공하기 전까지는 **비활성(404)** 상태로 남습니다. [서명용 JWKS 설정하기](https://docs.langchain.com/langsmith/kubernetes#configure-a-signing-jwks)를 따른 다음 LangSmith `values.yaml`에 설치 호스트 이름을 설정하세요.
+`config.hostname`이 설정되면 Remote MCP와 그 OAuth 인가 서버가 자동으로 연결되지만, 서명용 JWKS를 제공하기 전까지는 **비활성(404)** 상태로 남습니다. [서명용 JWKS 설정하기](kubernetes.md#configure-a-signing-jwks)를 따른 다음 LangSmith `values.yaml`에 설치 호스트 이름을 설정하세요.
 
 ```yaml
 config:

@@ -209,7 +209,7 @@ Phoenix는 각 평가를 테스트의 트레이스와 별도로 추적합니다.
 | `PHOENIX_TEST_DATASET` | 모든 테스트의 데이터셋 이름. | |
 | `PHOENIX_TEST_REPETITIONS` | `repetitions`를 설정하지 않은 테스트의 반복 횟수. | `1` |
 
-`PHOENIX_TEST_` 변수의 값이 잘못되면 pytest가 오류와 함께 중지됩니다. 다른 연결 변수는 [환경 변수](https://arize.com/docs/phoenix/sdk-api-reference#environment-variables)를 참고하세요.
+`PHOENIX_TEST_` 변수의 값이 잘못되면 pytest가 오류와 함께 중지됩니다. 다른 연결 변수는 [환경 변수](../../sdk-api-reference.md#environment-variables)를 참고하세요.
 
 데이터셋 이름은 다음 중 가장 먼저 설정된 것에서 가져옵니다. `PHOENIX_TEST_DATASET`, `pytest.ini`의 `phoenix_dataset` 옵션, `dataset` 마커 인수, 파일 경로 순입니다.
 

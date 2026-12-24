@@ -43,7 +43,7 @@
 
 ## 컨트롤 플레인 기능
 
-이 절에서는 컨트롤 플레인의 여러 기능을 설명합니다. Cloud 배포 유형이나 셀프 호스팅 리소스 사용자 지정 같은 플랫폼별 동작은 [Cloud 플랫폼 기능](cloud-platform-features.md) 또는 [셀프 호스팅에 배포하기](https://docs.langchain.com/langsmith/deploy-to-self-hosted-overview)를 참고하세요.
+이 절에서는 컨트롤 플레인의 여러 기능을 설명합니다. Cloud 배포 유형이나 셀프 호스팅 리소스 사용자 지정 같은 플랫폼별 동작은 [Cloud 플랫폼 기능](cloud-platform-features.md) 또는 [셀프 호스팅에 배포하기](deploy-to-self-hosted-overview.md)를 참고하세요.
 
 ### 비동기 배포
 

@@ -183,7 +183,7 @@ LangSmith는 다음 지표에 대해 임계값 기반 알림을 제공합니다.
     - 활성 Dynatrace 환경(SaaS 또는 Managed).
     - `events.ingest` 범위가 있는 Dynatrace API 액세스 토큰.
 
-    LangSmith의 사용자 지정 [배포](https://docs.langchain.com/langsmith/self-hosted)를 사용한다면 LangSmith 서비스의 송신 트래픽을 차단하는 방화벽 설정이 없는지 확인하세요.
+    LangSmith의 사용자 지정 [배포](self-hosted.md)를 사용한다면 LangSmith 서비스의 송신 트래픽을 차단하는 방화벽 설정이 없는지 확인하세요.
 
     ### 1. Dynatrace에서 API 토큰 만들기
 

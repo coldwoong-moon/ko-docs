@@ -12,7 +12,7 @@
 
 !!! note
 
-    **ClickHouse를 사용하는 셀프 호스팅 LangSmith.** `eq(run_type, "llm")` 같은 [레거시 함수 스타일 구문](#filter-query-language)을 사용하세요. ClickHouse에서 v2 필터를 사용하면 [실행 쿼리](https://docs.langchain.com/langsmith/smith-api/runs/query-runs)가 HTTP `501`을 반환합니다. 설정과 버전 요구 사항은 [SmithDB 기능 제공 여부](https://docs.langchain.com/langsmith/self-host-smithdb-features#check-whether-queries-use-smithdb)와 [SmithDB 기반 API로 마이그레이션하기](https://docs.langchain.com/langsmith/smithdb-sdk-migration)를 참고하세요.
+    **ClickHouse를 사용하는 셀프 호스팅 LangSmith.** `eq(run_type, "llm")` 같은 [레거시 함수 스타일 구문](#filter-query-language)을 사용하세요. ClickHouse에서 v2 필터를 사용하면 [실행 쿼리](https://docs.langchain.com/langsmith/smith-api/runs/query-runs)가 HTTP `501`을 반환합니다. 설정과 버전 요구 사항은 [SmithDB 기능 제공 여부](self-host-smithdb-features.md#check-whether-queries-use-smithdb)와 [SmithDB 기반 API로 마이그레이션하기](https://docs.langchain.com/langsmith/smithdb-sdk-migration)를 참고하세요.
 
 ## 필터 인수
 

@@ -81,5 +81,5 @@ Python 평가자를 `evaluate_dataframe`에 전달하면 반환되는 데이터�
 ## 다음 단계
 
 - [실험](../../datasets-and-experiments/overview-datasets.md): 데이터셋을 만들고 그 데이터셋에서 애플리케이션의 버전을 비교합니다.
-- [arize-phoenix-evals](https://arize.com/docs/phoenix/sdk-api-reference/python/arize-phoenix-evals): `arize-phoenix-evals`의 Python 레퍼런스입니다.
+- [arize-phoenix-evals](../../sdk-api-reference/python/arize-phoenix-evals.md): `arize-phoenix-evals`의 Python 레퍼런스입니다.
 - [분류](https://arize.com/docs/phoenix/sdk-api-reference/typescript/packages/phoenix-evals/classification#classify-multiple-criteria): `@arizeai/phoenix-evals`의 기준 평가자입니다.

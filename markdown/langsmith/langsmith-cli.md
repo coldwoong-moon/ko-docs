@@ -143,7 +143,7 @@ export LANGSMITH_API_KEY="lsv2_..."
 export LANGSMITH_PROJECT="<environment-tracer-session-name>"
 ```
 
-[셀프 호스팅](https://docs.langchain.com/langsmith/self-hosted) LangSmith를 사용한다면 엔드포인트도 설정합니다.
+[셀프 호스팅](self-hosted.md) LangSmith를 사용한다면 엔드포인트도 설정합니다.
 
 ```bash
 export LANGSMITH_ENDPOINT="https://your-langsmith-instance.com"
@@ -161,7 +161,7 @@ langsmith --api-key lsv2_... trace list --project "<environment-tracer-session-n
 
 === "OAuth"
 
-    LangSmith CLI `v0.2.46` 이상과, OAuth 인가 서버가 활성화된 LangSmith `0.16` 이상의 배포가 필요합니다. 차트는 OAuth 인가 서버를 `/api` 아래에 노출하지만, [서명용 JWKS를 설정](https://docs.langchain.com/langsmith/kubernetes#configure-a-signing-jwks)하기 전까지 이 엔드포인트는 비활성 상태로 남습니다.
+    LangSmith CLI `v0.2.46` 이상과, OAuth 인가 서버가 활성화된 LangSmith `0.16` 이상의 배포가 필요합니다. 차트는 OAuth 인가 서버를 `/api` 아래에 노출하지만, [서명용 JWKS를 설정](kubernetes.md#configure-a-signing-jwks)하기 전까지 이 엔드포인트는 비활성 상태로 남습니다.
 
     Helm 차트에 `config.hostname`이 설정되어 있고 서명용 JWKS가 설정되어 있으면(`config.signingJwks` 또는 `config.existingSecretName`의 `langsmith_signing_jwks` 키 사용) OAuth 인가 서버가 자동으로 활성화됩니다. **두 조건이 모두** 필요합니다. 서명용 JWKS가 없으면 OAuth 엔드포인트가 비활성 상태이고 CLI는 `404`를 받으므로, 대신 API 키 탭을 사용하세요.
 
@@ -521,7 +521,7 @@ langsmith experiment compare baseline candidate --jq '.feedback.correctness.delt
 
 `insights` 명령은 [Insights](insights.md) 설정과 그 작업을 만들고, 실행하고, 읽습니다. 작업은 에이전트 환경의 트레이스를 사용 패턴과 에이전트가 실패하는 지점을 보여 주는 카테고리로 그룹화합니다. `--project`나 `LANGSMITH_PROJECT`를 환경의 [`tracer_session_name`](create-an-agent.md#use-an-environment-project)으로 설정하거나, `--project-id`를 환경의 [`session_id`](resolve-an-agent.md)로 설정해 환경을 선택하세요.
 
-LangSmith Cloud와 [연속 Insights를 실행하는](https://docs.langchain.com/langsmith/self-host-insights-chat#check-whether-insights-runs-continuously) 셀프 호스팅 설치에서 설정은 새 트레이스가 도착할 때마다 분류하는 인사이트입니다. 각 작업은 카테고리를 만들거나 새로 고칩니다. 그 밖의 셀프 호스팅 설치에서 각 작업은 [배치 보고서](insights-batch-reports.md)를 만듭니다.
+LangSmith Cloud와 [연속 Insights를 실행하는](self-host-insights-chat.md#check-whether-insights-runs-continuously) 셀프 호스팅 설치에서 설정은 새 트레이스가 도착할 때마다 분류하는 인사이트입니다. 각 작업은 카테고리를 만들거나 새로 고칩니다. 그 밖의 셀프 호스팅 설치에서 각 작업은 [배치 보고서](insights-batch-reports.md)를 만듭니다.
 
 !!! note
 
@@ -615,7 +615,7 @@ langsmith mcp proxy --project my-mcp --url https://mcp.example.com/mcp --header 
 
     LangSmith CLI `v0.5.1` 이상이 필요합니다.
 
-셀프 호스팅 [복구 관리자 로그인](https://docs.langchain.com/langsmith/self-host-sso-recovery)용 비밀번호 해시를 완전히 오프라인으로 생성합니다.
+셀프 호스팅 [복구 관리자 로그인](self-host-sso-recovery.md)용 비밀번호 해시를 완전히 오프라인으로 생성합니다.
 
 ```bash
 langsmith auth hash-password

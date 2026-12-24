@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lens를 에이전트 프레임워크와 통합하기 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../assets/code.css"></head>
+<body data-up="../../../../../" data-key="redis/develop/ai/context-engine/lens/agent-integration.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/context-engine/lens/agent-integration/" rel="noopener">영어 원문</a><a href="../../../../../markdown/redis/develop/ai/context-engine/lens/agent-integration.md">Markdown</a></div>
+<article><div><h1 id="integrate-lens-with-agent-frameworks">Lens를 에이전트 프레임워크와 통합하기</h1>
+<p>Agent Memory, Agent Playbooks, Context Gateway 전반에 걸쳐 LangGraph, OpenAI Agents SDK, Google ADK, 자체 에이전트 루프를 Lens로 추적합니다.</p>
+<p>Lens에서 에이전트 실행을 추적하려면 실행을 감싸는 턴을 여세요. 메모리 회상이나 모델 호출과 같이 에이전트가 실행 안에서 수행하는 각 단계가 그 턴에 기록됩니다. 턴과 단계에 대한 자세한 내용은 <a href="concepts.html">Lens 개념</a>을 참고하세요.</p>
+<p>시작하기 전에 <a href="quickstart.html#configure-the-sdk">빠른 시작</a>에서 Lens 연결 값을 가져오세요. 프레임워크 예제에는 <code>OPENAI_API_KEY</code>와 같은 모델 공급자 키도 필요합니다.</p>
+<h2 id="where-the-turn-opens">턴을 여는 위치<a class="anchor" href="#where-the-turn-opens" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>프레임워크</th>
+<th>턴으로 감쌀 대상</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LangGraph</td>
+<td><code>app.invoke()</code> 또는 <code>app.ainvoke()</code>. Iris 서비스가 연결되어 있으면 <code>attach()</code>가 턴을 대신 엽니다.</td>
+</tr>
+<tr>
+<td>OpenAI Agents SDK</td>
+<td><code>Runner.run()</code></td>
+</tr>
+<tr>
+<td>Google Agent Development Kit(ADK)</td>
+<td><code>runner.run_async()</code></td>
+</tr>
+<tr>
+<td>자체 루프</td>
+<td>메시지 하나를 처리하는 핸들러</td>
+</tr>
+</tbody>
+</table></div>
+<p>턴 안의 모델 호출을 추적하려면 <code>redis-iris[llm-tracing]</code>을 설치하고 시작할 때 <code>lens.init()</code>을 호출하세요. <a href="instrument.html#trace-model-calls">모델 호출 추적하기</a>를 참고하세요.</p>
+<h2 id="trace-one-turn-across-iris-services">여러 Iris 서비스에 걸쳐 턴 하나 추적하기<a class="anchor" href="#trace-one-turn-across-iris-services" aria-label="이 절의 링크">#</a></h2>
+<p>에이전트가 Agent Memory, Agent Playbooks, Context Gateway를 사용하는 경우, 하나의 Lens 턴에서 각 Iris 서비스가 에이전트의 응답에 어떻게 기여했는지 볼 수 있습니다. 이 예제에는 각 Iris 서비스의 연결 값이 필요합니다.</p>
+<p><code>workflows.turn()</code>은 모델 전에 각 서비스의 컨텍스트 단계를 실행하고, 모델 후에 각 서비스의 기록(write-back)을 실행합니다. 모든 서비스 호출이 턴에 합류합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:1"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redis_iris</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iris</span><span class="p">,</span> <span class="n">lens</span><span class="p">,</span> <span class="n">workflows</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redis_iris.hooks</span><span class="w"> </span><span class="kn">import</span> <span class="n">stack</span>
+
+<span class="n">lens</span><span class="o">.</span><span class="n">init</span><span class="p">(</span><span class="n">agent_id</span><span class="o">=</span><span class="s2">"support-bot"</span><span class="p">)</span>
+
+<span class="n">iris</span> <span class="o">=</span> <span class="n">Iris</span><span class="o">.</span><span class="n">from_env</span><span class="p">()</span>
+<span class="n">memory</span> <span class="o">=</span> <span class="n">iris</span><span class="o">.</span><span class="n">agent_memory</span><span class="p">(</span><span class="n">assistant_id</span><span class="o">=</span><span class="s2">"support-bot"</span><span class="p">)</span>
+<span class="n">playbook</span> <span class="o">=</span> <span class="n">iris</span><span class="o">.</span><span class="n">agent_playbooks</span><span class="p">()</span>
+<span class="n">gateway</span> <span class="o">=</span> <span class="n">iris</span><span class="o">.</span><span class="n">context_gateway</span><span class="p">()</span>
+
+<span class="n">hooks</span> <span class="o">=</span> <span class="n">stack</span><span class="p">(</span><span class="n">memory</span><span class="o">.</span><span class="n">hooks</span><span class="p">(),</span> <span class="n">playbook</span><span class="o">.</span><span class="n">disclosure</span><span class="p">(</span><span class="n">audience</span><span class="o">=</span><span class="s2">"support"</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">run_agent</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">tools</span><span class="p">):</span>
+    <span class="c1"># Your model and tool loop goes here. It receives the Iris context and tools.</span>
+    <span class="k">return</span> <span class="s2">"Your refund was issued on May 2."</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="n">owner</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">thread_id</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">lens</span><span class="o">.</span><span class="n">turn</span><span class="p">(</span><span class="n">thread_id</span><span class="p">,</span> <span class="n">user_id</span><span class="o">=</span><span class="n">owner</span><span class="p">)</span> <span class="k">as</span> <span class="n">outer</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">workflows</span><span class="o">.</span><span class="n">turn</span><span class="p">(</span><span class="n">hooks</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">owner</span><span class="o">=</span><span class="n">owner</span><span class="p">,</span> <span class="n">session</span><span class="o">=</span><span class="n">thread_id</span><span class="p">)</span> <span class="k">as</span> <span class="n">turn</span><span class="p">:</span>
+            <span class="n">tools</span> <span class="o">=</span> <span class="p">[</span><span class="o">*</span><span class="n">gateway</span><span class="o">.</span><span class="n">model_tools</span><span class="p">(),</span> <span class="o">*</span><span class="n">hooks</span><span class="o">.</span><span class="n">tools</span><span class="p">()]</span>
+            <span class="n">answer</span> <span class="o">=</span> <span class="n">run_agent</span><span class="p">(</span><span class="n">turn</span><span class="o">.</span><span class="n">context</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">tools</span><span class="p">)</span>
+            <span class="n">turn</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="n">answer</span><span class="p">)</span>
+        <span class="n">outer</span><span class="o">.</span><span class="n">set_outcome</span><span class="p">(</span><span class="s2">"completed"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">answer</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">handle</span><span class="p">(</span><span class="s2">"user-1042"</span><span class="p">,</span> <span class="s2">"Where can I see my refund status?"</span><span class="p">,</span> <span class="s2">"thread-1"</span><span class="p">))</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>턴에는 메모리 회상과 Agent Playbooks 발견, 이어서 에이전트가 수행하는 Context Gateway 도구 호출, 그리고 기록이 표시됩니다. 비동기 코드에서는 <code>workflows.aturn()</code>이 서비스의 컨텍스트 단계를 동시에 실행합니다. 결과는 바깥쪽 <code>lens.turn()</code>이 설정합니다. 턴이 이미 열려 있으면 <code>workflows.turn()</code>과 <code>attach()</code>는 새 턴을 시작하지 않고 그 턴에 단계를 추가합니다.</p>
+<h2 id="langgraph">LangGraph<a class="anchor" href="#langgraph" aria-label="이 절의 링크">#</a></h2>
+<p>LangGraph와 LangChain OpenAI 통합을 설치합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'redis-iris[llm-tracing]'</span><span class="w"> </span>langgraph<span class="w"> </span>langchain-openai
+</code></pre></div>
+<p>그래프 실행을 <code>lens.turn()</code>으로 감쌉니다. LangGraph의 스레드 ID는 대화를 식별하므로 이를 Lens 세션 ID로 전달합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:1"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">END</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">MessagesState</span><span class="p">,</span> <span class="n">StateGraph</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">redis_iris</span><span class="w"> </span><span class="kn">import</span> <span class="n">lens</span>
+
+<span class="n">lens</span><span class="o">.</span><span class="n">init</span><span class="p">(</span><span class="n">agent_id</span><span class="o">=</span><span class="s2">"support-bot"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o-mini"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">assistant</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">MessagesState</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">model</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">])]}</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">MessagesState</span><span class="p">)</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"assistant"</span><span class="p">,</span> <span class="n">assistant</span><span class="p">)</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"assistant"</span><span class="p">)</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"assistant"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+<span class="n">app</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="n">thread_id</span> <span class="o">=</span> <span class="s2">"thread-1"</span>
+<span class="k">with</span> <span class="n">lens</span><span class="o">.</span><span class="n">turn</span><span class="p">(</span><span class="n">thread_id</span><span class="p">,</span> <span class="n">user_id</span><span class="o">=</span><span class="s2">"user-1042"</span><span class="p">)</span> <span class="k">as</span> <span class="n">turn</span><span class="p">:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">app</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+        <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[(</span><span class="s2">"user"</span><span class="p">,</span> <span class="s2">"Where can I see my refund status?"</span><span class="p">)]},</span>
+        <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">thread_id</span><span class="p">}},</span>
+    <span class="p">)</span>
+    <span class="n">turn</span><span class="o">.</span><span class="n">set_outcome</span><span class="p">(</span><span class="s2">"completed"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>그래프의 각 모델 호출이 토큰 수와 함께 턴에 합류합니다.</p>
+<h3 id="attach-an-iris-service">Iris 서비스 연결하기<a class="anchor" href="#attach-an-iris-service" aria-label="이 절의 링크">#</a></h3>
+<p>그래프가 Agent Memory 또는 Agent Playbooks를 사용하는 경우, <code>attach()</code>는 첫 노드 앞에 서비스의 컨텍스트를 추가하고 마지막 노드 뒤에 서비스의 기록을 추가합니다. Lens가 켜져 있으면 연결된 그래프의 모든 실행이 하나의 턴이 됩니다. 세션은 실행 구성의 <code>thread_id</code>에서, 사용자는 <code>user_id</code>에서 가져옵니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:1"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redis_iris</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentMemory</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redis_iris.integrations.langgraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">attach</span>
+
+<span class="n">memory</span> <span class="o">=</span> <span class="n">AgentMemory</span><span class="o">.</span><span class="n">from_env</span><span class="p">()</span>
+<span class="n">app</span> <span class="o">=</span> <span class="n">attach</span><span class="p">(</span><span class="n">memory</span><span class="p">,</span> <span class="n">graph</span><span class="p">)</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">app</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[(</span><span class="s2">"user"</span><span class="p">,</span> <span class="s2">"Where can I see my refund status?"</span><span class="p">)]},</span>
+    <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"user_id"</span><span class="p">:</span> <span class="s2">"user-1042"</span><span class="p">,</span> <span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"thread-1"</span><span class="p">}},</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><code>attach()</code>에는 <code>langgraph</code> extra가 필요합니다: <code>python -m pip install 'redis-iris[langgraph]'</code>.</p>
+<h2 id="openai-agents-sdk">OpenAI Agents SDK<a class="anchor" href="#openai-agents-sdk" aria-label="이 절의 링크">#</a></h2>
+<p>OpenAI Agents SDK를 설치합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'redis-iris[llm-tracing]'</span><span class="w"> </span>openai-agents
+</code></pre></div>
+<p><code>Runner.run()</code>을 <code>lens.turn()</code>으로 감쌉니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:1"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">Agent</span><span class="p">,</span> <span class="n">Runner</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">redis_iris</span><span class="w"> </span><span class="kn">import</span> <span class="n">lens</span>
+
+<span class="n">lens</span><span class="o">.</span><span class="n">init</span><span class="p">(</span><span class="n">agent_id</span><span class="o">=</span><span class="s2">"support-bot"</span><span class="p">)</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Support"</span><span class="p">,</span> <span class="n">instructions</span><span class="o">=</span><span class="s2">"Answer refund questions in two sentences."</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="n">session_id</span><span class="p">,</span> <span class="n">user_id</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">lens</span><span class="o">.</span><span class="n">turn</span><span class="p">(</span><span class="n">session_id</span><span class="p">,</span> <span class="n">user_id</span><span class="o">=</span><span class="n">user_id</span><span class="p">)</span> <span class="k">as</span> <span class="n">turn</span><span class="p">:</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Runner</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span>
+        <span class="n">turn</span><span class="o">.</span><span class="n">set_outcome</span><span class="p">(</span><span class="s2">"completed"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">final_output</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">handle</span><span class="p">(</span><span class="s2">"session-1"</span><span class="p">,</span> <span class="s2">"user-1042"</span><span class="p">,</span> <span class="s2">"Where can I see my refund status?"</span><span class="p">)))</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>OpenAI Agents SDK는 OpenAI 클라이언트를 통해 모델을 호출하므로, 각 모델 호출이 토큰 수와 함께 턴에 합류합니다.</p>
+<h2 id="google-adk">Google ADK<a class="anchor" href="#google-adk" aria-label="이 절의 링크">#</a></h2>
+<p>Google ADK를 설치합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>redis-iris<span class="w"> </span>google-adk
+</code></pre></div>
+<p><code>runner.run_async()</code> 루프를 <code>lens.turn()</code>으로 감쌉니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:1"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">google.adk.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">Agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">google.adk.runners</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemoryRunner</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">google.genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">types</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">redis_iris</span><span class="w"> </span><span class="kn">import</span> <span class="n">lens</span>
+
+<span class="n">lens</span><span class="o">.</span><span class="n">init</span><span class="p">(</span><span class="n">agent_id</span><span class="o">=</span><span class="s2">"support-bot"</span><span class="p">)</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"support"</span><span class="p">,</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gemini-2.0-flash"</span><span class="p">,</span>
+    <span class="n">instruction</span><span class="o">=</span><span class="s2">"Answer refund questions in two sentences."</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">runner</span> <span class="o">=</span> <span class="n">InMemoryRunner</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">app_name</span><span class="o">=</span><span class="s2">"support"</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="n">session_id</span><span class="p">,</span> <span class="n">user_id</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+    <span class="k">await</span> <span class="n">runner</span><span class="o">.</span><span class="n">session_service</span><span class="o">.</span><span class="n">create_session</span><span class="p">(</span>
+        <span class="n">app_name</span><span class="o">=</span><span class="s2">"support"</span><span class="p">,</span> <span class="n">user_id</span><span class="o">=</span><span class="n">user_id</span><span class="p">,</span> <span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span>
+    <span class="p">)</span>
+    <span class="n">content</span> <span class="o">=</span> <span class="n">types</span><span class="o">.</span><span class="n">Content</span><span class="p">(</span><span class="n">role</span><span class="o">=</span><span class="s2">"user"</span><span class="p">,</span> <span class="n">parts</span><span class="o">=</span><span class="p">[</span><span class="n">types</span><span class="o">.</span><span class="n">Part</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="n">message</span><span class="p">)])</span>
+    <span class="n">answer</span> <span class="o">=</span> <span class="s2">""</span>
+    <span class="k">with</span> <span class="n">lens</span><span class="o">.</span><span class="n">turn</span><span class="p">(</span><span class="n">session_id</span><span class="p">,</span> <span class="n">user_id</span><span class="o">=</span><span class="n">user_id</span><span class="p">)</span> <span class="k">as</span> <span class="n">turn</span><span class="p">:</span>
+        <span class="k">async</span> <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">runner</span><span class="o">.</span><span class="n">run_async</span><span class="p">(</span>
+            <span class="n">user_id</span><span class="o">=</span><span class="n">user_id</span><span class="p">,</span> <span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span><span class="p">,</span> <span class="n">new_message</span><span class="o">=</span><span class="n">content</span>
+        <span class="p">):</span>
+            <span class="k">if</span> <span class="n">event</span><span class="o">.</span><span class="n">is_final_response</span><span class="p">()</span> <span class="ow">and</span> <span class="n">event</span><span class="o">.</span><span class="n">content</span><span class="p">:</span>
+                <span class="n">answer</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">content</span><span class="o">.</span><span class="n">parts</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">text</span>
+        <span class="n">turn</span><span class="o">.</span><span class="n">set_outcome</span><span class="p">(</span><span class="s2">"completed"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">answer</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">handle</span><span class="p">(</span><span class="s2">"session-1"</span><span class="p">,</span> <span class="s2">"user-1042"</span><span class="p">,</span> <span class="s2">"Where can I see my refund status?"</span><span class="p">)))</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>턴은 에이전트 실행, 그 결과, 에이전트가 수행하는 모든 Iris 서비스 호출을 기록합니다. 이 예제는 Gemini 모델을 사용하며 <code>GOOGLE_API_KEY</code>가 필요합니다.</p>
+<h2 id="your-own-agent-loop">자체 에이전트 루프<a class="anchor" href="#your-own-agent-loop" aria-label="이 절의 링크">#</a></h2>
+<p>메시지 하나를 처리하는 핸들러를 <code>lens.turn()</code>으로 감싸고 각 경로에서 결과를 설정합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:1"><input checked id="__tabbed_6_1" name="__tabbed_6" type="radio"><div class="tabbed-labels"><label for="__tabbed_6_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redis_iris</span><span class="w"> </span><span class="kn">import</span> <span class="n">lens</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">call_model</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
+    <span class="c1"># Your model call goes here.</span>
+    <span class="k">return</span> <span class="s2">"Your refund was issued on May 2."</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="n">session_id</span><span class="p">,</span> <span class="n">user_id</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">lens</span><span class="o">.</span><span class="n">turn</span><span class="p">(</span><span class="n">session_id</span><span class="p">,</span> <span class="n">user_id</span><span class="o">=</span><span class="n">user_id</span><span class="p">)</span> <span class="k">as</span> <span class="n">turn</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">answer</span> <span class="o">=</span> <span class="n">call_model</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="p">[])</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="n">turn</span><span class="o">.</span><span class="n">set_outcome</span><span class="p">(</span><span class="s2">"failed"</span><span class="p">)</span>
+            <span class="k">raise</span>
+        <span class="n">turn</span><span class="o">.</span><span class="n">set_outcome</span><span class="p">(</span><span class="s2">"completed"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">answer</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">handle</span><span class="p">(</span><span class="s2">"session-1"</span><span class="p">,</span> <span class="s2">"user-1042"</span><span class="p">,</span> <span class="s2">"Where can I see my refund status?"</span><span class="p">))</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><code>handle()</code>을 호출할 때마다 전달한 세션 ID와 사용자 ID 아래에 턴 하나가 기록됩니다. 모델이 답변하면 턴이 <code>completed</code>로, 호출에서 예외가 발생하면 <code>failed</code>로 표시됩니다. 어떤 컨텍스트가 모델에 도달했는지 보려면 같은 턴 안에서 검색과 프롬프트 조립을 기록하세요.</p>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="instrument.html">에이전트 계측하기</a>: 검색, 메모리 회상, 프롬프트 조립, 사용자 지정 단계를 기록합니다.</li>
+<li><a href="inspect-sessions.html">세션 검사하기</a>: 추적한 턴을 Lens 사용자 인터페이스(UI)에서 읽습니다.</li>
+<li><a href="read-api.html">세션과 턴 쿼리하기</a>: 코드에서 턴을 읽습니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/context-engine/lens/agent-integration/" rel="noopener">https://redis.io/docs/latest/develop/ai/context-engine/lens/agent-integration/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#where-the-turn-opens">턴을 여는 위치</a><a class="h2" href="#trace-one-turn-across-iris-services">여러 Iris 서비스에 걸쳐 턴 하나 추적하기</a><a class="h2" href="#langgraph">LangGraph</a><a class="h3" href="#attach-an-iris-service">Iris 서비스 연결하기</a><a class="h2" href="#openai-agents-sdk">OpenAI Agents SDK</a><a class="h2" href="#google-adk">Google ADK</a><a class="h2" href="#your-own-agent-loop">자체 에이전트 루프</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../../../../../assets/app.js"></script><script src="../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

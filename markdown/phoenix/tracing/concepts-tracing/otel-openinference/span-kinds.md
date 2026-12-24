@@ -516,7 +516,7 @@ OpenInference의 에이전트 스팬 종류: 각 종류의 용도, 사용하는 
 
     결정 모델에 대한 호출입니다.
 
-    **결정 모델**에 대한 호출에 결정 스팬을 사용하세요. 결정 모델은 자유 형식 텍스트를 생성하는 대신, 어떤 상태와 정해진 타입의 질문 집합을 받아 질문마다 타입이 있는 확률적 답변 하나를 반환합니다. 예로는 텍스트나 이미지에 대한 술어, 선택, 점수 질문에 답하는 [OpenAI Decisions API](../../../integrations/llm-providers/openai.md#decisions-api)와 Noul, Choice, Score 질문에 답하는 [TypeSafe AI의 System One / Jev](https://arize.com/docs/phoenix/integrations/llm-providers/typesafe)가 있습니다. 결정 모델은 요청을 알맞은 에이전트나 부서로 라우팅하거나, 콘텐츠를 분류하거나, 조건이 성립하는지 판단하거나, 루브릭에 따라 항목을 채점하는 등 애플리케이션 안의 "똑똑한 if 문"에 적합합니다.
+    **결정 모델**에 대한 호출에 결정 스팬을 사용하세요. 결정 모델은 자유 형식 텍스트를 생성하는 대신, 어떤 상태와 정해진 타입의 질문 집합을 받아 질문마다 타입이 있는 확률적 답변 하나를 반환합니다. 예로는 텍스트나 이미지에 대한 술어, 선택, 점수 질문에 답하는 [OpenAI Decisions API](../../../integrations/llm-providers/openai.md#decisions-api)와 Noul, Choice, Score 질문에 답하는 [TypeSafe AI의 System One / Jev](../../../integrations/llm-providers/typesafe.md)가 있습니다. 결정 모델은 요청을 알맞은 에이전트나 부서로 라우팅하거나, 콘텐츠를 분류하거나, 조건이 성립하는지 판단하거나, 루브릭에 따라 항목을 채점하는 등 애플리케이션 안의 "똑똑한 if 문"에 적합합니다.
 
     결정 스팬은 `llm.*` 대신 `decision.*` 네임스페이스를 사용하므로 결정 모델 사용량은 LLM 스팬 토큰 수에 포함되지 않습니다. Phoenix는 결정 모델 가격으로 결정 스팬의 가격을 매기며, 토큰과 비용은 트레이스, 세션, 프로젝트 비용 요약에 나타납니다([비용 추적](../../how-to-tracing/cost-tracking.md#decision-spans) 참고). `decision.*` 식별 어트리뷰트는 대응하는 `llm.*` 어트리뷰트와 같은 구조이며 잘 알려진 값(`openai`, `typesafe` 등)도 같습니다.
 
@@ -578,7 +578,7 @@ OpenInference의 에이전트 스팬 종류: 각 종류의 용도, 사용하는 
 
         **Phoenix UI 동작**: DECISION 스팬은 트레이스 트리에서 결정 아이콘으로 렌더링됩니다. 세부 정보 보기에는 입력 카드와 출력 카드가 표시되고 입력 카드 헤더에 결정 모델의 이름이 표시됩니다. 이름은 `decision.model_name`, `decision.response.model_name`, `decision.request.model_name` 순서로 가져오며, `decision.provider`에 해당하는 아이콘이 Phoenix에 있으면 제공자의 아이콘이 앞에 붙습니다. 결정 스팬은 `llm.token_count.*`가 아니라 `decision.token_count.*`를 사용하므로 사용량이 LLM 스팬 토큰 수에 나타나지 않습니다. 입력 및 출력 토큰과 비용은 결정 모델 가격으로 계산되어 비용 요약에 나타납니다.
 
-    다음 통합이 결정 스팬을 내보냅니다: [OpenAI Decisions API](../../../integrations/llm-providers/openai.md#decisions-api)와 [TypeSafe AI System One](https://arize.com/docs/phoenix/integrations/llm-providers/typesafe)용 OpenInference 계측기, 그리고 `experimental_decide` 호출에 대한 [Vercel AI SDK](https://arize.com/docs/phoenix/integrations/agent-frameworks/vercel#decision-models) 통합입니다. 더 많은 결정 모델 제공자가 등장하면서 `decision.*` 어트리뷰트가 바뀔 수 있습니다.
+    다음 통합이 결정 스팬을 내보냅니다: [OpenAI Decisions API](../../../integrations/llm-providers/openai.md#decisions-api)와 [TypeSafe AI System One](../../../integrations/llm-providers/typesafe.md)용 OpenInference 계측기, 그리고 `experimental_decide` 호출에 대한 [Vercel AI SDK](../../../integrations/agent-frameworks/vercel.md#decision-models) 통합입니다. 더 많은 결정 모델 제공자가 등장하면서 `decision.*` 어트리뷰트가 바뀔 수 있습니다.
 
     시스템과 제공자를 구분하는 규칙과 전체 예제를 포함한 전체 컨벤션은 OpenInference [결정 스팬 명세](https://openinf.dev/spec/spans/decision.html)에 있습니다.
 

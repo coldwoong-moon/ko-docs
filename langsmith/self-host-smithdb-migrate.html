@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Migrate historical data | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/self-host-smithdb-migrate.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/self-host-smithdb-migrate" rel="noopener">영어 원문</a><a href="../markdown/langsmith/self-host-smithdb-migrate.md">Markdown</a></div>
+<article><div><h1 id="migrate-clickhouse-history-to-smithdb">ClickHouse 기록을 SmithDB로 마이그레이션하기</h1>
+<p>셀프 호스팅 LangSmith 설치에서 ClickHouse의 과거 데이터를 SmithDB로 옮기는 마이그레이션을 실행합니다.</p>
+<p>ClickHouse 기록을 SmithDB로 쿼리할 수 있어야 할 때 이 마이그레이션을 실행하세요. 그럴 필요가 없으면 이 페이지를 건너뛰고 쿼리 전환으로 계속하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 가이드를 시작하기 전에 <a href="https://docs.langchain.com/langsmith/self-host-smithdb-install">SmithDB와 함께 LangSmith 설치하기</a>의 1단계부터 4단계까지 완료하세요. 마이그레이션 정리가 끝나면 그 문서로 돌아가 <strong>쿼리를 SmithDB로 전환하기</strong>를 진행하세요.</p>
+</div>
+<h2 id="how-migration-works">마이그레이션 작동 방식<a class="anchor" href="#how-migration-works" aria-label="이 절의 링크">#</a></h2>
+<p>마이그레이션 Job은 ClickHouse에서 실행을 읽고, SmithDB 객체 스토리지에 기록하고, 결과를 검증하고, 각 배치를 SmithDB 메타스토어로 승격합니다. 마이그레이션 중에만 사용하는 별도의 PostgreSQL 데이터베이스인 TaskDB 덕분에 마이그레이션 파드는 작업을 나누고, 중단에서 복구하고, 처음부터 다시 시작하지 않고 재개할 수 있습니다. TaskDB는 LangSmith PostgreSQL과도, SmithDB 메타스토어와도 별개입니다.</p>
+<h2 id="scope-and-prerequisites">범위와 사전 준비<a class="anchor" href="#scope-and-prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p>시작하기 전에 다음을 확인하세요.</p>
+<ul>
+<li>기존 ClickHouse 구성을 변경하지 않고 활성화된 상태로 유지합니다.</li>
+<li>SmithDB 서비스와 이중 수집이 정상이고 새 쓰기가 계속 ClickHouse에 도달하는지 확인합니다.</li>
+</ul>
+<h2 id="plan-migration-capacity">마이그레이션 용량 계획하기<a class="anchor" href="#plan-migration-capacity" aria-label="이 절의 링크">#</a></h2>
+<h3 id="size-migration-workers">마이그레이션 워커 크기 정하기<a class="anchor" href="#size-migration-workers" aria-label="이 절의 링크">#</a></h3>
+<p>다음 Helm 제어 항목으로 마이그레이션을 확장하세요.</p>
+<ul>
+<li><strong><code>smithdb.migration.job.parallelism</code></strong>: 동시에 실행할 수 있는 마이그레이션 Job 파드 수.</li>
+<li><strong><code>smithdb.migration.job.resources</code></strong>: 각 마이그레이션 파드에 할당되는 CPU, 메모리, 임시 스토리지. LangSmith 0.16에서는 이 키가 <code>smithdb.migration.deployment.resources</code>입니다.</li>
+</ul>
+<p>다음 공식을 어림잡는 기준으로 사용하세요.</p>
+<div class="language-text highlight"><pre><span></span><code>estimated allocated vCPUs = historical run count / 5,000,000 / target duration in days
+</code></pre></div>
+<p>마이그레이션 파드당 8 vCPU와 32 GiB라는 차트 기본값에서 시작하고, 32 GiB는 CPU에 비례하는 값이 아니라 실질적인 최솟값으로 생각하세요. 따라서 하루에 1억 개의 실행을 마이그레이션하려면 Job 파드 전체에 약 20개의 할당된 vCPU, 예를 들어 기본 크기의 파드 세 개가 필요합니다. 이는 파드 수나 파드별 리소스가 아니라 총 CPU를 추정한 값입니다. 실제 요구 사항은 데이터와 환경에 따라 다릅니다.</p>
+<p>워커 하나만 실행할 수도 있고 TaskDB가 진행 상황을 저장하지만, 기록이 많으면 이 방식으로는 비현실적으로 오래 걸릴 수 있습니다. 추정한 vCPU와 사용 가능한 용량을 바탕으로 병렬성과 파드별 리소스를 함께 정하고, 둘 다 <a href="#enable-migration">마이그레이션 활성화하기</a> 아래의 값 블록에 설정하세요.</p>
+<h3 id="scale-taskdb">TaskDB 확장하기<a class="anchor" href="#scale-taskdb" aria-label="이 절의 링크">#</a></h3>
+<p>병렬성을 높일 때 TaskDB CPU, 메모리, 활성 연결을 모니터링하고 필요에 따라 <code>smithdb.migration.taskdb.postgres.statefulSet.resources</code>를 늘리세요. 주 LangSmith PostgreSQL 데이터베이스나 SmithDB 메타스토어를 TaskDB로 사용하지 마세요.</p>
+<h2 id="enable-migration">마이그레이션 활성화하기<a class="anchor" href="#enable-migration" aria-label="이 절의 링크">#</a></h2>
+<p>차트가 관리하는 TaskDB를 사용하려면 LangSmith 네임스페이스에 Secret을 만들고 <code>postgres_password</code> 아래에 강력하게 생성한 비밀번호를 넣으세요. 이 비밀번호를 Helm 값이나 소스 관리에 절대 저장하지 마세요. <a href="self-host-using-an-existing-secret.html">설치에 기존 시크릿 사용하기</a>를 참고하세요. 외부 PostgreSQL을 사용한다면 대신 차트의 외부 TaskDB 설정을 사용하세요.</p>
+<p>TaskDB Secret을 참조하고 마이그레이션을 활성화하세요. 아래 블록은 모든 마이그레이션 설정을 한곳에 모은 것입니다. <code>langsmith</code> 플래그와 TaskDB Secret은 필수이고, 나머지는 확장할 때만 변경하는 차트 기본값입니다.</p>
+<details class="note">
+<summary>마이그레이션 Helm 값 예시</summary>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">LangSmith 0.17</label><label for="__tabbed_1_2">LangSmith 0.16</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">langsmith</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">ingestion</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">    </span><span class="c1"># required: keep dual ingestion on</span>
+<span class="w">    </span><span class="nt">migration</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">    </span><span class="c1"># required: runs the migration Job and TaskDB</span>
+<span class="w">    </span><span class="nt">query</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">   </span><span class="c1"># required: keep queries on ClickHouse until migration completes</span>
+<span class="w">  </span><span class="nt">migration</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">job</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">parallelism</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span><span class="w">   </span><span class="c1"># default: raise to run more migration pods</span>
+<span class="w">      </span><span class="nt">resources</span><span class="p">:</span><span class="w">       </span><span class="c1"># default per pod: 32Gi is a practical minimum</span>
+<span class="w">        </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"8"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"32Gi"</span>
+<span class="w">        </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"8"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"32Gi"</span>
+<span class="w">    </span><span class="nt">taskdb</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">postgres</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">auth</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">existingSecretName</span><span class="p">:</span><span class="w"> </span><span class="s">"smithdb-migration-taskdb"</span><span class="w">   </span><span class="c1"># required for chart-managed TaskDB</span>
+<span class="w">          </span><span class="nt">passwordSecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"postgres_password"</span>
+<span class="w">        </span><span class="nt">maxConnectionsPerMigrationPod</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span><span class="w">   </span><span class="c1"># default: server limit is (parallelism + 1) × this</span>
+<span class="w">        </span><span class="nt">statefulSet</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">resources</span><span class="p">:</span><span class="w">   </span><span class="c1"># default: raise for high parallelism</span>
+<span class="w">            </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"2"</span>
+<span class="w">              </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"4Gi"</span>
+<span class="w">            </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"4"</span>
+<span class="w">              </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"8Gi"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">langsmith</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">ingestion</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">    </span><span class="c1"># required: keep dual ingestion on</span>
+<span class="w">    </span><span class="nt">migration</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">    </span><span class="c1"># required: runs the migration Job and TaskDB</span>
+<span class="w">    </span><span class="nt">query</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">   </span><span class="c1"># required: keep queries on ClickHouse until migration completes</span>
+<span class="w">  </span><span class="nt">migration</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">job</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">parallelism</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span><span class="w">   </span><span class="c1"># default: raise to run more migration pods</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">resources</span><span class="p">:</span><span class="w">       </span><span class="c1"># default per pod: 32Gi is a practical minimum</span>
+<span class="w">        </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"8"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"32Gi"</span>
+<span class="w">          </span><span class="nt">ephemeral-storage</span><span class="p">:</span><span class="w"> </span><span class="s">"100Gi"</span>
+<span class="w">        </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"8"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"32Gi"</span>
+<span class="w">          </span><span class="nt">ephemeral-storage</span><span class="p">:</span><span class="w"> </span><span class="s">"100Gi"</span>
+<span class="w">    </span><span class="nt">taskdb</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">postgres</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">auth</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">existingSecretName</span><span class="p">:</span><span class="w"> </span><span class="s">"smithdb-migration-taskdb"</span><span class="w">   </span><span class="c1"># required for chart-managed TaskDB</span>
+<span class="w">          </span><span class="nt">passwordSecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"postgres_password"</span>
+<span class="w">        </span><span class="nt">maxConnectionsPerMigrationPod</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span><span class="w">   </span><span class="c1"># default: server limit is (parallelism + 1) × this</span>
+<span class="w">        </span><span class="nt">statefulSet</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">resources</span><span class="p">:</span><span class="w">   </span><span class="c1"># default: raise for high parallelism</span>
+<span class="w">            </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"2"</span>
+<span class="w">              </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"4Gi"</span>
+<span class="w">            </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"4"</span>
+<span class="w">              </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"8Gi"</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</details>
+<p>평소 워크플로로 차트를 적용하세요. TaskDB와, 완료될 때까지 실행한 뒤 종료하는 일회성 마이그레이션 Job이 만들어집니다.</p>
+<h2 id="pause-and-resume-migration">마이그레이션 일시 중지와 재개<a class="anchor" href="#pause-and-resume-migration" aria-label="이 절의 링크">#</a></h2>
+<p>마이그레이션을 일시 중지하면 파드는 중지되지만 Job, TaskDB, 마이그레이션 진행 상황은 유지됩니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>모든 0.17 Helm 차트와 0.16 계열의 0.16.40 이상 버전에서 사용할 수 있습니다.</p>
+</div>
+<p>일시 중지하려면 <code>smithdb.migration.job.suspend: true</code>를 설정하고 차트를 적용하세요. <code>smithdb.langsmith.migration.enabled: true</code>는 그대로 두세요. 저장된 진행 상황에서 재개하려면 <code>smithdb.migration.job.suspend: false</code>를 설정하고 다시 적용하세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><code>smithdb.langsmith.migration.enabled: false</code>로 일시 중지하지 마세요. 그러면 Job, 차트가 관리하는 TaskDB, 그리고 기본적으로 마이그레이션 진행 상황이 들어 있는 TaskDB PVC가 제거됩니다.</p>
+</div>
+<h2 id="wait-for-completion">완료 기다리기<a class="anchor" href="#wait-for-completion" aria-label="이 절의 링크">#</a></h2>
+<p>과거 데이터 마이그레이션 Job이 Kubernetes 조건 <code>Complete</code>를 보고할 때까지 SmithDB 기반 쿼리를 비활성화된 상태로 두세요.</p>
+<p>완료된 마이그레이션 Job은 로그를 살펴볼 수 있도록 기본적으로 7일 동안 남습니다. 로그는 진단용일 뿐이며, 마이그레이션이 끝났다는 신호는 <code>Complete</code> 조건입니다. 진단에 필요할 때만 TaskDB를 유지하세요. Job이 실패하면 Job과 TaskDB를 보존한 다음 <a href="self-host-smithdb-troubleshooting.html#migration-job-failures">마이그레이션 Job 실패</a>를 참고하세요.</p>
+<p><a href="https://docs.langchain.com/langsmith/self-host-smithdb-install#step-6-switch-queries-to-smithdb">SmithDB와 함께 LangSmith 설치하기</a>로 돌아가 <strong>쿼리를 SmithDB로 전환하기</strong> 단계를 완료하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/self-host-smithdb-migrate" rel="noopener">https://docs.langchain.com/langsmith/self-host-smithdb-migrate</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#how-migration-works">마이그레이션 작동 방식</a><a class="h2" href="#scope-and-prerequisites">범위와 사전 준비</a><a class="h2" href="#plan-migration-capacity">마이그레이션 용량 계획하기</a><a class="h3" href="#size-migration-workers">마이그레이션 워커 크기 정하기</a><a class="h3" href="#scale-taskdb">TaskDB 확장하기</a><a class="h2" href="#enable-migration">마이그레이션 활성화하기</a><a class="h2" href="#pause-and-resume-migration">마이그레이션 일시 중지와 재개</a><a class="h2" href="#wait-for-completion">완료 기다리기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

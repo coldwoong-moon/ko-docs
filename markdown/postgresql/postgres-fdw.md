@@ -4,7 +4,7 @@
 
 `postgres_fdw` 모듈은 외부 PostgreSQL 서버에 저장된 데이터에 접근하는 데 사용할 수 있는 외부 데이터 래퍼 `postgres_fdw`를 제공합니다.
 
-이 모듈이 제공하는 기능은 더 오래된 [dblink](https://www.postgresql.org/docs/19/dblink.html) 모듈의 기능과 상당 부분 겹칩니다. 하지만 `postgres_fdw`는 원격 테이블에 접근하는 데 더 투명하고 표준을 준수하는 구문을 제공하며, 많은 경우 성능이 더 좋을 수 있습니다.
+이 모듈이 제공하는 기능은 더 오래된 [dblink](dblink.md) 모듈의 기능과 상당 부분 겹칩니다. 하지만 `postgres_fdw`는 원격 테이블에 접근하는 데 더 투명하고 표준을 준수하는 구문을 제공하며, 많은 경우 성능이 더 좋을 수 있습니다.
 
 `postgres_fdw`를 사용하여 원격으로 접근하도록 준비하려면 다음과 같이 합니다.
 
@@ -30,7 +30,7 @@
 
 ### F.40.1.1. 연결 옵션 {#POSTGRES-FDW-OPTIONS-CONNECTION}
 
-`postgres_fdw` 외부 데이터 래퍼를 사용하는 외부 서버는 [32.1.2절](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-PARAMKEYWORDS)에 설명된, libpq가 연결 문자열에서 받아들이는 것과 같은 옵션을 가질 수 있습니다. 단, 다음 옵션은 허용되지 않거나 특별하게 처리됩니다.
+`postgres_fdw` 외부 데이터 래퍼를 사용하는 외부 서버는 [32.1.2절](libpq-connect.md#LIBPQ-PARAMKEYWORDS)에 설명된, libpq가 연결 문자열에서 받아들이는 것과 같은 옵션을 가질 수 있습니다. 단, 다음 옵션은 허용되지 않거나 특별하게 처리됩니다.
 
 -   `user`, `password`, `sslpassword`(대신 사용자 매핑에 지정하거나 서비스 파일을 사용하세요)
 
@@ -55,7 +55,7 @@ OPTIONS (ADD password_required 'false');
 
 권한이 없는 사용자가 postgres 서버를 실행하는 유닉스 사용자의 인증 권한을 악용하여 슈퍼유저 권한으로 상승하는 것을 막기 위해, 슈퍼유저만 사용자 매핑에 이 옵션을 설정할 수 있습니다.
 
-CVE-2007-3278과 CVE-2007-6601에 따라, 이 때문에 매핑된 사용자가 매핑된 데이터베이스에 슈퍼유저로 연결할 수 있게 되지 않도록 주의해야 합니다. `public` 역할에는 `password_required=false`를 설정하지 마세요. 매핑된 사용자는 postgres 서버를 실행하는 시스템 사용자의 유닉스 홈 디렉터리에 있는 모든 클라이언트 인증서, `.pgpass`, `.pg_service.conf` 등을 잠재적으로 사용할 수 있다는 점을 염두에 두세요. (홈 디렉터리를 찾는 방법에 관한 자세한 내용은 [32.16절](https://www.postgresql.org/docs/19/libpq-pgpass.html)을 참고하세요.) 또한 `peer`나 `ident` 인증과 같은 인증 모드가 부여한 모든 신뢰 관계도 사용할 수 있습니다.
+CVE-2007-3278과 CVE-2007-6601에 따라, 이 때문에 매핑된 사용자가 매핑된 데이터베이스에 슈퍼유저로 연결할 수 있게 되지 않도록 주의해야 합니다. `public` 역할에는 `password_required=false`를 설정하지 마세요. 매핑된 사용자는 postgres 서버를 실행하는 시스템 사용자의 유닉스 홈 디렉터리에 있는 모든 클라이언트 인증서, `.pgpass`, `.pg_service.conf` 등을 잠재적으로 사용할 수 있다는 점을 염두에 두세요. (홈 디렉터리를 찾는 방법에 관한 자세한 내용은 [32.16절](libpq-pgpass.md)을 참고하세요.) 또한 `peer`나 `ident` 인증과 같은 인증 모드가 부여한 모든 신뢰 관계도 사용할 수 있습니다.
 
 ### F.40.1.2. 객체 이름 옵션 {#POSTGRES-FDW-OPTIONS-OBJECT-NAME}
 

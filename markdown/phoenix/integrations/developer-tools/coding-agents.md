@@ -224,4 +224,4 @@ export PHOENIX_API_KEY=your-api-key              # API key (if auth enabled)
 ## 다음 단계
 
 - [추적 설정하기](../../get-started/get-started-tracing.md): 고객 지원 에이전트를 추적하고 첫 번째 트레이스를 Phoenix로 보냅니다.
-- [Claude Code](https://arize.com/docs/phoenix/integrations/coding-agents/claude-code): Claude Code의 턴, 도구 호출, 토큰 비용을 Phoenix에 기록합니다.
+- [Claude Code](../coding-agents/claude-code.md): Claude Code의 턴, 도구 호출, 토큰 비용을 Phoenix에 기록합니다.

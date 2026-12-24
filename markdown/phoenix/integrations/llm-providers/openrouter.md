@@ -177,4 +177,4 @@ OpenRouter 요청의 `trace` 필드는 스팬 어트리뷰트로 전송되므로
 
 - **[OpenAI](openai.md)**
 
-- **[OrcaRouter](https://arize.com/docs/phoenix/integrations/llm-providers/orcarouter)**
+- **[OrcaRouter](orcarouter.md)**

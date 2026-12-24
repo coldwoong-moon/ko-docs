@@ -162,6 +162,6 @@ IAM 역할을 맡아야 한다면 그 역할의 임시 자격 증명을 사용�
 
 ## 관련 문서
 
-- **[Bedrock AgentCore](https://arize.com/docs/phoenix/integrations/agent-frameworks/bedrock-agentcore)**
+- **[Bedrock AgentCore](../agent-frameworks/bedrock-agentcore.md)**
 
 - **[LiteLLM](litellm.md)**

@@ -84,7 +84,7 @@ Phoenix는 플레이그라운드에서 선택한 모델 설정을 프롬프트�
 
 ## Phoenix 클라이언트 사용하기
 
-Phoenix 클라이언트를 사용해 코드에서 프롬프트를 만들고 가져옵니다. 프로그램에서 프롬프트를 Phoenix 서버와 동기화하려면 이 방법을 사용하세요. 시작하기 전에 해당하는 [phoenix-client](https://arize.com/docs/phoenix/sdk-api-reference)를 설치하세요.
+Phoenix 클라이언트를 사용해 코드에서 프롬프트를 만들고 가져옵니다. 프로그램에서 프롬프트를 Phoenix 서버와 동기화하려면 이 방법을 사용하세요. 시작하기 전에 해당하는 [phoenix-client](../../sdk-api-reference.md)를 설치하세요.
 
 !!! info
 

@@ -93,7 +93,7 @@ PostgreSQL 대기 서버의 WAL 수신자와 달리 pg_receivewal은 기본적�
 
 `-d connstr`
 `--dbname=connstr`
-:   서버에 연결하는 데 사용할 매개변수를 [연결 문자열](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNSTRING)로 지정합니다. 이 매개변수들은 충돌하는 명령줄 옵션을 재정의합니다.
+:   서버에 연결하는 데 사용할 매개변수를 [연결 문자열](libpq-connect.md#LIBPQ-CONNSTRING)로 지정합니다. 이 매개변수들은 충돌하는 명령줄 옵션을 재정의합니다.
 
     이 옵션은 다른 클라이언트 애플리케이션과의 일관성을 위해 `--dbname`이라고 하지만, pg_receivewal은 클러스터의 특정 데이터베이스에 연결하지 않으므로 연결 문자열에 포함된 데이터베이스 이름은 서버가 무시합니다. 하지만 이런 방식으로 제공한 데이터베이스 이름은 `~/.pgpass`에서 복제 연결의 비밀번호를 찾을 때 기본 데이터베이스 이름(`replication`)을 재정의합니다. 마찬가지로 PostgreSQL에 연결하는 데 사용되는 미들웨어나 프록시가 연결 라우팅과 같은 목적으로 이름을 활용할 수도 있습니다.
 
@@ -143,7 +143,7 @@ pg_receivewal은 SIGINT나 SIGTERM 신호로 종료되면 상태 0으로 종료�
 
 ## 환경
 
-이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수를 사용합니다([32.15절](https://www.postgresql.org/docs/19/libpq-envars.html) 참고).
+이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수를 사용합니다([32.15절](libpq-envars.md) 참고).
 
 환경 변수 `PG_COLOR`는 진단 메시지에 색을 사용할지 여부를 지정합니다. 가능한 값은 `always`, `auto`, `never`입니다.
 

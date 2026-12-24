@@ -20,7 +20,7 @@ RESET ROLE
 
 `SESSION`과 `LOCAL` 수식자는 일반 [`SET`](sql-set.md) 명령에서와 똑같이 동작합니다.
 
-`SET ROLE NONE`은 현재 사용자 식별자를 `session_user`가 반환하는 현재 세션 사용자 식별자로 설정합니다. `RESET ROLE`은 [명령줄 옵션](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNECT-OPTIONS), [`ALTER ROLE`](sql-alterrole.md), [`ALTER DATABASE`](sql-alterdatabase.md)로 지정한 연결 시점 설정이 존재하면 현재 사용자 식별자를 그 설정으로 설정합니다. 그러지 않으면 `RESET ROLE`은 현재 사용자 식별자를 현재 세션 사용자 식별자로 설정합니다. 이 형태들은 모든 사용자가 실행할 수 있습니다.
+`SET ROLE NONE`은 현재 사용자 식별자를 `session_user`가 반환하는 현재 세션 사용자 식별자로 설정합니다. `RESET ROLE`은 [명령줄 옵션](libpq-connect.md#LIBPQ-CONNECT-OPTIONS), [`ALTER ROLE`](sql-alterrole.md), [`ALTER DATABASE`](sql-alterdatabase.md)로 지정한 연결 시점 설정이 존재하면 현재 사용자 식별자를 그 설정으로 설정합니다. 그러지 않으면 `RESET ROLE`은 현재 사용자 식별자를 현재 세션 사용자 식별자로 설정합니다. 이 형태들은 모든 사용자가 실행할 수 있습니다.
 
 ## 참고
 

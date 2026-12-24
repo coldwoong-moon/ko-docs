@@ -72,7 +72,7 @@ pg_basebackup이 베이스 백업을 만드는 동안 서버의 `pg_stat_progres
 `--write-recovery-conf`
 :   대상 디렉터리(tar 형식을 사용하는 경우 베이스 아카이브 파일 안)에 [`standby.signal`](warm-standby.md#FILE-STANDBY-SIGNAL) 파일을 만들고 `postgresql.auto.conf` 파일에 연결 설정을 덧붙입니다. 이렇게 하면 백업 결과를 사용하여 대기 서버를 설정하기가 쉬워집니다.
 
-    `postgresql.auto.conf` 파일에는 연결 설정과, 지정한 경우 pg_basebackup이 사용하는 복제 슬롯이 기록되어, 나중에 스트리밍 복제와 [논리적 복제 슬롯 동기화](logicaldecoding-explanation.md#LOGICALDECODING-REPLICATION-SLOTS-SYNCHRONIZATION)가 같은 설정을 사용하게 됩니다. dbname은 연결 문자열이나 [환경 변수](https://www.postgresql.org/docs/19/libpq-envars.html)에서 명시적으로 지정한 경우에만 기록됩니다.
+    `postgresql.auto.conf` 파일에는 연결 설정과, 지정한 경우 pg_basebackup이 사용하는 복제 슬롯이 기록되어, 나중에 스트리밍 복제와 [논리적 복제 슬롯 동기화](logicaldecoding-explanation.md#LOGICALDECODING-REPLICATION-SLOTS-SYNCHRONIZATION)가 같은 설정을 사용하게 됩니다. dbname은 연결 문자열이나 [환경 변수](libpq-envars.md)에서 명시적으로 지정한 경우에만 기록됩니다.
 
 `-t target`
 `--target=target`
@@ -224,7 +224,7 @@ pg_basebackup이 베이스 백업을 만드는 동안 서버의 `pg_stat_progres
 
 `-d connstr`
 `--dbname=connstr`
-:   서버에 연결하는 데 사용할 매개변수를 [연결 문자열](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNSTRING)로 지정합니다. 이 매개변수들은 충돌하는 명령줄 옵션을 재정의합니다.
+:   서버에 연결하는 데 사용할 매개변수를 [연결 문자열](libpq-connect.md#LIBPQ-CONNSTRING)로 지정합니다. 이 매개변수들은 충돌하는 명령줄 옵션을 재정의합니다.
 
     이 옵션은 다른 클라이언트 애플리케이션과의 일관성을 위해 `--dbname`이라고 하지만, pg_basebackup은 클러스터의 특정 데이터베이스에 연결하지 않으므로 연결 문자열에 포함된 데이터베이스 이름은 서버가 무시합니다. 하지만 이런 방식으로 제공한 데이터베이스 이름은 `~/.pgpass`에서 복제 연결의 비밀번호를 찾을 때 기본 데이터베이스 이름(`replication`)을 재정의합니다. 마찬가지로 PostgreSQL에 연결하는 데 사용되는 미들웨어나 프록시가 연결 라우팅과 같은 목적으로 이름을 활용할 수도 있습니다. 데이터베이스 이름은 [논리적 복제 슬롯 동기화](logicaldecoding-explanation.md#LOGICALDECODING-REPLICATION-SLOTS-SYNCHRONIZATION)에서도 사용할 수 있습니다.
 
@@ -266,7 +266,7 @@ pg_basebackup이 베이스 백업을 만드는 동안 서버의 `pg_stat_progres
 
 ## 환경
 
-이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수를 사용합니다([32.15절](https://www.postgresql.org/docs/19/libpq-envars.html) 참고).
+이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수를 사용합니다([32.15절](libpq-envars.md) 참고).
 
 환경 변수 `PG_COLOR`는 진단 메시지에 색을 사용할지 여부를 지정합니다. 가능한 값은 `always`, `auto`, `never`입니다.
 

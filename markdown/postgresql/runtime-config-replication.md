@@ -136,7 +136,7 @@
 이 설정들은 물리적 복제 데이터를 받을 [대기 서버](warm-standby.md#STANDBY-SERVER-OPERATION)의 동작을 제어합니다. 주 서버에서 이 값들은 의미가 없습니다.
 
 <a id="GUC-PRIMARY-CONNINFO"></a>`primary_conninfo` (`string`)
-:   대기 서버가 송신 서버에 연결하는 데 사용할 연결 문자열을 지정합니다. 이 문자열은 [32.1.1절](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNSTRING)에서 설명하는 형식입니다. 이 문자열에 지정하지 않은 옵션이 있으면 해당하는 환경 변수([32.15절](https://www.postgresql.org/docs/19/libpq-envars.html) 참고)를 확인합니다. 환경 변수도 설정되어 있지 않으면 기본값을 사용합니다.
+:   대기 서버가 송신 서버에 연결하는 데 사용할 연결 문자열을 지정합니다. 이 문자열은 [32.1.1절](libpq-connect.md#LIBPQ-CONNSTRING)에서 설명하는 형식입니다. 이 문자열에 지정하지 않은 옵션이 있으면 해당하는 환경 변수([32.15절](libpq-envars.md) 참고)를 확인합니다. 환경 변수도 설정되어 있지 않으면 기본값을 사용합니다.
 
     연결 문자열에는 송신 서버의 호스트 이름(또는 주소)과, 대기 서버의 기본값과 다른 경우 포트 번호를 지정해야 합니다. 또한 송신 서버에서 적절한 권한을 가진 역할에 해당하는 사용자 이름도 지정하세요([26.2.5.1절](warm-standby.md#STREAMING-REPLICATION-AUTHENTICATION) 참고). 송신자가 비밀번호 인증을 요구한다면 비밀번호도 제공해야 합니다. 비밀번호는 `primary_conninfo` 문자열이나 대기 서버의 별도 `~/.pgpass` 파일(데이터베이스 이름으로 `replication`을 사용)에 제공할 수 있습니다.
 
@@ -212,7 +212,7 @@
 이 설정들은 논리적 복제 구독자의 동작을 제어합니다. 발행자에서 이 값들은 의미가 없습니다. 자세한 내용은 [29.13절](logical-replication-config.md)을 참고하세요.
 
 <a id="GUC-MAX-ACTIVE-REPLICATION-ORIGINS"></a>`max_active_replication_origins` (`integer`)
-:   동시에 추적할 수 있는 복제 오리진([48장](https://www.postgresql.org/docs/19/replication-origins.html) 참고)의 수를 지정하며, 사실상 서버에서 만들 수 있는 논리적 복제 구독의 수를 제한합니다. 현재 추적 중인 복제 오리진의 수([pg_replication_origin_status](https://www.postgresql.org/docs/19/view-pg-replication-origin-status.html)에 반영됨)보다 낮은 값으로 설정하면 서버가 시작되지 않습니다. 기본값은 10입니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다. `max_active_replication_origins`는 최소한 구독자에 추가할 구독 수에 테이블 동기화를 위한 여유분을 더한 값으로 설정해야 합니다.
+:   동시에 추적할 수 있는 복제 오리진([48장](https://www.postgresql.org/docs/19/replication-origins.html) 참고)의 수를 지정하며, 사실상 서버에서 만들 수 있는 논리적 복제 구독의 수를 제한합니다. 현재 추적 중인 복제 오리진의 수([pg_replication_origin_status](view-pg-replication-origin-status.md)에 반영됨)보다 낮은 값으로 설정하면 서버가 시작되지 않습니다. 기본값은 10입니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다. `max_active_replication_origins`는 최소한 구독자에 추가할 구독 수에 테이블 동기화를 위한 여유분을 더한 값으로 설정해야 합니다.
 
 <a id="GUC-MAX-LOGICAL-REPLICATION-WORKERS"></a>`max_logical_replication_workers` (`integer`)
 :   논리적 복제 워커의 최대 수를 지정합니다. 여기에는 리더 적용 워커, 병렬 적용 워커, 테이블/시퀀스 동기화 워커가 포함됩니다.

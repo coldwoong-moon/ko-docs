@@ -8,7 +8,7 @@ Model Context Protocol(MCP) 서버를 사용해 언어 모델이 LangSmith에서
 
     **사용 중단됨. 대신 [LangSmith Remote MCP](langsmith-remote-mcp.md)를 사용하세요.**
 
-    LangSmith는 LangSmith Cloud, [BYOC](https://docs.langchain.com/langsmith/byoc) 데이터 플레인, [셀프 호스팅 LangSmith](https://docs.langchain.com/langsmith/self-hosted) v0.16 이상에서 OAuth로 인증하는 원격 MCP 서버를 호스팅합니다.
+    LangSmith는 LangSmith Cloud, [BYOC](https://docs.langchain.com/langsmith/byoc) 데이터 플레인, [셀프 호스팅 LangSmith](self-hosted.md) v0.16 이상에서 OAuth로 인증하는 원격 MCP 서버를 호스팅합니다.
 
     Cloud 엔드포인트:
 
@@ -213,7 +213,7 @@ Docker와 HTTP-streamable에 대한 전체 내용은 [LangSmith MCP Server 저�
 
 ## 배포 개요
 
-[LangSmith Cloud](https://docs.langchain.com/langsmith/cloud)(`smith.langchain.com`, `eu.smith.langchain.com`, `apac.smith.langchain.com`, `aws.smith.langchain.com`)에 연결하려면 **호스팅된** MCP 서버를 사용하세요. Cloud나 [셀프 호스팅 LangSmith](https://docs.langchain.com/langsmith/self-hosted)에 연결하려면 서버를 [로컬에서](#installation-run-locally) 실행하고 `LANGSMITH_ENDPOINT`를 설정합니다. 셀프 호스팅 배포에서는 VPC 안에서 [Docker 이미지](#docker-deployment-http-streamable)로 서버를 실행할 수도 있습니다.
+[LangSmith Cloud](https://docs.langchain.com/langsmith/cloud)(`smith.langchain.com`, `eu.smith.langchain.com`, `apac.smith.langchain.com`, `aws.smith.langchain.com`)에 연결하려면 **호스팅된** MCP 서버를 사용하세요. Cloud나 [셀프 호스팅 LangSmith](self-hosted.md)에 연결하려면 서버를 [로컬에서](#installation-run-locally) 실행하고 `LANGSMITH_ENDPOINT`를 설정합니다. 셀프 호스팅 배포에서는 VPC 안에서 [Docker 이미지](#docker-deployment-http-streamable)로 서버를 실행할 수도 있습니다.
 
 ```mermaid
 flowchart LR
@@ -250,7 +250,7 @@ flowchart LR
 |----------|----------|-------------|
 | `LANGSMITH_API_KEY` | 예 | 인증에 사용하는 [LangSmith API 키](create-account-api-key.md). |
 | `LANGSMITH_WORKSPACE_ID` | 아니요 | API 키가 여러 워크스페이스에 접근할 수 있을 때의 워크스페이스 ID. |
-| `LANGSMITH_ENDPOINT` | 아니요 | API 엔드포인트 URL([셀프 호스팅](https://docs.langchain.com/langsmith/self-hosted)이나 사용자 지정 리전용). 기본값: `https://api.smith.langchain.com`. |
+| `LANGSMITH_ENDPOINT` | 아니요 | API 엔드포인트 URL([셀프 호스팅](self-hosted.md)이나 사용자 지정 리전용). 기본값: `https://api.smith.langchain.com`. |
 
 **호스팅된** 서버에는 같은 이름을 **헤더**로 사용하세요. `LANGSMITH-API-KEY`, `LANGSMITH-WORKSPACE-ID`, `LANGSMITH-ENDPOINT`.
 

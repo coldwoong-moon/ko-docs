@@ -243,7 +243,7 @@ LangSmith는 두 가지 대기열 방식을 지원합니다.
 
     - **실행 항목**: 가운데 창에 실행이 Trajectory 보기로 표시됩니다. 스레드에 속한 실행은 채점할 턴에서 열리며 앞뒤의 턴도 함께 불러옵니다. 스레드에 속하지 않은 실행은 트레이스의 모든 메시지를 표시하고 에이전트의 턴을 표시합니다. **View item**을 클릭하면 실행 세부 정보, 참조 출력, 첨부 파일이 있는 실행의 **Details** 패널이 열립니다.
 
-        하위 실행은 궤적 대신 입력과 출력을 표시합니다. [SmithDB를 쿼리](https://docs.langchain.com/langsmith/self-host-smithdb-features)하지 않는 셀프 호스팅 설치처럼 궤적을 사용할 수 없는 실행도 마찬가지입니다. 이 보기는 각 중간 도구 호출을 한 행으로 접고, 출력 아래에 참조 출력과 첨부 파일을 나열합니다.
+        하위 실행은 궤적 대신 입력과 출력을 표시합니다. [SmithDB를 쿼리](self-host-smithdb-features.md)하지 않는 셀프 호스팅 설치처럼 궤적을 사용할 수 없는 실행도 마찬가지입니다. 이 보기는 각 중간 도구 호출을 한 행으로 접고, 출력 아래에 참조 출력과 첨부 파일을 나열합니다.
 
         루브릭의 [**Feedback**](observability-concepts.md#feedback) 항목을 작성하거나 항목을 검토됨으로 표시하세요. 대기열에 [공유 검토자 메모](#collaborator-settings)가 켜져 있다면 **Reviewer Note**를 클릭해 메모를 추가하고 다른 검토자의 메모를 읽으세요. 데이터셋을 만들려면 **Add to Dataset**을 클릭해 실행을 예제로 저장하세요. [LangSmith Engine이 오프라인 예제로 제안한](https://docs.langchain.com/langsmith/engine-recommendations#add-offline-examples) 실행의 경우 검토 측면 패널에 제안된 [**어서션**](assertions.md)도 표시됩니다. 예제의 예상 출력으로 저장하기 전에 검토하고 편집하세요. 실행에 어서션이 생기면 가운데 창에는 실행의 입력이 표시되고 어서션이 참조 출력으로 표시됩니다.
 

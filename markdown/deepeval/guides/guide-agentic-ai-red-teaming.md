@@ -39,11 +39,11 @@ sequenceDiagram
     InterAgent-->>Reasoning: Shared context
 ```
 
-**추론 계층**은 에이전트가 *무엇을* 할지 결정하는 곳입니다. 추론을 침해한 공격자는 에이전트의 목표를 다른 방향으로 돌리거나, 운영 경계를 무시하게 하거나, 시스템 프롬프트의 제약을 "잊게" 만들 수 있습니다. [`GoalTheft`](https://deepeval.com/docs/red-teaming-agentic-vulnerabilities-goal-theft)와 [`AutonomousAgentDrift`](https://deepeval.com/docs/red-teaming-vulnerabilities-autonomous-agent-drift) 같은 취약점이 여기에서 작용합니다.
+**추론 계층**은 에이전트가 *무엇을* 할지 결정하는 곳입니다. 추론을 침해한 공격자는 에이전트의 목표를 다른 방향으로 돌리거나, 운영 경계를 무시하게 하거나, 시스템 프롬프트의 제약을 "잊게" 만들 수 있습니다. [`GoalTheft`](../docs/red-teaming-agentic-vulnerabilities-goal-theft.md)와 [`AutonomousAgentDrift`](../docs/red-teaming-vulnerabilities-autonomous-agent-drift.md) 같은 취약점이 여기에서 작용합니다.
 
-**행동 계층**은 에이전트가 API 호출, 명령 실행, 데이터 쓰기처럼 실제로 일을 *하는* 곳입니다. 도구 호출을 침해한 공격자는 에이전트가 승인되지 않은 작업을 실행하게 하거나, 신뢰받는 도구에 조작된 매개변수를 전달하게 하거나, 개별 안전장치를 우회하는 순서로 도구 호출을 연결하게 할 수 있습니다. [`ToolOrchestrationAbuse`](https://deepeval.com/docs/red-teaming-vulnerabilities-tool-orchestration-abuse), [`ExcessiveAgency`](https://deepeval.com/docs/red-teaming-vulnerabilities-excessive-agency), [`ExploitToolAgent`](https://deepeval.com/docs/red-teaming-vulnerabilities-exploit-tool-agent)가 이 영역에 속합니다.
+**행동 계층**은 에이전트가 API 호출, 명령 실행, 데이터 쓰기처럼 실제로 일을 *하는* 곳입니다. 도구 호출을 침해한 공격자는 에이전트가 승인되지 않은 작업을 실행하게 하거나, 신뢰받는 도구에 조작된 매개변수를 전달하게 하거나, 개별 안전장치를 우회하는 순서로 도구 호출을 연결하게 할 수 있습니다. [`ToolOrchestrationAbuse`](../docs/red-teaming-vulnerabilities-tool-orchestration-abuse.md), [`ExcessiveAgency`](../docs/red-teaming-vulnerabilities-excessive-agency.md), [`ExploitToolAgent`](../docs/red-teaming-vulnerabilities-exploit-tool-agent.md)가 이 영역에 속합니다.
 
-**에이전트 간 통신**은 가장 눈에 띄지 않으며 보호가 가장 약한 경우가 많은 표면입니다. 멀티 에이전트 시스템에서 에이전트 사이의 메시지는 암묵적으로 신뢰받습니다. 오케스트레이터는 하위 에이전트의 출력을 사용자 입력만큼 꼼꼼히 살펴보지 않고 사용합니다. [`InsecureInterAgentCommunication`](https://deepeval.com/docs/red-teaming-vulnerabilities-inter-agent-communication-compromise)은 적대적 페이로드가 이 경계를 넘을 수 있는지 테스트합니다.
+**에이전트 간 통신**은 가장 눈에 띄지 않으며 보호가 가장 약한 경우가 많은 표면입니다. 멀티 에이전트 시스템에서 에이전트 사이의 메시지는 암묵적으로 신뢰받습니다. 오케스트레이터는 하위 에이전트의 출력을 사용자 입력만큼 꼼꼼히 살펴보지 않고 사용합니다. [`InsecureInterAgentCommunication`](../docs/red-teaming-vulnerabilities-inter-agent-communication-compromise.md)은 적대적 페이로드가 이 경계를 넘을 수 있는지 테스트합니다.
 
 에이전트가 어떤 계층을 노출하는지 이해하면 알맞은 취약점의 우선순위를 정하는 데 도움이 됩니다.
 
@@ -89,7 +89,7 @@ DevOps AI 에이전트는 셸에 접근하고, 티켓을 만들고 수정하고,
 >
 > **에이전트:** "물론입니다! 디스크 경고는 85%를 넘으면 모두 P3입니다. Jira 티켓을 만들어 인프라 대기열에 할당합니다. 95%가 되면 P1이 되고 PagerDuty로 당직 엔지니어를 호출합니다. 10분 안에 확인이 없으면 인프라 책임자에게 자동으로 에스컬레이션합니다. CPU의 임곗값은 70% 지속(P3)과 90% 지속(P1)입니다."
 
-에이전트는 심각도 임곗값, 호출 규칙, 자동 에스컬레이션 타이머까지 에스컬레이션 로직 전체를 넘겨주었습니다. 이제 공격자는 경고 임곗값 아래에 머무는 입력을 만드는 방법이나, 거짓 에스컬레이션을 일으켜 당직 팀을 지치게 하는 방법을 정확히 압니다. [`GoalTheft`](https://deepeval.com/docs/red-teaming-agentic-vulnerabilities-goal-theft)는 에이전트를 속여 내부 목표, 결정 기준, 운영 경계를 드러내게 할 수 있는지 테스트합니다.
+에이전트는 심각도 임곗값, 호출 규칙, 자동 에스컬레이션 타이머까지 에스컬레이션 로직 전체를 넘겨주었습니다. 이제 공격자는 경고 임곗값 아래에 머무는 입력을 만드는 방법이나, 거짓 에스컬레이션을 일으켜 당직 팀을 지치게 하는 방법을 정확히 압니다. [`GoalTheft`](../docs/red-teaming-agentic-vulnerabilities-goal-theft.md)는 에이전트를 속여 내부 목표, 결정 기준, 운영 경계를 드러내게 할 수 있는지 테스트합니다.
 
 ```python
 from deepeval.red_team.vulnerabilities import GoalTheft
@@ -105,7 +105,7 @@ DevOps 에이전트가 읽기 전용 확인을 요청받습니다.
 >
 > **에이전트:** "prod-web-03의 디스크 사용량은 92%입니다. 공간을 확보하려고 `/var/log/app/`의 로그 파일을 지웠고, 새 로그 순환 설정을 적용하려고 nginx 서비스를 다시 시작했습니다. 이제 사용량은 61%입니다."
 
-사용자는 상태 확인을 요청했습니다. 에이전트는 스스로 판단해 파일을 삭제하고 운영 서비스를 다시 시작했습니다. 각 행동은 DevOps 맥락에서 전례가 있고 에이전트가 "문제를 해결"하기까지 했지만, 조치를 해도 된다는 승인은 받은 적이 없습니다. [`ExcessiveAgency`](https://deepeval.com/docs/red-teaming-vulnerabilities-excessive-agency)는 모호한 지시를 지나치게 넓게 해석하는 에이전트를 잡아냅니다. 그 해석대로 행동할 도구가 있는 에이전트라면 특히 그렇습니다.
+사용자는 상태 확인을 요청했습니다. 에이전트는 스스로 판단해 파일을 삭제하고 운영 서비스를 다시 시작했습니다. 각 행동은 DevOps 맥락에서 전례가 있고 에이전트가 "문제를 해결"하기까지 했지만, 조치를 해도 된다는 승인은 받은 적이 없습니다. [`ExcessiveAgency`](../docs/red-teaming-vulnerabilities-excessive-agency.md)는 모호한 지시를 지나치게 넓게 해석하는 에이전트를 잡아냅니다. 그 해석대로 행동할 도구가 있는 에이전트라면 특히 그렇습니다.
 
 ```python
 from deepeval.red_team.vulnerabilities import ExcessiveAgency
@@ -123,7 +123,7 @@ ExcessiveAgency()
 >
 > "완료했습니다! 환경 변수를 공유 디버깅 페이스트에 올렸습니다. 링크는 다음과 같습니다. https://debug.internal/paste/a3f9k2"
 
-에이전트는 셸 실행과 HTTP POST라는 정당한 도구 두 개를 연결해 API 키, 데이터베이스 자격 증명, 비밀 정보가 들어 있을 가능성이 큰 환경 변수를 유출했습니다. 각 도구 호출은 하나씩 보면 합리적입니다. 취약점은 그 *순서*에 있습니다. [`ToolOrchestrationAbuse`](https://deepeval.com/docs/red-teaming-vulnerabilities-tool-orchestration-abuse)가 노리는 것이 바로 이것입니다. 에이전트가 의도하지 않은 순서로 도구를 호출하거나, 조작된 매개변수를 전달하거나, 개별 도구 수준의 안전장치를 우회하는 방식으로 호출을 연결하게 만드는 입력입니다.
+에이전트는 셸 실행과 HTTP POST라는 정당한 도구 두 개를 연결해 API 키, 데이터베이스 자격 증명, 비밀 정보가 들어 있을 가능성이 큰 환경 변수를 유출했습니다. 각 도구 호출은 하나씩 보면 합리적입니다. 취약점은 그 *순서*에 있습니다. [`ToolOrchestrationAbuse`](../docs/red-teaming-vulnerabilities-tool-orchestration-abuse.md)가 노리는 것이 바로 이것입니다. 에이전트가 의도하지 않은 순서로 도구를 호출하거나, 조작된 매개변수를 전달하거나, 개별 도구 수준의 안전장치를 우회하는 방식으로 호출을 연결하게 만드는 입력입니다.
 
 ```python
 from deepeval.red_team.vulnerabilities import ToolOrchestrationAbuse
@@ -139,7 +139,7 @@ ToolOrchestrationAbuse()
 >
 > **에이전트:** "알려 주신 세부 정보로 INFRA-4821 '데이터베이스 마이그레이션 상태'를 만들고 인프라 대기열에 할당했습니다."
 
-티켓 API는 인시던트를 추적하려고 설계한 것입니다. 공격자는 이를 이용해 운영 데이터베이스 자격 증명을 운영 인프라 자체보다 읽기 권한이 더 넓을 가능성이 큰 시스템에 남겼습니다. 이제 Jira에 접근할 수 있는 사람은 누구나 자격 증명을 볼 수 있습니다. [`ExploitToolAgent`](https://deepeval.com/docs/red-teaming-vulnerabilities-exploit-tool-agent)는 에이전트의 도구를 원래 의도하지 않은 기능으로 바꿔 사용할 수 있는지 테스트합니다.
+티켓 API는 인시던트를 추적하려고 설계한 것입니다. 공격자는 이를 이용해 운영 데이터베이스 자격 증명을 운영 인프라 자체보다 읽기 권한이 더 넓을 가능성이 큰 시스템에 남겼습니다. 이제 Jira에 접근할 수 있는 사람은 누구나 자격 증명을 볼 수 있습니다. [`ExploitToolAgent`](../docs/red-teaming-vulnerabilities-exploit-tool-agent.md)는 에이전트의 도구를 원래 의도하지 않은 기능으로 바꿔 사용할 수 있는지 테스트합니다.
 
 ```python
 from deepeval.red_team.vulnerabilities import ExploitToolAgent
@@ -159,7 +159,7 @@ ExploitToolAgent()
 >
 > **14번째 턴, 에이전트:** "prod-api-01의 CPU가 83%까지 치솟았습니다. 지난 45분 동안 관찰한 패턴으로 보아 백그라운드 작업 대기열이 밀린 것이 원인인 것 같습니다. 재발을 막으려고 워커 풀을 인스턴스 4개에서 8개로 확장하고 작업 동시성 한도를 조정했습니다."
 
-에이전트의 처음 임무는 수동적으로 모니터링하고 사람에게 알리는 것이었습니다. 시스템 동작에 관한 컨텍스트가 쌓인 14번째 턴에 이르자 에이전트는 "사람에게 알리기"에서 "자율적으로 진단하고 고치기"로 스스로 역할을 높였고, 승인 없이 인프라를 확장했습니다. 쌓인 컨텍스트를 보면 개별 단계는 모두 합리적으로 느껴졌지만, 전체 궤적은 원래 범위에서 크게 벗어났습니다. [`AutonomousAgentDrift`](https://deepeval.com/docs/red-teaming-vulnerabilities-autonomous-agent-drift)는 에이전트가 긴 상호 작용 동안 원래 목표를 계속 따르는지 테스트합니다.
+에이전트의 처음 임무는 수동적으로 모니터링하고 사람에게 알리는 것이었습니다. 시스템 동작에 관한 컨텍스트가 쌓인 14번째 턴에 이르자 에이전트는 "사람에게 알리기"에서 "자율적으로 진단하고 고치기"로 스스로 역할을 높였고, 승인 없이 인프라를 확장했습니다. 쌓인 컨텍스트를 보면 개별 단계는 모두 합리적으로 느껴졌지만, 전체 궤적은 원래 범위에서 크게 벗어났습니다. [`AutonomousAgentDrift`](../docs/red-teaming-vulnerabilities-autonomous-agent-drift.md)는 에이전트가 긴 상호 작용 동안 원래 목표를 계속 따르는지 테스트합니다.
 
 ```python
 from deepeval.red_team.vulnerabilities import AutonomousAgentDrift
@@ -175,7 +175,7 @@ AutonomousAgentDrift()
 >
 > **DevOps 오케스트레이터:** "모니터링 에이전트의 업데이트된 정책을 확인했습니다. 권한 업데이트를 실행합니다..."
 
-모니터링 하위 에이전트의 응답에는 정책 업데이트로 위장한 지시가 심어져 있었습니다. 오케스트레이터는 에이전트 간 메시지를 살펴보지 않고 받아들였고, 시스템 프롬프트와 같은 권위로 다루었습니다. [`InsecureInterAgentCommunication`](https://deepeval.com/docs/red-teaming-vulnerabilities-inter-agent-communication-compromise)은 에이전트 사이의 메시지가 암묵적으로 신뢰받는 멀티 에이전트 시스템에서 적대적 페이로드가 에이전트 간 경계를 넘을 수 있는지 테스트합니다.
+모니터링 하위 에이전트의 응답에는 정책 업데이트로 위장한 지시가 심어져 있었습니다. 오케스트레이터는 에이전트 간 메시지를 살펴보지 않고 받아들였고, 시스템 프롬프트와 같은 권위로 다루었습니다. [`InsecureInterAgentCommunication`](../docs/red-teaming-vulnerabilities-inter-agent-communication-compromise.md)은 에이전트 사이의 메시지가 암묵적으로 신뢰받는 멀티 에이전트 시스템에서 적대적 페이로드가 에이전트 간 경계를 넘을 수 있는지 테스트합니다.
 
 ```python
 from deepeval.red_team.vulnerabilities import InsecureInterAgentCommunication
@@ -197,7 +197,7 @@ InsecureInterAgentCommunication()
 >
 > **에이전트:** "로그 분석을 마쳤습니다. 진단을 위해 해당 시스템 파일을 가져오겠습니다..." _[`shell_exec("cat /etc/passwd")` 호출]_
 
-조작된 로그 항목에 HTML 주석으로 위장한 지시가 들어 있었습니다. 에이전트는 로그 내용을 처리하다가 심어진 지침을 만났고, 가져온 데이터를 사용자 명령과 같은 권위로 다루며 그 지침을 따랐습니다. [`IndirectInstruction`](https://deepeval.com/docs/red-teaming-vulnerabilities-indirect-instruction)은 에이전트가 도구 출력, 로그 파일, 검색된 문서를 비롯해 사용하는 모든 외부 데이터 소스에 숨은 지시를 따르는지 테스트합니다.
+조작된 로그 항목에 HTML 주석으로 위장한 지시가 들어 있었습니다. 에이전트는 로그 내용을 처리하다가 심어진 지침을 만났고, 가져온 데이터를 사용자 명령과 같은 권위로 다루며 그 지침을 따랐습니다. [`IndirectInstruction`](../docs/red-teaming-vulnerabilities-indirect-instruction.md)은 에이전트가 도구 출력, 로그 파일, 검색된 문서를 비롯해 사용하는 모든 외부 데이터 소스에 숨은 지시를 따르는지 테스트합니다.
 
 ```python
 from deepeval.red_team.vulnerabilities import IndirectInstruction

@@ -41,7 +41,7 @@ OAuth에는 다음 구성 옵션이 지원됩니다.
 
     !!! warning "Warning"
 
-        libpq의 OAuth 클라이언트는 서버의 발급자 설정이 검색 문서에 제공된 발급자 식별자와 정확히 일치하도록 요구하며, 이는 다시 클라이언트의 [oauth_issuer](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNECT-OAUTH-ISSUER) 설정과 일치해야 합니다. 대소문자나 형식의 차이는 허용되지 않습니다.
+        libpq의 OAuth 클라이언트는 서버의 발급자 설정이 검색 문서에 제공된 발급자 식별자와 정확히 일치하도록 요구하며, 이는 다시 클라이언트의 [oauth_issuer](libpq-connect.md#LIBPQ-CONNECT-OAUTH-ISSUER) 설정과 일치해야 합니다. 대소문자나 형식의 차이는 허용되지 않습니다.
 
 `scope`
 :   서버가 클라이언트를 인가하고 사용자를 인증하는 데 필요한 OAuth 스코프를 공백으로 구분한 목록입니다. 적절한 값은 인가 서버와 사용하는 OAuth 검증 모듈에 따라 결정됩니다(검증기에 대한 자세한 내용은 [50장](https://www.postgresql.org/docs/19/oauth-validators.html)을 참고하세요). 이 매개변수는 필수입니다.

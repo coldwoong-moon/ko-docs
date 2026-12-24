@@ -8,7 +8,7 @@ GSSAPI 지원은 PostgreSQL을 빌드할 때 활성화해야 합니다. 자세�
 
 GSSAPI가 Kerberos를 사용할 때는 `servicename/hostname@realm` 형식의 표준 서비스 프린시펄(인증 신원) 이름을 사용합니다. 특정 설치에서 사용하는 프린시펄 이름은 PostgreSQL 서버에 어떤 식으로도 들어 있지 않으며, 서버가 자신의 신원을 결정하기 위해 읽는 *keytab* 파일에 지정됩니다. keytab 파일에 여러 프린시펄이 나열되어 있으면 서버는 그중 어느 것이든 받아들입니다. 서버의 렐름 이름은 서버가 접근할 수 있는 Kerberos 구성 파일에 지정된 기본 렐름입니다.
 
-연결할 때 클라이언트는 연결하려는 서버의 프린시펄 이름을 알아야 합니다. 프린시펄의 `servicename` 부분은 보통 `postgres`이지만, libpq의 [krbsrvname](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNECT-KRBSRVNAME) 연결 매개변수로 다른 값을 선택할 수 있습니다. `hostname` 부분은 libpq가 연결하도록 지시받은 정규화된 전체 호스트 이름입니다. 렐름 이름은 클라이언트가 접근할 수 있는 Kerberos 구성 파일에 지정된 기본 렐름입니다.
+연결할 때 클라이언트는 연결하려는 서버의 프린시펄 이름을 알아야 합니다. 프린시펄의 `servicename` 부분은 보통 `postgres`이지만, libpq의 [krbsrvname](libpq-connect.md#LIBPQ-CONNECT-KRBSRVNAME) 연결 매개변수로 다른 값을 선택할 수 있습니다. `hostname` 부분은 libpq가 연결하도록 지시받은 정규화된 전체 호스트 이름입니다. 렐름 이름은 클라이언트가 접근할 수 있는 Kerberos 구성 파일에 지정된 기본 렐름입니다.
 
 클라이언트에도 자신의 신원을 위한 프린시펄 이름이 있습니다(그리고 이 프린시펄에 대한 유효한 티켓이 있어야 합니다). 인증에 GSSAPI를 사용하려면 클라이언트 프린시펄이 PostgreSQL 데이터베이스 사용자 이름과 연결되어 있어야 합니다. `pg_ident.conf` 구성 파일을 사용하여 프린시펄을 사용자 이름에 매핑할 수 있습니다. 예를 들어 `pgusername@realm`을 `pgusername`으로만 매핑할 수 있습니다. 또는 매핑 없이 전체 `username@realm` 프린시펄을 PostgreSQL의 역할 이름으로 사용할 수 있습니다.
 

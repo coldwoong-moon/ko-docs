@@ -253,7 +253,7 @@ Agent Server는 compare-and-swap 작업으로 대체 값을 쓰므로 동시 업
 
 ### 지연 재암호화 모니터링하기
 
-Agent Server는 대체 값 다시 쓰기에 대해 다음 INFO 등급 [내부 지표](https://docs.langchain.com/langsmith/self-hosted-agent-server-metrics#internal-metrics)를 내보냅니다.
+Agent Server는 대체 값 다시 쓰기에 대해 다음 INFO 등급 [내부 지표](self-hosted-agent-server-metrics.md#internal-metrics)를 내보냅니다.
 
 | 지표 | 의미 |
 |--------|---------|

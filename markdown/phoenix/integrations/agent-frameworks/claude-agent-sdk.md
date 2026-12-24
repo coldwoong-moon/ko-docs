@@ -84,4 +84,4 @@ Python이나 TypeScript에서 Anthropic의 Claude Agent SDK로 만든 앱의 에
 
 - **[Anthropic](../llm-providers/anthropic.md)**
 
-- **[Claude Code](https://arize.com/docs/phoenix/integrations/coding-agents/claude-code)**
+- **[Claude Code](../coding-agents/claude-code.md)**

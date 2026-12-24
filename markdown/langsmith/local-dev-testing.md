@@ -404,7 +404,7 @@ VPN 연결, 방화벽 규칙, 회사 프록시 설정이 로컬 Docker 네트워
 **LangSmith의 호스팅 옵션을 선택합니다.**
 
 - [**Cloud**](https://docs.langchain.com/langsmith/cloud): 가장 빠른 설정, 완전 관리형(권장).
-- [**셀프 호스팅**](https://docs.langchain.com/langsmith/self-hosted): 자체 인프라에서 완전한 제어.
+- [**셀프 호스팅**](self-hosted.md): 자체 인프라에서 완전한 제어.
 
 자세한 내용은 [플랫폼 설정 비교](platform-setup.md)를 참고하세요.
 

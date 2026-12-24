@@ -73,7 +73,7 @@ $ ./deps/readies/bin/getredis
 
 ## 도움말 얻기
 
-```make help``` provides a quick summary of the development features:
+```make help```를 실행하면 개발 기능을 간단히 요약해서 보여 줍니다.
 
 ```
 make setup         # install prerequisites
@@ -126,33 +126,32 @@ make docker        # build for specific Linux distribution
 make sanbox        # create container for CLang Sanitizer tests
 ```
 
-## Building from source
+## 소스에서 빌드하기
 
-Run ```make build``` to build RedisJSON.
+```make build```를 실행해 RedisJSON을 빌드합니다.
 
-Notes:
+참고:
 
-- Binary files are placed under `target/release/`, according to platform and build variant.
+- 바이너리 파일은 플랫폼과 빌드 변형에 따라 `target/release/` 아래에 놓입니다.
 
-- RedisJSON uses [Cargo](https://github.com/rust-lang/cargo) as its build system. ```make build``` will invoke both Cargo and the subsequent `make` command that's required to complete the build.
+- RedisJSON은 빌드 시스템으로 [Cargo](https://github.com/rust-lang/cargo)를 사용합니다. ```make build```는 Cargo와, 빌드를 마치는 데 필요한 그다음 `make` 명령을 모두 실행합니다.
 
-Use ```make clean``` to remove built artifacts. ```make clean ALL=1``` will remove the entire bin subdirectory.
+빌드된 아티팩트를 제거하려면 ```make clean```을 사용합니다. ```make clean ALL=1```은 bin 하위 디렉터리 전체를 제거합니다.
 
-## Running tests
+## 테스트 실행하기
 
-There are several sets of unit tests:
+단위 테스트는 여러 묶음으로 되어 있습니다.
 
-- Rust tests, integrated in the source code, run by ```make cargo_test```.
-- Python tests (enabled by RLTest), located in ```tests/pytests```, run by ```make pytest```.
+- Rust 테스트: 소스 코드에 통합되어 있으며 ```make cargo_test```로 실행합니다.
+- Python 테스트(RLTest 사용): ```tests/pytests```에 있으며 ```make pytest```로 실행합니다.
 
-You can run all tests with ```make test```.
-To run only specific tests, use the ```TEST``` parameter. For example, run ```make test TEST=regex```.
+모든 테스트는 ```make test```로 실행할 수 있습니다.
+특정 테스트만 실행하려면 ```TEST``` 매개변수를 사용합니다. 예를 들어 ```make test TEST=regex```를 실행합니다.
 
-You can run the module's tests against an "embedded" disposable Redis instance or against an instance
-you provide. To use the "embedded" mode, you must include the `redis-server` executable in your `PATH`.
+모듈의 테스트는 일회용 "내장(embedded)" Redis 인스턴스나 직접 제공하는 인스턴스를 대상으로 실행할 수 있습니다.
+"내장" 모드를 사용하려면 `PATH`에 `redis-server` 실행 파일이 있어야 합니다.
 
-You can override the spawning of the embedded server by specifying a Redis port via the `REDIS_PORT`
-environment variable, e.g.:
+다음과 같이 `REDIS_PORT` 환경 변수로 Redis 포트를 지정하면 내장 서버를 띄우는 동작을 재정의할 수 있습니다.
 
 ```bash
 $ # use an existing local Redis instance for testing the module

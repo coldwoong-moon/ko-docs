@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect to an external Redis or Valkey database | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/self-host-external-redis.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/self-host-external-redis" rel="noopener">영어 원문</a><a href="../markdown/langsmith/self-host-external-redis.md">Markdown</a></div>
+<article><div><h1 id="connect-to-an-external-redis-or-valkey-database">외부 Redis 또는 Valkey 데이터베이스에 연결하기</h1>
+<p>LangSmith는 큐와 캐싱 작업의 기반으로 Redis를 사용합니다. 기본적으로 셀프 호스팅 LangSmith는 내부 Redis 인스턴스를 사용합니다. 하지만 외부 Redis 인스턴스를 사용하도록 LangSmith를 구성할 수 있습니다. 외부 Redis 인스턴스를 구성하면 Redis 인스턴스의 백업, 확장, 기타 운영 작업을 더 쉽게 관리할 수 있습니다.</p>
+<p>Redis를 그대로 대체할 수 있는 <a href="https://valkey.io/">Valkey</a>도 공식 지원합니다. 이 페이지에서 Redis를 언급하는 모든 곳에 호환되는 Valkey 인스턴스를 사용할 수 있습니다. 지원 버전은 <a href="#requirements">요구 사항</a>을 참고하세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>각 LangSmith 설치는 자체 전용 Redis 인스턴스를 사용해야 합니다. 별개의 LangSmith 설치 간에(예: 마이그레이션 중 기존 클러스터와 새 클러스터 간에) Redis를 공유할 수 없습니다. 여러 설치가 공유하면 배포 태스크가 잘못된 클러스터로 라우팅됩니다.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p><strong>관리형 Redis 서비스를 사용한다면</strong> 다음을 권장합니다.</p>
+<ul>
+<li><a href="https://aws.amazon.com/elasticache/redis/">Amazon ElastiCache</a>(AWS)</li>
+<li><a href="https://cloud.google.com/memorystore">Google Cloud Memorystore</a>(GCP)</li>
+<li><a href="https://azure.microsoft.com/en-us/services/cache/">Azure Cache for Redis</a>(Azure)</li>
+</ul>
+<p>클라우드별 IAM/Workload Identity 인증은 <a href="#iam-authentication">IAM 인증 절</a>을 참고하세요.</p>
+</div>
+<h2 id="requirements">요구 사항<a class="anchor" href="#requirements" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>
+<p>LangSmith 인스턴스가 네트워크로 접근할 수 있는 프로비저닝된 Redis 또는 <a href="https://valkey.io/">Valkey</a> 인스턴스. 다음과 같은 관리형 서비스를 사용하는 것이 좋습니다.</p>
+<ul>
+<li><a href="https://aws.amazon.com/elasticache/redis/">Amazon ElastiCache</a>(Redis 또는 Valkey)</li>
+<li><a href="https://cloud.google.com/memorystore">Google Cloud Memorystore</a>(Redis 또는 Valkey)</li>
+<li><a href="https://azure.microsoft.com/en-us/services/cache/">Azure Cache for Redis</a></li>
+</ul>
+</li>
+<li>
+<p><strong>지원 버전:</strong> Redis 6.2 이상 또는 Valkey 8. 이 가이드 전체에서 Valkey는 Redis를 그대로 대체하는 것으로 다룹니다.</p>
+</li>
+<li>독립형과 Redis Cluster(Valkey Cluster 포함)를 모두 지원합니다. 배포 방법은 해당 절을 참고하세요.</li>
+<li>인증 없음, 비밀번호, <a href="#iam-authentication">IAM/Workload Identity</a> 인증을 지원합니다.</li>
+<li>기본적으로 vCPU 2개와 메모리 8GB 이상의 인스턴스를 권장합니다. 하지만 실제 요구 사항은 추적 워크로드에 따라 다릅니다. Redis 인스턴스를 모니터링하고 필요에 따라 확장하는 것이 좋습니다.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>Redis 6.2가 하한인 이유는 Agent Server(<code>langgraph-api</code>) 0.8.0에서 도입된 Redis 기반 실행 큐 때문입니다. 이 큐는 Redis 6.2에서 추가된 <code>ZADD ... LT</code> 플래그로 실행을 큐에 넣습니다. Redis 5.0부터 6.1까지는 실행을 큐에 넣을 때 버전 불일치를 알려 주지 않는 일반적인 <code>ERR syntax error</code>로 실패합니다. Valkey 8에는 이 플래그가 있습니다.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p><a href="https://docs.langchain.com/langsmith/enable-self-hosted-sandboxes">LangSmith Sandboxes</a>를 활성화한다면, 샌드박스 스토리지가 사용하는 Redis 메타데이터 저장소의 Redis <code>maxmemory-policy</code>를 <code>noeviction</code>으로 설정하는 것이 좋습니다. 그러면 메모리 압박을 받을 때 파일시스템 메타데이터가 제거되지 않습니다.
+<code>noeviction</code>을 사용하면 인스턴스가 최대 메모리에 도달했을 때 Redis 쓰기가 실패할 수 있으므로, 샌드박스 메타데이터가 늘어날 것에 대비해 메모리 여유를 충분히 두세요.</p>
+</div>
+<h2 id="standalone-redis">독립형 Redis<a class="anchor" href="#standalone-redis" aria-label="이 절의 링크">#</a></h2>
+<h3 id="connection-string">연결 문자열<a class="anchor" href="#connection-string" aria-label="이 절의 링크">#</a></h3>
+<p>Redis 인스턴스의 연결 문자열을 만들어야 합니다. 이 연결 문자열에는 다음 정보가 포함되어야 합니다.</p>
+<ul>
+<li>호스트</li>
+<li>데이터베이스</li>
+<li>포트</li>
+<li>URL 매개변수</li>
+</ul>
+<p>다음과 같은 형식입니다.</p>
+<div class="language-text highlight"><pre><span></span><code>"redis://host:port/db?&lt;url_params&gt;"
+</code></pre></div>
+<p>연결 문자열의 예는 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>"redis://langsmith-redis:6379/0"
+</code></pre></div>
+<p>참고: 독립형 Redis에 인증이나 TLS가 필요하면 연결 URL에 직접 포함하세요.</p>
+<ul>
+<li>Redis 서버에 TLS가 활성화되어 있으면 <code>rediss://</code>를 사용합니다.</li>
+<li>연결 문자열에 비밀번호를 제공합니다.</li>
+</ul>
+<p>예를 들면 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>rediss://langsmith-redis:6380/0?password=foo
+</code></pre></div>
+<p>IAM 인증에서는 ID를 사용자 이름으로 사용하세요(비밀번호 없음).</p>
+<div class="language-text highlight"><pre><span></span><code>rediss://&lt;iam-identity&gt;@host:6380
+</code></pre></div>
+<h3 id="configuration">구성<a class="anchor" href="#configuration" aria-label="이 절의 링크">#</a></h3>
+<p>연결 문자열이 준비되면 LangSmith 인스턴스가 외부 Redis 인스턴스를 사용하도록 구성할 수 있습니다. LangSmith Helm 차트 설치의 <code>values</code> 파일을 수정하면 됩니다.</p>
+<div class="language-yaml highlight"><span class="filename">Helm</span><pre><span></span><code><span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">connectionUrl</span><span class="p">:</span><span class="w"> </span><span class="s">"Your</span><span class="nv"> </span><span class="s">connection</span><span class="nv"> </span><span class="s">url"</span>
+</code></pre></div>
+<p>연결 URL을 기존 Kubernetes Secret에 저장하고 Helm 값에서 참조할 수도 있습니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Helm (using an existing Secret)</label><label for="__tabbed_1_2">Kubernetes Secret</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="c1"># Name of an existing Secret that contains the connection URL</span>
+<span class="w">    </span><span class="nt">existingSecretName</span><span class="p">:</span><span class="w"> </span><span class="s">"my-redis-secret"</span>
+<span class="w">    </span><span class="c1"># Key in the Secret that stores the connection URL (default shown)</span>
+<span class="w">    </span><span class="nt">connectionUrlSecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"connection_url"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Secret</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-redis-secret</span>
+<span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Opaque</span>
+<span class="nt">stringData</span><span class="p">:</span>
+<span class="w">  </span><span class="c1"># Full connection URL, e.g., using TLS with password</span>
+<span class="w">  </span><span class="nt">connection_url</span><span class="p">:</span><span class="w"> </span><span class="s">"rediss://langsmith-redis:6380/0?password=foo"</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>구성한 뒤 LangSmith 인스턴스를 다시 설치할 수 있습니다. 모두 올바르게 구성되었다면 이제 LangSmith 인스턴스가 외부 Redis 인스턴스를 사용합니다.</p>
+<h2 id="redis-cluster">Redis 클러스터<a class="anchor" href="#redis-cluster" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith Helm 버전 <strong>0.12.25</strong>부터 <strong>Redis Cluster</strong>를 공식 지원합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">v0.18.0 and later</label><label for="__tabbed_2_2">Before v0.18.0</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<h3 id="cluster-endpoint">클러스터 엔드포인트<a class="anchor" href="#cluster-endpoint" aria-label="이 절의 링크">#</a></h3>
+<p>LangSmith는 연결한 엔드포인트에서 Redis Cluster의 노드를 찾습니다. <code>redis.external.connectionUrl</code>을 클러스터 토폴로지를 제공하는 엔드포인트 하나로 설정하세요. <a href="#memorystore-for-redis-iam-authentication">Memorystore Cluster 검색 엔드포인트</a>, ElastiCache 구성 엔드포인트, 또는 아무 노드나 사용할 수 있습니다.</p>
+<p>URL은 독립형 Redis와 같은 형식을 사용하며 비밀번호를 URL에 넣습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>redis://:password@hostname:port
+</code></pre></div>
+<p>비밀번호의 특수 문자는 퍼센트 인코딩하세요. 독립형 Redis와 마찬가지로 클러스터가 TLS를 사용하면 <code>rediss://</code>를 사용하세요. <code>redis.external.cluster.tlsEnabled</code>는 노드 URI에만 적용됩니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>connectionUrl</code>로 Redis Cluster를 구성하려면 LangSmith v0.18.0 이상이 필요합니다. 이전 버전은 노드 URI를 사용합니다(<strong>Before v0.18.0</strong> 탭 참고). 노드 URI, 별도의 클러스터 비밀번호, <code>redis.external.cluster.tlsEnabled</code>는 v0.18.0에서 사용 중단되었으며 v0.19까지 지원됩니다. 노드 URI를 설정하면 <code>connectionUrl</code>보다 우선합니다.</p>
+</div>
+<h3 id="configuration_1">구성<a class="anchor" href="#configuration_1" aria-label="이 절의 링크">#</a></h3>
+<p><code>redis.external.cluster.enabled</code>를 설정하고, 클러스터 엔드포인트를 <code>values.yaml</code>에 직접 또는 기존 Kubernetes <code>Secret</code>으로 제공하세요.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><input id="__tabbed_3_2" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">Helm (inline values)</label><label for="__tabbed_3_2">Helm (using an existing Secret)</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="c1"># One endpoint that serves the cluster topology, with the password if your cluster requires one.</span>
+<span class="w">    </span><span class="c1"># Use rediss:// for TLS.</span>
+<span class="w">    </span><span class="nt">connectionUrl</span><span class="p">:</span><span class="w"> </span><span class="s">"rediss://:your_redis_password@redis-cluster.example.internal:6379"</span>
+<span class="w">    </span><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="c1"># Name of an existing Secret that contains the cluster endpoint</span>
+<span class="w">    </span><span class="nt">existingSecretName</span><span class="p">:</span><span class="w"> </span><span class="s">"my-redis-cluster-secret"</span>
+<span class="w">    </span><span class="nt">connectionUrlSecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"connection_url"</span>
+<span class="w">    </span><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>기존 Secret을 사용한다면 다음이 들어 있어야 합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:1"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">Kubernetes Secret</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Secret</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-redis-cluster-secret</span>
+<span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Opaque</span>
+<span class="nt">stringData</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">connection_url</span><span class="p">:</span><span class="w"> </span><span class="s">"rediss://:your_redis_password@redis-cluster.example.internal:6379"</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<h3 id="host-names">호스트 이름<a class="anchor" href="#host-names" aria-label="이 절의 링크">#</a></h3>
+<p>Redis Cluster를 사용할 때는 노드 호스트 이름과 포트의 목록을 제공하세요. 각 노드 URI는 다음 형식이어야 합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>redis://hostname:port
+</code></pre></div>
+<p>예를 들면 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>redis://redis-node-0:6379
+redis://redis-node-1:6379
+redis://redis-node-2:6379
+</code></pre></div>
+<p>이 URI에 비밀번호를 포함하지 말고 여기에 <code>rediss</code>를 사용하지 마세요. Redis Cluster에서는 다음과 같이 합니다.</p>
+<ul>
+<li>비밀번호는 <code>redis.external.cluster.password</code>나 <code>passwordSecretKey</code>를 사용하는 Secret으로 따로 제공합니다.</li>
+<li>Redis Cluster에는 TLS가 기본으로 활성화됩니다(<code>redis.external.cluster.tlsEnabled: true</code>). 클러스터가 TLS를 사용하지 않으면 <code>tlsEnabled: false</code>를 설정하세요.</li>
+</ul>
+<h3 id="configuration_2">구성<a class="anchor" href="#configuration_2" aria-label="이 절의 링크">#</a></h3>
+<p>외부 Redis Cluster에 연결할 때는 <code>redis.external.cluster</code> 아래에 Helm 값을 구성하세요. 다음 중 하나를 선택할 수 있습니다.</p>
+<ul>
+<li><code>values.yaml</code>에 노드 URI와 (선택적으로) 비밀번호를 직접 제공합니다.</li>
+<li>또는 노드 URI와 비밀번호가 들어 있는 기존 Kubernetes <code>Secret</code>을 참조합니다.</li>
+</ul>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><input id="__tabbed_5_2" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">Helm (inline values)</label><label for="__tabbed_5_2">Helm (using an existing Secret)</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="c1"># List of cluster node URIs. Format: redis://host:port</span>
+<span class="w">      </span><span class="nt">nodeUris</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"redis://redis-node-0:6379"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"redis://redis-node-1:6379"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"redis://redis-node-2:6379"</span>
+<span class="w">      </span><span class="c1"># Optional. If your cluster requires auth, set a password or use a Secret (recommended).</span>
+<span class="w">      </span><span class="nt">password</span><span class="p">:</span><span class="w"> </span><span class="s">"your_redis_password"</span>
+<span class="w">      </span><span class="c1"># TLS is enabled by default. Set to false if your cluster does not use TLS.</span>
+<span class="w">      </span><span class="nt">tlsEnabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="c1"># Name of an existing Secret that contains cluster connection details</span>
+<span class="w">    </span><span class="nt">existingSecretName</span><span class="p">:</span><span class="w"> </span><span class="s">"my-redis-cluster-secret"</span>
+<span class="w">    </span><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="c1"># Keys in the Secret. Defaults shown here; override if your Secret uses different keys.</span>
+<span class="w">      </span><span class="nt">nodeUrisSecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"redis_cluster_node_uris"</span>
+<span class="w">      </span><span class="nt">passwordSecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"redis_cluster_password"</span>
+<span class="w">      </span><span class="nt">tlsEnabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>기존 Secret을 사용한다면 다음이 들어 있어야 합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:1"><input checked id="__tabbed_6_1" name="__tabbed_6" type="radio"><div class="tabbed-labels"><label for="__tabbed_6_1">Kubernetes Secret</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Secret</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-redis-cluster-secret</span>
+<span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Opaque</span>
+<span class="nt">stringData</span><span class="p">:</span>
+<span class="w">  </span><span class="c1"># JSON array of node URIs (as a string)</span>
+<span class="w">  </span><span class="nt">redis_cluster_node_uris</span><span class="p">:</span><span class="w"> </span><span class="s">'["redis://redis-node-0:6379","redis://redis-node-1:6379","redis://redis-node-2:6379"]'</span>
+<span class="w">  </span><span class="c1"># Optional if your cluster requires a password</span>
+<span class="w">  </span><span class="nt">redis_cluster_password</span><span class="p">:</span><span class="w"> </span><span class="s">"your_redis_password"</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<h2 id="azure-managed-redis">Azure Managed Redis<a class="anchor" href="#azure-managed-redis" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://azure.microsoft.com/en-us/products/managed-redis">Azure Managed Redis</a>는 LangSmith가 연결하는 방식에 영향을 주는 두 가지 클러스터링 정책을 지원합니다. 인스턴스의 클러스터링 정책에 따라 아래 구성을 고르세요.</p>
+<h3 id="oss-cluster">OSS Cluster<a class="anchor" href="#oss-cluster" aria-label="이 절의 링크">#</a></h3>
+<p>LangSmith는 Redis Cluster 모드로 OSS 클러스터링 정책 인스턴스에 연결합니다.</p>
+<p>LangSmith Helm 차트 버전 <strong>0.13.33</strong>부터 <code>ssl_check_hostname=false</code>를 노드 URI 매개변수로 지원합니다. 테스트 결과 OSS 클러스터링 정책에서는 SSL 호스트 이름 검증을 비활성화해야 합니다. Azure의 프록시가 연결을 인증서의 SAN에 없는 내부 노드 IP로 확인하므로 호스트 이름 검증이 실패합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">nodeUris</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"redis://&lt;node_url&gt;:10000?ssl_check_hostname=false"</span>
+<span class="w">      </span><span class="nt">tlsEnabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<h3 id="enterprisecluster">EnterpriseCluster<a class="anchor" href="#enterprisecluster" aria-label="이 절의 링크">#</a></h3>
+<p>LangSmith Helm 차트 버전 <strong>0.13.33</strong>부터 LangSmith는 EnterpriseCluster 정책을 사용하는 Azure Managed Redis를 지원합니다. 이 정책은 내부적으로 샤딩을 처리하는 단일 엔드포인트를 노출합니다. LangSmith는 독립형(단일 인스턴스) 클라이언트로 연결해야 하지만, 이 정책은 MULTI/EXEC처럼 클러스터에서 안전하지 않은 작업을 지원하지 않습니다. 안전하지 않은 클러스터 작업을 비활성화하려면 <code>redis.external.clusterSafeMode: true</code>를 설정하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">connectionUrl</span><span class="p">:</span><span class="w"> </span><span class="s">"rediss://&lt;azure-redis-host&gt;:6380"</span>
+<span class="w">    </span><span class="c1"># Required for EnterpriseCluster: use a single-instance client and disable unsafe cluster operations</span>
+<span class="w">    </span><span class="nt">clusterSafeMode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<p>EnterpriseCluster에서 Microsoft Entra(IAM) 인증을 사용하려면 <a href="#azure-cache-for-redis">IAM 인증의 Azure 탭</a>을 참고하고 Helm 값에 <code>clusterSafeMode: true</code>를 포함하세요.</p>
+<h2 id="tls-with-redis">Redis TLS<a class="anchor" href="#tls-with-redis" aria-label="이 절의 링크">#</a></h2>
+<p>이 절을 사용해 Redis 연결의 TLS를 구성하세요. LangSmith가 Redis 서버 인증서를 신뢰하도록 내부/공용 CA를 마운트하려면 <a href="self-host-custom-tls-certificates.html#mount-internal-cas-for-tls">사용자 지정 TLS 인증서 구성하기</a>를 참고하세요.</p>
+<h3 id="server-tls-one-way">서버 TLS(단방향)<a class="anchor" href="#server-tls-one-way" aria-label="이 절의 링크">#</a></h3>
+<p>Redis 서버 인증서를 검증하려면 다음과 같이 하세요.</p>
+<ul>
+<li><code>config.customCa.secretName</code>과 <code>config.customCa.secretKey</code>로 CA 번들을 제공합니다.</li>
+<li>독립형 Redis에서는 연결 URL에 <code>rediss://</code>를 사용합니다.</li>
+<li>Redis Cluster에서는 <code>redis.external.cluster.tlsEnabled</code>의 기본값이 <code>true</code>입니다. <code>false</code>로 설정되지 않았는지 확인하세요.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>Redis 서버가 내부 또는 비공개 CA를 사용할 때만 사용자 지정 CA를 마운트하세요. 공개적으로 신뢰받는 CA에는 이 구성이 필요하지 않습니다.</p>
+</div>
+<div class="tabbed-set tabbed-alternate" data-tabs="7:3"><input checked id="__tabbed_7_1" name="__tabbed_7" type="radio"><input id="__tabbed_7_2" name="__tabbed_7" type="radio"><input id="__tabbed_7_3" name="__tabbed_7" type="radio"><div class="tabbed-labels"><label for="__tabbed_7_1">Helm (Standalone - server TLS)</label><label for="__tabbed_7_2">Helm (Cluster - server TLS)</label><label for="__tabbed_7_3">Kubernetes Secret (CA bundle)</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">config</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">customCa</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">secretName</span><span class="p">:</span><span class="w"> </span><span class="s">"langsmith-custom-ca"</span><span class="w">  </span><span class="c1"># Secret containing your CA bundle</span>
+<span class="w">    </span><span class="nt">secretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"ca.crt"</span><span class="w">    </span><span class="c1"># Key in the Secret with the CA bundle</span>
+<span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="c1"># Use rediss:// and include password if required by your server</span>
+<span class="w">    </span><span class="nt">connectionUrl</span><span class="p">:</span><span class="w"> </span><span class="s">"rediss://host:6380/0?password=&lt;PASSWORD&gt;"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">config</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">customCa</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">secretName</span><span class="p">:</span><span class="w"> </span><span class="s">"langsmith-custom-ca"</span><span class="w">  </span><span class="c1"># Secret containing your CA bundle</span>
+<span class="w">    </span><span class="nt">secretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"ca.crt"</span><span class="w">    </span><span class="c1"># Key in the Secret with the CA bundle</span>
+<span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">tlsEnabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">nodeUris</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"redis://redis-node-0:6379"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"redis://redis-node-1:6379"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"redis://redis-node-2:6379"</span>
+<span class="w">      </span><span class="nt">password</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;PASSWORD&gt;"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Secret</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">langsmith-custom-ca</span>
+<span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Opaque</span>
+<span class="nt">stringData</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">ca.crt</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">    </span><span class="no">-----BEGIN CERTIFICATE-----</span>
+<span class="w">    </span><span class="no">&lt;ROOT_OR_INTERMEDIATE_CA_CERT_CHAIN&gt;</span>
+<span class="w">    </span><span class="no">-----END CERTIFICATE-----</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="mutual-tls-with-client-auth-mtls">클라이언트 인증을 사용하는 상호 TLS(mTLS)<a class="anchor" href="#mutual-tls-with-client-auth-mtls" aria-label="이 절의 링크">#</a></h3>
+<p>LangSmith Helm 차트 버전 <strong>0.12.29</strong>부터 Redis 클라이언트의 mTLS를 지원합니다. mTLS의 서버 측 인증에는 다음 클라이언트 인증서 구성과 함께 <a href="#server-tls-one-way">서버 TLS 단계</a>(사용자 지정 CA)를 사용하세요.</p>
+<p>Redis 서버가 클라이언트 인증서 인증을 요구한다면 다음과 같이 하세요.</p>
+<ul>
+<li>클라이언트 인증서와 키가 들어 있는 Secret을 제공합니다.</li>
+<li><code>redis.external.clientCert.secretName</code>으로 참조하고 <code>certSecretKey</code>와 <code>keySecretKey</code>로 키를 지정합니다.</li>
+<li>독립형 Redis에서는 연결 URL에 계속 <code>rediss://</code>를 사용합니다.</li>
+<li>Redis Cluster에서는 <code>redis.external.cluster.tlsEnabled</code>의 기본값이 <code>true</code>입니다. <code>false</code>로 설정되지 않았는지 확인하세요.</li>
+</ul>
+<div class="tabbed-set tabbed-alternate" data-tabs="8:2"><input checked id="__tabbed_8_1" name="__tabbed_8" type="radio"><input id="__tabbed_8_2" name="__tabbed_8" type="radio"><div class="tabbed-labels"><label for="__tabbed_8_1">Helm (client Auth)</label><label for="__tabbed_8_2">Kubernetes Secret (client cert/key)</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">clientCert</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">secretName</span><span class="p">:</span><span class="w"> </span><span class="s">"redis-mtls-secret"</span>
+<span class="w">      </span><span class="nt">certSecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"tls.crt"</span>
+<span class="w">      </span><span class="nt">keySecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"tls.key"</span>
+<span class="w">    </span><span class="c1"># Standalone example:</span>
+<span class="w">    </span><span class="c1"># connectionUrl: "rediss://host:6380/0?password=&lt;PASSWORD&gt;"</span>
+<span class="w">    </span><span class="c1"># Or, for Cluster:</span>
+<span class="w">    </span><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">tlsEnabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">nodeUris</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"redis://redis-node-0:6379"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"redis://redis-node-1:6379"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"redis://redis-node-2:6379"</span>
+<span class="w">      </span><span class="nt">password</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;PASSWORD&gt;"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Secret</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis-mtls-secret</span>
+<span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Opaque</span>
+<span class="nt">stringData</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">tls.crt</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">    </span><span class="no">-----BEGIN CERTIFICATE-----</span>
+<span class="w">    </span><span class="no">&lt;CLIENT_CERT&gt;</span>
+<span class="w">    </span><span class="no">-----END CERTIFICATE-----</span>
+<span class="w">  </span><span class="nt">tls.key</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">    </span><span class="no">-----BEGIN PRIVATE KEY-----</span>
+<span class="w">    </span><span class="no">&lt;CLIENT_KEY&gt;</span>
+<span class="w">    </span><span class="no">-----END PRIVATE KEY-----</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h4 id="pod-security-context-for-certificate-volumes">인증서 볼륨을 위한 파드 보안 컨텍스트<a class="anchor" href="#pod-security-context-for-certificate-volumes" aria-label="이 절의 링크">#</a></h4>
+<p>mTLS용으로 마운트된 인증서 볼륨은 파일 접근 제한으로 보호됩니다. 모든 LangSmith 파드가 인증서 파일을 읽을 수 있게 하려면 파드 보안 컨텍스트에 <code>fsGroup: 1000</code>을 설정해야 합니다.</p>
+<p>다음 두 가지 방법 중 하나로 구성할 수 있습니다.</p>
+<p><strong>옵션 1: <code>commonPodSecurityContext</code> 사용하기</strong></p>
+<p>최상위 수준에 <code>fsGroup</code>을 설정해 모든 파드에 적용합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">commonPodSecurityContext</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">fsGroup</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1000</span>
+</code></pre></div>
+<p><strong>옵션 2: 개별 파드 보안 컨텍스트에 추가하기</strong></p>
+<p>더 세밀한 제어가 필요하면 각 파드의 보안 컨텍스트에 <code>fsGroup</code>을 개별적으로 추가하세요. 전체 참고 자료는 <a href="https://github.com/langchain-ai/helm/blob/main/charts/langsmith/examples/mtls_config.yaml">mTLS 구성 예시</a>를 참고하세요.</p>
+<h2 id="iam-authentication">IAM 인증<a class="anchor" href="#iam-authentication" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith Helm 차트 버전 <strong>0.12.34</strong>부터 LangSmith는 독립형 Redis의 IAM 인증을 지원합니다. LangSmith 버전 <strong>v0.16.0</strong>(v16)부터는 Redis Cluster도 IAM 인증을 지원합니다. 이를 통해 정적 비밀번호 대신 클라우드 제공자의 워크로드 ID를 사용할 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>IAM 인증을 사용하는 Redis Cluster에는 LangSmith v0.16.0 이상이 필요합니다. 이전 LangSmith 버전은 독립형 Redis에서만 IAM 인증을 지원합니다. 또한 모든 클라우드 제공자가 모든 Redis 제품에서 IAM 인증을 지원하는 것은 아닙니다. 클라우드 제공자의 문서에서 사용 중인 Redis 설정의 IAM 지원 여부를 확인하세요(예: GCP는 독립형 Memorystore가 아니라 Memorystore Cluster에서만 IAM을 지원합니다).</p>
+</div>
+<div class="tabbed-set tabbed-alternate" data-tabs="9:3"><input checked id="__tabbed_9_1" name="__tabbed_9" type="radio"><input id="__tabbed_9_2" name="__tabbed_9" type="radio"><input id="__tabbed_9_3" name="__tabbed_9" type="radio"><div class="tabbed-labels"><label for="__tabbed_9_1">AWS</label><label for="__tabbed_9_2">GCP</label><label for="__tabbed_9_3">Azure</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><a id="amazon-elasticache"></a></p>
+<h3 id="elasticache-for-redis-iam-authentication">ElastiCache for Redis IAM 인증<a class="anchor" href="#elasticache-for-redis-iam-authentication" aria-label="이 절의 링크">#</a></h3>
+<p>ElastiCache for Redis는 Redis AUTH 비밀번호 대신 AWS IAM 자격 증명으로 인증할 수 있는 <a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/auth-iam.html">IAM 인증</a>을 지원합니다.</p>
+<h4 id="prerequisites">사전 준비<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h4>
+<ol>
+<li><a href="https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html">AWS IRSA</a>나 <a href="https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html">EKS Pod Identity</a>를 사용해 Kubernetes 클러스터에 <strong>워크로드 ID를 구성</strong>합니다</li>
+<li>ElastiCache 인스턴스에서 <strong>IAM 인증을 활성화</strong>하고 워크로드 ID에 접근 권한을 부여합니다</li>
+</ol>
+<h4 id="configuration_3">구성<a class="anchor" href="#configuration_3" aria-label="이 절의 링크">#</a></h4>
+<p><strong>독립형 Redis:</strong></p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">existingSecretName</span><span class="p">:</span><span class="w"> </span><span class="s">"redis-secret"</span>
+<span class="w">    </span><span class="nt">iamAuthProvider</span><span class="p">:</span><span class="w"> </span><span class="s">"aws"</span>
+</code></pre></div>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Secret</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis-secret</span>
+<span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Opaque</span>
+<span class="nt">stringData</span><span class="p">:</span>
+<span class="w">  </span><span class="c1"># IAM connection URL - identity as username, no password</span>
+<span class="w">  </span><span class="nt">connection_url</span><span class="p">:</span><span class="w"> </span><span class="s">"rediss://&lt;iam-identity&gt;@&lt;elasticache-host&gt;:6380"</span>
+</code></pre></div>
+<p><strong>Redis Cluster 사용 시:</strong></p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">existingSecretName</span><span class="p">:</span><span class="w"> </span><span class="s">"redis-cluster-secret"</span>
+<span class="w">    </span><span class="nt">iamAuthProvider</span><span class="p">:</span><span class="w"> </span><span class="s">"aws"</span>
+<span class="w">    </span><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">nodeUrisSecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"redis_cluster_node_uris"</span>
+<span class="w">      </span><span class="nt">tlsEnabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<h4 id="required-annotations">필수 어노테이션<a class="anchor" href="#required-annotations" aria-label="이 절의 링크">#</a></h4>
+<p>Redis에 연결하는 모든 LangSmith 구성 요소에 AWS IRSA가 요구하는 ServiceAccount 어노테이션을 적용해야 합니다.</p>
+<p><strong>디플로이먼트:</strong> <code>backend</code>, <code>queue</code>, <code>platformBackend</code>, <code>hostBackend</code>, <code>ingestQueue</code></p>
+<p>구성 예시는 다음과 같습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">backend</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">eks.amazonaws.com/role-arn</span><span class="p">:</span><span class="w"> </span><span class="s">"arn:aws:iam::&lt;account-id&gt;:role/&lt;role-name&gt;"</span>
+
+<span class="nt">queue</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">eks.amazonaws.com/role-arn</span><span class="p">:</span><span class="w"> </span><span class="s">"arn:aws:iam::&lt;account-id&gt;:role/&lt;role-name&gt;"</span>
+
+<span class="nt">platformBackend</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">eks.amazonaws.com/role-arn</span><span class="p">:</span><span class="w"> </span><span class="s">"arn:aws:iam::&lt;account-id&gt;:role/&lt;role-name&gt;"</span>
+
+<span class="nt">hostBackend</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">eks.amazonaws.com/role-arn</span><span class="p">:</span><span class="w"> </span><span class="s">"arn:aws:iam::&lt;account-id&gt;:role/&lt;role-name&gt;"</span>
+
+<span class="nt">ingestQueue</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">eks.amazonaws.com/role-arn</span><span class="p">:</span><span class="w"> </span><span class="s">"arn:aws:iam::&lt;account-id&gt;:role/&lt;role-name&gt;"</span>
+</code></pre></div>
+<p>구성할 수 있는 서비스의 전체 목록은 <a href="https://github.com/langchain-ai/helm/blob/main/charts/langsmith/values.yaml">Helm 값 레퍼런스</a>를 참고하세요.</p>
+</div>
+<div class="tabbed-block">
+<p><a id="google-cloud-memorystore"></a></p>
+<h3 id="memorystore-for-redis-iam-authentication">Memorystore for Redis IAM 인증<a class="anchor" href="#memorystore-for-redis-iam-authentication" aria-label="이 절의 링크">#</a></h3>
+<p>Memorystore for Redis는 <strong>Cluster 인스턴스에서만</strong>(독립형 Memorystore 제외) <a href="https://docs.cloud.google.com/memorystore/docs/cluster/about-iam-auth">IAM 인증</a>을 지원합니다. 이를 통해 GCP 서비스 계정으로 인증할 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>IAM 인증은 독립형 Memorystore 인스턴스가 아니라 Memorystore Cluster에서만 사용할 수 있습니다.</p>
+</div>
+<h4 id="prerequisites_1">사전 준비<a class="anchor" href="#prerequisites_1" aria-label="이 절의 링크">#</a></h4>
+<ol>
+<li><a href="https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity">GCP Workload Identity</a>를 사용해 Kubernetes 클러스터에 <strong>워크로드 ID를 구성</strong>합니다</li>
+<li>Memorystore Cluster에서 <strong>IAM 인증을 활성화</strong>하고 워크로드 ID에 접근 권한을 부여합니다</li>
+</ol>
+<h4 id="configuration_4">구성<a class="anchor" href="#configuration_4" aria-label="이 절의 링크">#</a></h4>
+<p><strong>LangSmith v0.18.0 이상:</strong></p>
+<p>연결 URL을 클러스터의 검색 엔드포인트로 설정하세요. LangSmith는 여기에서 클러스터의 샤드를 찾습니다. IAM 인증이 비밀번호를 대신하므로 URL에는 비밀번호가 없습니다. 클러스터에 전송 중 암호화가 활성화되어 있으면 <code>rediss://</code>를, 그렇지 않으면 <code>redis://</code>를 사용하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">existingSecretName</span><span class="p">:</span><span class="w"> </span><span class="s">"redis-cluster-secret"</span>
+<span class="w">    </span><span class="nt">connectionUrlSecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"connection_url"</span>
+<span class="w">    </span><span class="nt">iamAuthProvider</span><span class="p">:</span><span class="w"> </span><span class="s">"gcp"</span>
+<span class="w">    </span><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Secret</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis-cluster-secret</span>
+<span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Opaque</span>
+<span class="nt">stringData</span><span class="p">:</span>
+<span class="w">  </span><span class="c1"># The cluster's discovery endpoint, for example rediss://10.1.2.3:6379</span>
+<span class="w">  </span><span class="nt">connection_url</span><span class="p">:</span><span class="w"> </span><span class="s">"rediss://&lt;discovery-endpoint-ip&gt;:6379"</span>
+</code></pre></div>
+<p><strong>LangSmith v0.18.0 이전:</strong></p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">existingSecretName</span><span class="p">:</span><span class="w"> </span><span class="s">"redis-cluster-secret"</span>
+<span class="w">    </span><span class="nt">iamAuthProvider</span><span class="p">:</span><span class="w"> </span><span class="s">"gcp"</span>
+<span class="w">    </span><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">nodeUrisSecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"redis_cluster_node_uris"</span>
+<span class="w">      </span><span class="nt">tlsEnabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Secret</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis-cluster-secret</span>
+<span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Opaque</span>
+<span class="nt">stringData</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">redis_cluster_node_uris</span><span class="p">:</span><span class="w"> </span><span class="s">'["redis://node-0:6379","redis://node-1:6379","redis://node-2:6379"]'</span>
+</code></pre></div>
+<h4 id="required-annotations_1">필수 어노테이션<a class="anchor" href="#required-annotations_1" aria-label="이 절의 링크">#</a></h4>
+<p>Redis에 연결하는 모든 LangSmith 구성 요소에 GCP Workload Identity가 요구하는 ServiceAccount 어노테이션을 적용해야 합니다.</p>
+<p><strong>디플로이먼트:</strong> <code>backend</code>, <code>queue</code>, <code>platformBackend</code>, <code>hostBackend</code>, <code>ingestQueue</code></p>
+<p>구성 예시는 다음과 같습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">backend</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">iam.gke.io/gcp-service-account</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;service-account&gt;@&lt;project&gt;.iam.gserviceaccount.com"</span>
+
+<span class="nt">queue</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">iam.gke.io/gcp-service-account</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;service-account&gt;@&lt;project&gt;.iam.gserviceaccount.com"</span>
+
+<span class="nt">platformBackend</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">iam.gke.io/gcp-service-account</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;service-account&gt;@&lt;project&gt;.iam.gserviceaccount.com"</span>
+
+<span class="nt">hostBackend</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">iam.gke.io/gcp-service-account</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;service-account&gt;@&lt;project&gt;.iam.gserviceaccount.com"</span>
+
+<span class="nt">ingestQueue</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">iam.gke.io/gcp-service-account</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;service-account&gt;@&lt;project&gt;.iam.gserviceaccount.com"</span>
+</code></pre></div>
+<p>구성할 수 있는 서비스의 전체 목록은 <a href="https://github.com/langchain-ai/helm/blob/main/charts/langsmith/values.yaml">Helm 값 레퍼런스</a>를 참고하세요.</p>
+</div>
+<div class="tabbed-block">
+<p><a id="azure-cache-for-redis"></a></p>
+<h3 id="azure-cache-for-redis-with-microsoft-entra-authentication">Microsoft Entra 인증을 사용하는 Azure Cache for Redis<a class="anchor" href="#azure-cache-for-redis-with-microsoft-entra-authentication" aria-label="이 절의 링크">#</a></h3>
+<p>Azure Cache for Redis는 Azure 관리 ID로 인증할 수 있는 <a href="https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/cache-azure-active-directory-for-authentication">Microsoft Entra 인증</a>을 지원합니다.</p>
+<h4 id="prerequisites_2">사전 준비<a class="anchor" href="#prerequisites_2" aria-label="이 절의 링크">#</a></h4>
+<ol>
+<li><a href="https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview">Azure Workload Identity</a>를 사용해 Kubernetes 클러스터에 <strong>워크로드 ID를 구성</strong>합니다</li>
+<li>Azure Cache for Redis에서 <strong>Microsoft Entra 인증을 활성화</strong>하고 워크로드 ID에 접근 권한을 부여합니다</li>
+</ol>
+<h4 id="configuration_5">구성<a class="anchor" href="#configuration_5" aria-label="이 절의 링크">#</a></h4>
+<p><strong>독립형 Redis:</strong></p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">existingSecretName</span><span class="p">:</span><span class="w"> </span><span class="s">"redis-secret"</span>
+<span class="w">    </span><span class="nt">iamAuthProvider</span><span class="p">:</span><span class="w"> </span><span class="s">"azure"</span>
+<span class="w">    </span><span class="c1"># Include if using EnterpriseCluster policy. See the Azure managed Redis section for details.</span>
+<span class="w">    </span><span class="c1"># clusterSafeMode: true</span>
+</code></pre></div>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Secret</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis-secret</span>
+<span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Opaque</span>
+<span class="nt">stringData</span><span class="p">:</span>
+<span class="w">  </span><span class="c1"># IAM connection URL - managed identity as username, no password</span>
+<span class="w">  </span><span class="nt">connection_url</span><span class="p">:</span><span class="w"> </span><span class="s">"rediss://&lt;managed-identity&gt;@&lt;azure-redis-host&gt;:6380"</span>
+</code></pre></div>
+<p><strong>Redis Cluster 사용 시:</strong></p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">redis</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">existingSecretName</span><span class="p">:</span><span class="w"> </span><span class="s">"redis-cluster-secret"</span>
+<span class="w">    </span><span class="nt">iamAuthProvider</span><span class="p">:</span><span class="w"> </span><span class="s">"azure"</span>
+<span class="w">    </span><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">nodeUrisSecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"redis_cluster_node_uris"</span>
+<span class="w">      </span><span class="nt">tlsEnabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<h4 id="required-annotations_2">필수 어노테이션<a class="anchor" href="#required-annotations_2" aria-label="이 절의 링크">#</a></h4>
+<p>Redis에 연결하는 모든 LangSmith 구성 요소에 Azure Workload Identity가 요구하는 ServiceAccount 어노테이션과 파드 레이블을 적용해야 합니다.</p>
+<p><strong>디플로이먼트:</strong> <code>backend</code>, <code>queue</code>, <code>platformBackend</code>, <code>hostBackend</code>, <code>ingestQueue</code></p>
+<p>구성 예시는 다음과 같습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">backend</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">azure.workload.identity/client-id</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;managed-identity-client-id&gt;"</span>
+<span class="w">  </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">azure.workload.identity/use</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+
+<span class="nt">queue</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">azure.workload.identity/client-id</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;managed-identity-client-id&gt;"</span>
+<span class="w">  </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">azure.workload.identity/use</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+
+<span class="nt">platformBackend</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">azure.workload.identity/client-id</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;managed-identity-client-id&gt;"</span>
+<span class="w">  </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">azure.workload.identity/use</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+
+<span class="nt">hostBackend</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">azure.workload.identity/client-id</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;managed-identity-client-id&gt;"</span>
+<span class="w">  </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">azure.workload.identity/use</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+
+<span class="nt">ingestQueue</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">azure.workload.identity/client-id</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;managed-identity-client-id&gt;"</span>
+<span class="w">  </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">azure.workload.identity/use</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+</code></pre></div>
+<p>구성할 수 있는 서비스의 전체 목록은 <a href="https://github.com/langchain-ai/helm/blob/main/charts/langsmith/values.yaml">Helm 값 레퍼런스</a>를 참고하세요.</p>
+</div>
+</div>
+</div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/self-host-external-redis" rel="noopener">https://docs.langchain.com/langsmith/self-host-external-redis</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#requirements">요구 사항</a><a class="h2" href="#standalone-redis">독립형 Redis</a><a class="h3" href="#connection-string">연결 문자열</a><a class="h3" href="#configuration">구성</a><a class="h2" href="#redis-cluster">Redis 클러스터</a><a class="h3" href="#cluster-endpoint">클러스터 엔드포인트</a><a class="h3" href="#configuration_1">구성</a><a class="h3" href="#host-names">호스트 이름</a><a class="h3" href="#configuration_2">구성</a><a class="h2" href="#azure-managed-redis">Azure Managed Redis</a><a class="h3" href="#oss-cluster">OSS Cluster</a><a class="h3" href="#enterprisecluster">EnterpriseCluster</a><a class="h2" href="#tls-with-redis">Redis TLS</a><a class="h3" href="#server-tls-one-way">서버 TLS(단방향)</a><a class="h3" href="#mutual-tls-with-client-auth-mtls">클라이언트 인증을 사용하는 상호 TLS(mTLS)</a><a class="h2" href="#iam-authentication">IAM 인증</a><a class="h3" href="#elasticache-for-redis-iam-authentication">ElastiCache for Redis IAM 인증</a><a class="h3" href="#memorystore-for-redis-iam-authentication">Memorystore for Redis IAM 인증</a><a class="h3" href="#azure-cache-for-redis-with-microsoft-entra-authentication">Microsoft Entra 인증을 사용하는 Azure Cache for Redis</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

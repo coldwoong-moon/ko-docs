@@ -18,7 +18,7 @@ pg_dumpall은 모든 데이터베이스에서 테이블을 읽으므로, 완전�
 
 SQL 스크립트는 표준 출력에 기록됩니다. 파일로 리디렉션하려면 `-f`/`--file` 옵션이나 셸 연산자를 사용하세요.
 
-pg_dumpall은 PostgreSQL 서버에 여러 번(데이터베이스마다 한 번) 연결해야 합니다. 비밀번호 인증을 사용하면 매번 비밀번호를 요청합니다. 이러한 경우에는 `~/.pgpass` 파일을 두면 편리합니다. 자세한 정보는 [32.16절](https://www.postgresql.org/docs/19/libpq-pgpass.html)을 참고하세요.
+pg_dumpall은 PostgreSQL 서버에 여러 번(데이터베이스마다 한 번) 연결해야 합니다. 비밀번호 인증을 사용하면 매번 비밀번호를 요청합니다. 이러한 경우에는 `~/.pgpass` 파일을 두면 편리합니다. 자세한 정보는 [32.16절](libpq-pgpass.md)을 참고하세요.
 
 !!! warning "Warning"
 
@@ -201,7 +201,7 @@ pg_dumpall은 PostgreSQL 서버에 여러 번(데이터베이스마다 한 번) 
 
 `-d connstr`
 `--dbname=connstr`
-:   서버에 연결하는 데 사용할 매개변수를 [연결 문자열](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNSTRING)로 지정합니다. 이 매개변수들은 충돌하는 명령줄 옵션을 재정의합니다.
+:   서버에 연결하는 데 사용할 매개변수를 [연결 문자열](libpq-connect.md#LIBPQ-CONNSTRING)로 지정합니다. 이 매개변수들은 충돌하는 명령줄 옵션을 재정의합니다.
 
     이 옵션은 다른 클라이언트 애플리케이션과의 일관성을 위해 `--dbname`이라고 하지만, pg_dumpall은 많은 데이터베이스에 연결해야 하므로 연결 문자열에 있는 데이터베이스 이름은 무시됩니다. 전역 객체를 덤프하고 덤프해야 할 다른 데이터베이스를 찾는 초기 연결에 사용할 데이터베이스의 이름을 지정하려면 `-l` 옵션을 사용하세요.
 
@@ -247,7 +247,7 @@ pg_dumpall은 PostgreSQL 서버에 여러 번(데이터베이스마다 한 번) 
 `PG_COLOR`
 :   진단 메시지에 색상을 사용할지 지정합니다. 가능한 값은 `always`, `auto`, `never`입니다.
 
-이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수도 사용합니다([32.15절](https://www.postgresql.org/docs/19/libpq-envars.html) 참고).
+이 유틸리티는 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수도 사용합니다([32.15절](libpq-envars.md) 참고).
 
 ## 참고
 

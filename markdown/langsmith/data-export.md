@@ -92,7 +92,7 @@ LangSmith는 내보내기를 만들 때 필터를 확인하고 유효하지 않�
 
 !!! note
 
-    **셀프 호스팅 LangSmith.** V2 필터에는 [SmithDB](https://docs.langchain.com/langsmith/self-host-smithdb-features)와 Helm 버전 `0.18.0-rc.50` 이상(애플리케이션 버전 `0.18.19rc1` 이상)이 필요합니다. ClickHouse나 이전 설치에서는 `and(eq(run_type, "llm"), eq(status, "error"))` 같은 [레거시 함수 스타일 구문](trace-query-syntax.md#filter-query-language)을 사용하세요.
+    **셀프 호스팅 LangSmith.** V2 필터에는 [SmithDB](self-host-smithdb-features.md)와 Helm 버전 `0.18.0-rc.50` 이상(애플리케이션 버전 `0.18.19rc1` 이상)이 필요합니다. ClickHouse나 이전 설치에서는 `and(eq(run_type, "llm"), eq(status, "error"))` 같은 [레거시 함수 스타일 구문](trace-query-syntax.md#filter-query-language)을 사용하세요.
 
 !!! note
 
@@ -102,7 +102,7 @@ LangSmith는 내보내기를 만들 때 필터를 확인하고 유효하지 않�
 
     워크스페이스가 한도에 도달하면 이전 생성 요청이 60분 이동 구간을 벗어날 때까지 새 생성 요청은 429로 거부됩니다. 한도를 높이려면 [support.langchain.com](https://support.langchain.com)을 통해 지원팀에 문의하세요.
 
-    [셀프 호스팅 LangSmith](https://docs.langchain.com/langsmith/self-hosted)는 기본적으로 이 한도를 적용하지 않습니다.
+    [셀프 호스팅 LangSmith](self-hosted.md)는 기본적으로 이 한도를 적용하지 않습니다.
 
 ### 모든 실험 내보내기
 
@@ -138,7 +138,7 @@ LangSmith는 실행 시점에 실험 세션 집합을 확인하므로, 작업을
     - 완료된 `all_experiments` 내보내기를 쿼리해 어떤 실험이 포함되었는지 확인한 다음, 나머지 실험은 `session_id`를 사용해 표준 대량 내보내기를 만듭니다.
     - 또는 [support.langchain.com](https://support.langchain.com)을 통해 지원팀에 문의해 워크스페이스의 한도 상향을 요청합니다.
 
-    [셀프 호스팅 LangSmith](https://docs.langchain.com/langsmith/self-hosted)에는 내보내기당 한도가 없습니다.
+    [셀프 호스팅 LangSmith](self-hosted.md)에는 내보내기당 한도가 없습니다.
 
 ### 반복 내보내기 예약하기
 
@@ -180,7 +180,7 @@ curl --request POST \
 
     워크스페이스가 한도에 도달하면 기존 일정을 [취소](data-export-monitor.md#stop-an-export)할 때까지 새 예약 내보내기 요청이 `429`로 거부됩니다. 한도를 높이려면 [support.langchain.com](https://support.langchain.com)을 통해 지원팀에 문의하세요.
 
-    [셀프 호스팅 LangSmith](https://docs.langchain.com/langsmith/self-hosted)는 기본적으로 이 한도를 적용하지 않습니다.
+    [셀프 호스팅 LangSmith](self-hosted.md)는 기본적으로 이 한도를 적용하지 않습니다.
 
 **예제**
 
@@ -233,7 +233,7 @@ curl --request POST \
 
 !!! note
 
-    Helm 차트 0.17.0부터 [셀프 호스팅 LangSmith](https://docs.langchain.com/langsmith/self-hosted)도 `compression`을 생략하면 `zstandard`를 기본으로 사용합니다. 차트 0.16 이하에서 셀프 호스팅의 기본값은 `gzip`입니다. 기본값을 재정의하려면 `FF_BULK_EXPORT_DEFAULT_COMPRESSION` 환경 변수를 설정하세요.
+    Helm 차트 0.17.0부터 [셀프 호스팅 LangSmith](self-hosted.md)도 `compression`을 생략하면 `zstandard`를 기본으로 사용합니다. 차트 0.16 이하에서 셀프 호스팅의 기본값은 `gzip`입니다. 기본값을 재정의하려면 `FF_BULK_EXPORT_DEFAULT_COMPRESSION` 환경 변수를 설정하세요.
 
 ### 내보낼 수 있는 필드
 

@@ -135,4 +135,4 @@ Gemini를 Phoenix 평가자의 심사 모델로 사용합니다.
 
 - **[VertexAI](vertexai.md)**
 
-- **[Gemini CLI](https://arize.com/docs/phoenix/integrations/coding-agents/gemini)**
+- **[Gemini CLI](../coding-agents/gemini.md)**

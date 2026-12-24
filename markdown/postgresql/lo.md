@@ -37,7 +37,7 @@ CREATE TRIGGER t_raster BEFORE UPDATE OR DELETE ON image
 
     `TRUNCATE`에도 같은 위험이 있습니다.
 
-    고아가 된 대형 객체가 이미 있거나 있다고 의심되면, [vacuumlo](https://www.postgresql.org/docs/19/vacuumlo.html) 모듈을 참고하여 정리하세요. `lo_manage` 트리거의 보완책으로 가끔 vacuumlo를 실행하는 것이 좋습니다.
+    고아가 된 대형 객체가 이미 있거나 있다고 의심되면, [vacuumlo](vacuumlo.md) 모듈을 참고하여 정리하세요. `lo_manage` 트리거의 보완책으로 가끔 vacuumlo를 실행하는 것이 좋습니다.
 
 -   일부 프런트엔드는 자체 테이블을 생성하면서 연관된 트리거를 생성하지 않을 수 있습니다. 또한 사용자가 트리거를 생성해야 한다는 것을 기억하지 못하거나 모를 수 있습니다.
 

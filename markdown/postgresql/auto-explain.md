@@ -54,7 +54,7 @@ LOAD 'auto_explain';
 :   `auto_explain.log_format`은 사용할 `EXPLAIN` 출력 형식을 선택합니다. 허용되는 값은 `text`, `xml`, `json`, `yaml`입니다. 기본값은 text입니다. 슈퍼유저만 이 설정을 변경할 수 있습니다.
 
 <a id="AUTO-EXPLAIN-CONFIGURATION-PARAMETERS-LOG-EXTENSION-OPTIONS"></a>`auto_explain.log_extension_options` (`string`)
-:   로드 가능한 모듈은 출력 형식에 영향을 주는 추가 옵션으로 `EXPLAIN` 명령을 확장할 수 있습니다. 그러한 옵션도 여기에서 지정할 수 있습니다. 이 매개변수의 값은 쉼표로 구분한 옵션 목록이며, 각 옵션은 옵션 이름과 그 뒤에 선택적으로 오는 관련 값으로 이루어집니다. [`pg_plan_advice`](https://www.postgresql.org/docs/19/pgplanadvice.html)나 [`pg_overexplain`](https://www.postgresql.org/docs/19/pgoverexplain.html)과 같이 `EXPLAIN` 옵션을 제공하는 모듈은 이 매개변수를 설정하기 전에 로드해야 합니다. 슈퍼유저만 이 설정을 변경할 수 있습니다.
+:   로드 가능한 모듈은 출력 형식에 영향을 주는 추가 옵션으로 `EXPLAIN` 명령을 확장할 수 있습니다. 그러한 옵션도 여기에서 지정할 수 있습니다. 이 매개변수의 값은 쉼표로 구분한 옵션 목록이며, 각 옵션은 옵션 이름과 그 뒤에 선택적으로 오는 관련 값으로 이루어집니다. [`pg_plan_advice`](pgplanadvice.md)나 [`pg_overexplain`](pgoverexplain.md)과 같이 `EXPLAIN` 옵션을 제공하는 모듈은 이 매개변수를 설정하기 전에 로드해야 합니다. 슈퍼유저만 이 설정을 변경할 수 있습니다.
 
 <a id="AUTO-EXPLAIN-CONFIGURATION-PARAMETERS-LOG-LEVEL"></a>`auto_explain.log_level` (`enum`)
 :   `auto_explain.log_level`은 auto_explain이 쿼리 플랜을 기록할 로그 수준을 선택합니다. 유효한 값은 `DEBUG5`, `DEBUG4`, `DEBUG3`, `DEBUG2`, `DEBUG1`, `INFO`, `NOTICE`, `WARNING`, `LOG`입니다. 기본값은 `LOG`입니다. 슈퍼유저만 이 설정을 변경할 수 있습니다.

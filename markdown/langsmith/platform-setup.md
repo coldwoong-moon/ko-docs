@@ -18,7 +18,7 @@
 
     LangChain이 인프라를 관리하면서 데이터는 완전히 직접 제어합니다.
 
-- **[셀프 호스팅](https://docs.langchain.com/langsmith/self-hosted)**
+- **[셀프 호스팅](self-hosted.md)**
 
     자체 인프라에서 관측, 평가, 프롬프트 엔지니어링을 완전히 제어합니다.
 

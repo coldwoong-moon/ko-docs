@@ -100,7 +100,7 @@ client.secrets.upsert_or_delete(
 )
 ```
 
-[Python 클라이언트의 비밀](https://arize.com/docs/phoenix/sdk-api-reference/python/arize-phoenix-client#secrets)을 참고하세요.
+[Python 클라이언트의 비밀](../sdk-api-reference/python/arize-phoenix-client.md#secrets)을 참고하세요.
 
 !!! warning
 

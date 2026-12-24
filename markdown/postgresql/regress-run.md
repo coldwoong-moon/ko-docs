@@ -130,7 +130,7 @@ make check-world PG_TEST_EXTRA='kerberos ldap ssl load_balance libpq_encryption'
 :   `src/test/modules/test_saslprep` 아래의 TAP 테스트 모음을 실행합니다. 리소스를 많이 사용하므로 기본적으로 활성화되어 있지 않습니다.
 
 `sepgsql`
-:   `contrib/sepgsql` 아래의 테스트 모음을 실행합니다. 특정한 방식으로 설정된 SELinux 환경이 필요합니다. [F.42.3절](https://www.postgresql.org/docs/19/sepgsql.html#SEPGSQL-REGRESSION)을 참고하세요.
+:   `contrib/sepgsql` 아래의 테스트 모음을 실행합니다. 특정한 방식으로 설정된 SELinux 환경이 필요합니다. [F.42.3절](sepgsql.md#SEPGSQL-REGRESSION)을 참고하세요.
 
 `ssl`
 :   `src/test/ssl` 아래의 테스트 모음을 실행합니다. TCP/IP 수신 소켓을 엽니다.
@@ -209,7 +209,7 @@ make check PG_TEST_INITDB_EXTRA_OPTS='-k --wal-segsize=4 -c work_mem=50MB'
 make check PGOPTIONS="-c debug_parallel_query=regress -c work_mem=50MB"
 ```
 
-(이는 libpq가 제공하는 기능을 활용합니다. 자세한 내용은 [options](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNECT-OPTIONS)를 참고하세요.)
+(이는 libpq가 제공하는 기능을 활용합니다. 자세한 내용은 [options](libpq-connect.md#LIBPQ-CONNECT-OPTIONS)를 참고하세요.)
 
 임시 설치에 대해 실행할 때는 미리 작성한 `postgresql.conf`를 제공하여 사용자 정의 설정을 설정할 수도 있습니다.
 

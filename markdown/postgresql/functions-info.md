@@ -430,7 +430,7 @@ acl      | {postgres=arwdDxtm/postgres,foo=r/postgres}
 
 | 함수<br>설명 |
 | --- |
-| `version ()` → `text`<br>PostgreSQL 서버의 버전을 설명하는 문자열을 반환합니다. 이 정보는 [server_version](runtime-config-preset.md#GUC-SERVER-VERSION)에서도 얻을 수 있으며, 기계가 읽을 수 있는 버전은 [server_version_num](runtime-config-preset.md#GUC-SERVER-VERSION-NUM)을 사용하세요. 소프트웨어 개발자는 텍스트 버전을 구문 분석하는 대신 (8.2부터 사용할 수 있는) `server_version_num`이나 [`PQserverVersion`](https://www.postgresql.org/docs/19/libpq-status.html#LIBPQ-PQSERVERVERSION)을 사용해야 합니다. |
+| `version ()` → `text`<br>PostgreSQL 서버의 버전을 설명하는 문자열을 반환합니다. 이 정보는 [server_version](runtime-config-preset.md#GUC-SERVER-VERSION)에서도 얻을 수 있으며, 기계가 읽을 수 있는 버전은 [server_version_num](runtime-config-preset.md#GUC-SERVER-VERSION-NUM)을 사용하세요. 소프트웨어 개발자는 텍스트 버전을 구문 분석하는 대신 (8.2부터 사용할 수 있는) `server_version_num`이나 [`PQserverVersion`](libpq-status.md#LIBPQ-PQSERVERVERSION)을 사용해야 합니다. |
 | `unicode_version ()` → `text`<br>PostgreSQL이 사용하는 유니코드 버전을 나타내는 문자열을 반환합니다. |
 | `icu_unicode_version ()` → `text`<br>서버가 ICU 지원을 포함하여 빌드되었으면 ICU가 사용하는 유니코드 버전을 나타내는 문자열을 반환하고, 그러지 않으면 `NULL`을 반환합니다 |
 

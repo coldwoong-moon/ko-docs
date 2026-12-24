@@ -18,7 +18,7 @@ pg_amcheck는 하나 이상의 데이터베이스에 대해 [amcheck](amcheck.md
 
 `dbname`을 지정하는 경우 검사할 데이터베이스 하나의 이름이어야 하며, 다른 데이터베이스 선택 옵션이 없어야 합니다. 그렇지 않고 데이터베이스 선택 옵션이 있으면 일치하는 모든 데이터베이스가 검사됩니다. 그러한 옵션이 없으면 기본 데이터베이스가 검사됩니다. 데이터베이스 선택 옵션에는 `--all`, `--database`, `--exclude-database`가 포함됩니다. `--relation`, `--exclude-relation`, `--table`, `--exclude-table`, `--index`, `--exclude-index`도 포함되지만, 세 부분으로 된 패턴(예: `mydb*.myschema*.myrel*`)과 함께 사용하는 경우에만 포함됩니다. 마지막으로 `--schema`와 `--exclude-schema`를 두 부분으로 된 패턴(예: `mydb*.myschema*`)과 함께 사용하는 경우도 포함됩니다.
 
-`dbname`은 [연결 문자열](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNSTRING)일 수도 있습니다.
+`dbname`은 [연결 문자열](libpq-connect.md#LIBPQ-CONNSTRING)일 수도 있습니다.
 
 ## 옵션
 
@@ -167,7 +167,7 @@ pg_amcheck는 하나 이상의 데이터베이스에 대해 [amcheck](amcheck.md
     서버가 비밀번호 인증을 요구하면 pg_amcheck가 자동으로 비밀번호를 물으므로 이 옵션이 꼭 필요한 경우는 없습니다. 하지만 pg_amcheck는 서버가 비밀번호를 원한다는 것을 알아내는 데 연결 시도를 한 번 낭비합니다. 추가 연결 시도를 피하기 위해 `-W`를 입력할 만한 경우도 있습니다.
 
 `--maintenance-db=dbname`
-:   검사할 데이터베이스의 목록을 알아내는 데 사용할 데이터베이스나 [연결 문자열](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNSTRING)을 지정합니다. `--all`도, 데이터베이스 패턴이 포함된 옵션도 사용하지 않으면 그러한 연결이 필요하지 않으며 이 옵션은 아무 작업도 하지 않습니다. 그렇지 않으면 이 옵션의 값에 포함된, 데이터베이스 이름 이외의 모든 연결 문자열 매개변수가 검사할 데이터베이스에 연결할 때도 사용됩니다. 이 옵션을 생략하면 기본값은 `postgres`이며, 그것이 실패하면 `template1`입니다.
+:   검사할 데이터베이스의 목록을 알아내는 데 사용할 데이터베이스나 [연결 문자열](libpq-connect.md#LIBPQ-CONNSTRING)을 지정합니다. `--all`도, 데이터베이스 패턴이 포함된 옵션도 사용하지 않으면 그러한 연결이 필요하지 않으며 이 옵션은 아무 작업도 하지 않습니다. 그렇지 않으면 이 옵션의 값에 포함된, 데이터베이스 이름 이외의 모든 연결 문자열 매개변수가 검사할 데이터베이스에 연결할 때도 사용됩니다. 이 옵션을 생략하면 기본값은 `postgres`이며, 그것이 실패하면 `template1`입니다.
 
 다른 옵션도 사용할 수 있습니다.
 
@@ -205,7 +205,7 @@ pg_amcheck는 하나 이상의 데이터베이스에 대해 [amcheck](amcheck.md
 
 ## 환경
 
-`pg_amcheck`도 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수를 사용합니다([32.15절](https://www.postgresql.org/docs/19/libpq-envars.html) 참고).
+`pg_amcheck`도 대부분의 다른 PostgreSQL 유틸리티와 마찬가지로 libpq가 지원하는 환경 변수를 사용합니다([32.15절](libpq-envars.md) 참고).
 
 환경 변수 `PG_COLOR`는 진단 메시지에 색을 사용할지 여부를 지정합니다. 가능한 값은 `always`, `auto`, `never`입니다.
 

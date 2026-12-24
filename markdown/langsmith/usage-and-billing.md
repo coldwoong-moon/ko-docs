@@ -27,7 +27,7 @@ LangSmith는 각 트레이스를 해당 등급의 보존 기간 동안만 유지
 | -------------- | ---- | ------------------ | -------------------------------------------------- |
 | Cloud          | 14일 | 180일 | 30, 60, 90, 120, 150, 180일 |
 | BYOC           | 14일<br />(데이터 플레인 기본값) | 400일<br />(데이터 플레인 기본값) | 30, 60, 90, 120, 150, 180, 240, 300, 365, 400일 |
-| 셀프 호스팅    | 14일<br />(Helm 차트 기본값) | 400일<br />(Helm 차트 기본값) | 설정 가능. [TTL과 데이터 보존 활성화하기](https://docs.langchain.com/langsmith/self-host-ttl)를 참고하세요. |
+| 셀프 호스팅    | 14일<br />(Helm 차트 기본값) | 400일<br />(Helm 차트 기본값) | 설정 가능. [TTL과 데이터 보존 활성화하기](self-host-ttl.md)를 참고하세요. |
 
 AWS 또는 Azure BYOC 데이터 플레인에서는 데이터 플레인의 두 기본값을 모두 변경할 수 있습니다. 데이터 플레인 설정을 변경하는 방법은 [AWS](https://docs.langchain.com/langsmith/byoc-operations-aws#ttl-retention)와 [Azure](https://docs.langchain.com/langsmith/byoc-operations-azure#data-plane-settings)를 참고하세요. GCP 데이터 플레인은 14일과 400일을 유지합니다. 워크스페이스에서 선택한 확장 보존 기간은 데이터 플레인 기본값보다 우선합니다.
 

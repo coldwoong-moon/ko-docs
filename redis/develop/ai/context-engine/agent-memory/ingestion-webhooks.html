@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수집 웹훅으로 콘텐츠 검토하기 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../assets/code.css"></head>
+<body data-up="../../../../../" data-key="redis/develop/ai/context-engine/agent-memory/ingestion-webhooks.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/ingestion-webhooks/" rel="noopener">영어 원문</a><a href="../../../../../markdown/redis/develop/ai/context-engine/agent-memory/ingestion-webhooks.md">Markdown</a></div>
+<article><div><h1 id="review-content-with-ingestion-webhooks">수집 웹훅으로 콘텐츠 검토하기</h1>
+<p>차단 방식의 수집 웹훅을 구성하고, 서명된 콜백을 검증하고, 실패에서 복구합니다.</p>
+<p>수집 웹훅을 사용하면 Redis Agent Memory가 콘텐츠를 저장하기 전에 애플리케이션이 콘텐츠를 수락, 거부 또는 변환할 수 있습니다. 콜백은 결정을 반환합니다. HTTP 전달이 성공했다는 것만으로는 쓰기가 승인되지 않습니다.</p>
+<p>수집 웹훅에는 Redis 백그라운드 작업 백엔드가 있는 자체 관리형 배포가 필요합니다. 훅은 기본적으로 꺼져 있습니다.</p>
+<h2 id="choose-what-to-review">검토할 대상 선택하기<a class="anchor" href="#choose-what-to-review" aria-label="이 절의 링크">#</a></h2>
+<p>정책에 필요한 각 경로를 선택하세요. 생성을 선택해도 업데이트나 삭제가 함께 선택되지는 않습니다.</p>
+<h3 id="before-input-is-saved-before_input">입력이 저장되기 전(<code>before_input</code>)<a class="anchor" href="#before-input-is-saved-before_input" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">경로</th>
+<th style="text-align: left;">실행되는 계기</th>
+<th style="text-align: left;">결정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>session.append</code></td>
+<td style="text-align: left;">애플리케이션이 세션 이벤트를 추가합니다.</td>
+<td style="text-align: left;">수락, 거부 또는 변환.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>memory.create</code></td>
+<td style="text-align: left;">애플리케이션이 메모리 묶음을 만듭니다.</td>
+<td style="text-align: left;">수락, 거부, 변환 또는 작업별 검토.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>document.submit</code></td>
+<td style="text-align: left;">애플리케이션이 추출할 문서를 제출합니다.</td>
+<td style="text-align: left;">수락, 거부 또는 변환.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>memory.update</code></td>
+<td style="text-align: left;">권한 있는 호출자가 두 PATCH 엔드포인트 중 하나로 메모리를 업데이트하거나, 일괄 이동이 메모리의 네임스페이스를 변경합니다. 일괄 이동에서 변경된 각 레코드는 별도로 검토됩니다.</td>
+<td style="text-align: left;">수락 또는 거부.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>memory.delete</code></td>
+<td style="text-align: left;">권한 있는 호출자가 메모리를 삭제합니다.</td>
+<td style="text-align: left;">수락 또는 거부.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>session.summary</code>, <code>session.property</code></td>
+<td style="text-align: left;">애플리케이션이나 워커가 세션 요약 또는 프로퍼티를 씁니다.</td>
+<td style="text-align: left;">수락 또는 거부.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>session.delete</code>, <code>session.events.delete</code></td>
+<td style="text-align: left;">애플리케이션이 세션이나 이벤트를 명시적으로 삭제합니다.</td>
+<td style="text-align: left;">수락 또는 거부.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="before-generated-changes-are-applied-before_apply">생성된 변경 사항이 적용되기 전(<code>before_apply</code>)<a class="anchor" href="#before-generated-changes-are-applied-before_apply" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">경로</th>
+<th style="text-align: left;">실행되는 계기</th>
+<th style="text-align: left;">결정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>session.builtin</code></td>
+<td style="text-align: left;">내장 세션 추출이 메모리 변경 사항을 생성합니다.</td>
+<td style="text-align: left;">전체 묶음 또는 작업별 결정.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>session.custom</code></td>
+<td style="text-align: left;">사용자 지정 세션 추출이 메모리 변경 사항을 생성합니다.</td>
+<td style="text-align: left;">전체 묶음 또는 작업별 결정.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>document.chunk</code></td>
+<td style="text-align: left;">문서 수집이 모든 청크의 후보를 하나의 최종 묶음으로 조정합니다.</td>
+<td style="text-align: left;">전체 묶음 또는 작업별 결정.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>summary_view.refresh</code></td>
+<td style="text-align: left;">Summary View가 게시할 값을 생성합니다.</td>
+<td style="text-align: left;">수락 또는 거부.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>memory.update</code>의 경우 <code>input.namespaceId</code>는 제안된 네임스페이스이고 <code>input.previousNamespaceId</code>는 저장된 네임스페이스입니다. 둘 다 네임스페이스 ID이며, 할당된 네임스페이스가 없으면 생략됩니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>memory.move</code> 경로는 제거되었습니다. 업그레이드하기 전에 <code>memory.move</code>를 선택한 각 저장소 정책에서 이를 <code>memory.update</code>로 바꾸세요.</p>
+</div>
+<p>구성, 읽기, 검색, 자동 만료, 저장소 해체는 콘텐츠 훅의 대상이 아닙니다. 빈 추출 묶음과 빈 Summary View 결과에는 검토할 생성 콘텐츠가 없습니다. 콘텐츠를 수신자에게 보내기 전에 인가가 실행되며, 수락으로 접근 권한을 부여하거나 유효성 검사를 우회할 수 없습니다.</p>
+<h2 id="prepare-the-deployment">배포 준비하기<a class="anchor" href="#prepare-the-deployment" aria-label="이 절의 링크">#</a></h2>
+<p>운영자에게 <a href="https://redis.io/docs/latest/operate/iris/agent-memory/self-managed/configuration/#enable-ingestion-webhooks">수집 웹훅을 활성화하고</a> 서명 비밀 백엔드를 구성해 달라고 요청하세요.</p>
+<h2 id="configure-a-store-policy">저장소 정책 구성하기<a class="anchor" href="#configure-a-store-policy" aria-label="이 절의 링크">#</a></h2>
+<p>운영자는 <a href="https://redis.io/docs/latest/operate/iris/agent-memory/self-managed/api-examples/#configure-a-webhook-policy">저장소 정책을 구성한</a> 다음, 비밀 저장소를 통해 수신자에게 서명 키와 키 ID를 제공해야 합니다. 수신자 예제는 이를 <code>HOOK_KEYS_JSON</code>에서 읽습니다. 수신자가 준비된 후 전달을 활성화하세요.</p>
+<h2 id="verify-callbacks-and-return-decisions">콜백 검증하고 결정 반환하기<a class="anchor" href="#verify-callbacks-and-return-decisions" aria-label="이 절의 링크">#</a></h2>
+<p>페이로드는 <code>version</code>, <code>eventId</code>, <code>ingestionOperationId</code>, <code>phase</code>, <code>path</code>, 저장소/소유자 컨텍스트, 구성 리비전, 상관관계 ID, 타임스탬프를 식별합니다. 입력은 <code>input</code> 아래에, 생성된 후보는 <code>operations</code> 아래에 나타납니다. 후보의 <code>operationId</code>는 대상 메모리 ID와 별도로 제안된 작업을 식별합니다.</p>
+<p>JSON을 해석하기 전에 정확한 원시 요청 바이트를 검증하세요. 서명은 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>v1=&lt;hex HMAC-SHA256(decodedKey, timestamp + "." + eventId + "." + rawBody)&gt;
+</code></pre></div>
+<p><code>X-Redis-Webhook-Timestamp</code>, <code>X-Redis-Webhook-Event-Id</code>, <code>X-Redis-Webhook-Key-Id</code>, <code>X-Redis-Webhook-Signature</code>에서 타임스탬프, 이벤트 ID, 키 ID, 서명을 읽습니다. 최신인지 확인하고 상수 시간 서명 비교를 사용하세요. 재시도는 이벤트 ID와 원시 본문을 유지하지만 새로 서명된 타임스탬프를 받습니다.</p>
+<p>실행 가능한 이 수신자는 FastAPI와 Python 표준 라이브러리를 사용하며, 다음 일을 합니다.</p>
+<ol>
+<li>네 가지 서명 헤더와 타임스탬프를 확인합니다.</li>
+<li>원시 본문에 대한 해시 기반 메시지 인증 코드(HMAC)를 검증합니다.</li>
+<li>이벤트와 본문이 이전 요청과 일치하면 저장된 결정을 반환합니다.</li>
+<li><code>[reject]</code>가 포함된 콘텐츠를 거부하고 서명된 다른 콘텐츠를 수락합니다.</li>
+</ol>
+<p>시연용 표시 정책을 애플리케이션의 정책으로 바꾸세요. <code>receiver.py</code>로 저장합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">hmac</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">HTTPException</span><span class="p">,</span> <span class="n">Request</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+<span class="n">keys</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">key_id</span><span class="p">,</span> <span class="n">encoded</span> <span class="ow">in</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"HOOK_KEYS_JSON"</span><span class="p">])</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">encoded</span><span class="p">,</span> <span class="n">validate</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">key_id</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">32</span> <span class="ow">or</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"ascii"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">encoded</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Keys must be canonical base64 encodings of 32 bytes"</span><span class="p">)</span>
+    <span class="n">keys</span><span class="p">[</span><span class="n">key_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">key</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">keys</span><span class="p">:</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Configure at least one signing key"</span><span class="p">)</span>
+<span class="n">decisions</span> <span class="o">=</span> <span class="p">{}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">unique_object</span><span class="p">(</span><span class="n">pairs</span><span class="p">):</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Duplicate JSON key"</span><span class="p">)</span>
+        <span class="n">result</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+    <span class="k">return</span> <span class="n">result</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/hook"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">hook</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">):</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"X-Redis-Webhook-Key-Id"</span><span class="p">,</span> <span class="s2">"X-Redis-Webhook-Event-Id"</span><span class="p">,</span>
+             <span class="s2">"X-Redis-Webhook-Timestamp"</span><span class="p">,</span> <span class="s2">"X-Redis-Webhook-Signature"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">getlist</span><span class="p">(</span><span class="n">name</span><span class="p">))</span> <span class="o">!=</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="mi">401</span><span class="p">,</span> <span class="s2">"Invalid signature headers"</span><span class="p">)</span>
+    <span class="n">key_id</span><span class="p">,</span> <span class="n">event_id</span><span class="p">,</span> <span class="n">stamp</span><span class="p">,</span> <span class="n">signature</span> <span class="o">=</span> <span class="p">[</span><span class="n">request</span><span class="o">.</span><span class="n">headers</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">]</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="n">keys</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key_id</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">fresh</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="nb">int</span><span class="p">(</span><span class="n">stamp</span><span class="p">))</span> <span class="o">&lt;=</span> <span class="mi">300</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+        <span class="n">fresh</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">key</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">event_id</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">fresh</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="mi">401</span><span class="p">,</span> <span class="s2">"Invalid signing identity or timestamp"</span><span class="p">)</span>
+    <span class="n">body</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">()</span>
+    <span class="k">async</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">request</span><span class="o">.</span><span class="n">stream</span><span class="p">():</span>
+        <span class="n">body</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">body</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">8</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="mi">413</span><span class="p">,</span> <span class="s2">"Body too large"</span><span class="p">)</span>
+    <span class="n">expected</span> <span class="o">=</span> <span class="s2">"v1="</span> <span class="o">+</span> <span class="n">hmac</span><span class="o">.</span><span class="n">new</span><span class="p">(</span>
+        <span class="n">key</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">stamp</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">event_id</span><span class="si">}</span><span class="s2">."</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span> <span class="o">+</span> <span class="n">body</span><span class="p">,</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">,</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">signature</span><span class="o">.</span><span class="n">isascii</span><span class="p">()</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">hmac</span><span class="o">.</span><span class="n">compare_digest</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">expected</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="mi">401</span><span class="p">,</span> <span class="s2">"Invalid signature"</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">payload</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">object_pairs_hook</span><span class="o">=</span><span class="n">unique_object</span><span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">UnicodeDecodeError</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="s2">"Invalid JSON"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">payload</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">or</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"version"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"1"</span> <span class="ow">or</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"eventId"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">event_id</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="s2">"Invalid envelope"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"phase"</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"before_input"</span><span class="p">,</span> <span class="s2">"before_apply"</span><span class="p">}:</span>
+        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="s2">"Invalid phase"</span><span class="p">)</span>
+
+    <span class="c1"># Demo only: one process and at most 1,000 saved decisions.</span>
+    <span class="c1"># Use a durable shared store before adding replicas or external effects.</span>
+    <span class="n">now</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">identity</span><span class="p">,</span> <span class="n">saved</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">decisions</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+        <span class="k">if</span> <span class="n">saved</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">now</span><span class="p">:</span>
+            <span class="k">del</span> <span class="n">decisions</span><span class="p">[</span><span class="n">identity</span><span class="p">]</span>
+    <span class="n">identity</span> <span class="o">=</span> <span class="p">(</span><span class="n">key_id</span><span class="p">,</span> <span class="n">event_id</span><span class="p">)</span>
+    <span class="n">digest</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">body</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">identity</span> <span class="ow">in</span> <span class="n">decisions</span><span class="p">:</span>
+        <span class="n">saved_digest</span><span class="p">,</span> <span class="n">decision</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">decisions</span><span class="p">[</span><span class="n">identity</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">saved_digest</span> <span class="o">!=</span> <span class="n">digest</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="mi">409</span><span class="p">,</span> <span class="s2">"Event content changed"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">decision</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">decisions</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">1000</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="mi">503</span><span class="p">,</span> <span class="s2">"Decision capacity reached"</span><span class="p">)</span>
+    <span class="n">decision</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"version"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">,</span> <span class="s2">"decision"</span><span class="p">:</span> <span class="s2">"accept"</span><span class="p">}</span>
+    <span class="k">if</span> <span class="s2">"[reject]"</span> <span class="ow">in</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">payload</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+        <span class="n">decision</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">decision</span><span class="o">=</span><span class="s2">"reject"</span><span class="p">,</span> <span class="n">reasonCode</span><span class="o">=</span><span class="s2">"policy_denied"</span><span class="p">)</span>
+    <span class="n">decisions</span><span class="p">[</span><span class="n">identity</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">digest</span><span class="p">,</span> <span class="n">decision</span><span class="p">,</span> <span class="n">now</span> <span class="o">+</span> <span class="mi">7</span> <span class="o">*</span> <span class="mi">24</span> <span class="o">*</span> <span class="mi">60</span> <span class="o">*</span> <span class="mi">60</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">decision</span>
+</code></pre></div>
+<p>구성된 수신자 호스트 이름에 대한 인증서로 설치하고 실행합니다.</p>
+<div class="language-sh highlight"><pre><span></span><code>uv<span class="w"> </span>venv
+<span class="nb">source</span><span class="w"> </span>.venv/bin/activate
+uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>fastapi<span class="w"> </span>uvicorn
+uvicorn<span class="w"> </span>receiver:app<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8443</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--ssl-certfile<span class="w"> </span>&lt;certificate-file&gt;<span class="w"> </span>--ssl-keyfile<span class="w"> </span>&lt;private-key-file&gt;
+</code></pre></div>
+<p>예제는 한 프로세스에 최대 1,000개의 결정을 7일 동안 보존합니다. 다시 시작하면 그 캐시가 사라집니다. 프로덕션 결정에는 지속성 있는 공유 저장소를 사용하고, 각 결정과 함께 본문 지문을 저장하세요. 멱등적인 결정을 저장하기 전에 외부 부수 효과를 수행하지 마세요.</p>
+<p>버전이 지정된 결정과 함께 HTTP <code>200</code>과 <code>Content-Type: application/json</code>을 반환하세요. 빈 본문, 성공 상태만 있는 응답, 알 수 없는 필드, 중복 키 또는 유효하지 않은 결정은 거부로 처리됩니다(fail closed). 전체 요청 결정은 다음과 같습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"version"</span><span class="p">:</span><span class="s2">"1"</span><span class="p">,</span><span class="nt">"decision"</span><span class="p">:</span><span class="s2">"accept"</span><span class="p">}</span>
+</code></pre></div>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"version"</span><span class="p">:</span><span class="s2">"1"</span><span class="p">,</span><span class="nt">"decision"</span><span class="p">:</span><span class="s2">"reject"</span><span class="p">,</span><span class="nt">"reasonCode"</span><span class="p">:</span><span class="s2">"policy_denied"</span><span class="p">}</span>
+</code></pre></div>
+<p>문서 입력 변환은 디코딩된 텍스트를 교체합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"version"</span><span class="p">:</span><span class="s2">"1"</span><span class="p">,</span><span class="nt">"decision"</span><span class="p">:</span><span class="s2">"transform"</span><span class="p">,</span><span class="nt">"replacement"</span><span class="p">:{</span><span class="nt">"content"</span><span class="p">:</span><span class="s2">"Approved document text."</span><span class="p">}}</span>
+</code></pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">경로</th>
+<th style="text-align: left;">변환이 변경할 수 있는 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>document.submit</code></td>
+<td style="text-align: left;"><code>replacement.content</code>의 디코딩된 문서 텍스트.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>session.append</code></td>
+<td style="text-align: left;"><code>actorId</code>, <code>role</code>, <code>content</code>, <code>createdAt</code>, <code>metadata</code>. 세션 식별 정보, 소유자, 배치는 고정됩니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>memory.create</code></td>
+<td style="text-align: left;">편집 가능한 텍스트, 유형, 세션, 소유자, 네임스페이스 배치, 주제, 어트리뷰트. 레코드 수, 순서, ID는 고정됩니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>네임스페이스 배치에는 <code>namespaceId</code>를 사용하세요. 변환된 레코드도 인가와 유효성 검사를 통과해야 합니다.</p>
+<p><code>memory.create</code>, <code>session.builtin</code>, <code>session.custom</code>, <code>document.chunk</code>의 경우 <code>decision: review</code>로 각 작업을 별도로 결정할 수 있습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="s2">"1"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"decision"</span><span class="p">:</span><span class="s2">"review"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"operations"</span><span class="p">:[</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"operationId"</span><span class="p">:</span><span class="s2">"&lt;candidate-1&gt;"</span><span class="p">,</span><span class="nt">"decision"</span><span class="p">:</span><span class="s2">"accept"</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"operationId"</span><span class="p">:</span><span class="s2">"&lt;candidate-2&gt;"</span><span class="p">,</span><span class="nt">"decision"</span><span class="p">:</span><span class="s2">"transform"</span><span class="p">,</span><span class="nt">"replacement"</span><span class="p">:{</span><span class="nt">"text"</span><span class="p">:</span><span class="s2">"Approved fact."</span><span class="p">}},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"operationId"</span><span class="p">:</span><span class="s2">"&lt;candidate-3&gt;"</span><span class="p">,</span><span class="nt">"decision"</span><span class="p">:</span><span class="s2">"reject"</span><span class="p">,</span><span class="nt">"reasonCode"</span><span class="p">:</span><span class="s2">"policy_denied"</span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>제안된 모든 작업에 대해 정확히 하나의 결정을 반환하세요. ID가 없거나, 중복되거나, 알 수 없으면 묶음 전체가 무효가 됩니다. 수동 생성의 작업 ID는 제공된 메모리 ID입니다. 생성된 후보에는 별도의 작업 ID가 있습니다. 생성된 업데이트는 편집 가능한 필드를 변환할 수 있고, 삭제는 수락하거나 거부할 수만 있습니다. 수신자는 작업을 추가하거나, 대상이나 종류를 변경하거나, 출처 정보를 다시 쓸 수 없습니다. 기본 인가, 제외, 네임스페이스 허용, 동시성 확인은 여전히 적용됩니다.</p>
+<h2 id="make-input-retries-idempotent">입력 재시도를 멱등적으로 만들기<a class="anchor" href="#make-input-retries-idempotent" aria-label="이 절의 링크">#</a></h2>
+<p>선택된 경우 세션 추가와 수동 메모리 생성에는 출력 가능한 ASCII 문자 1~128자로 된 <code>idempotencyKey</code>가 필요합니다. Python에서는 <code>idempotency_key</code>이고 REST는 <code>idempotencyKey</code>를 사용합니다. 문서 수집에는 이미 이 필드가 필요합니다. 선택된 훅이 없으면 수동 메모리 생성에서 이 키는 선택 사항입니다. 원래 요청에 재사용하면 저장된 결과가 재생되고, 다른 요청에 재사용하면 <code>409</code>가 반환됩니다.</p>
+<p>보내기 전에 타임스탬프를 포함한 원래 요청 전체를 저장하세요. 응답을 잃어버린 후에는 그 요청과 키를 재사용합니다. 같은 키로 콘텐츠를 변경하면 충돌합니다. 저장된 수락과 쓰기 기록 덕분에 재시도는 확인된 쓰기를 반복하지 않고 재개할 수 있습니다. 수동 묶음에는 여전히 레코드별 오류가 있을 수 있습니다.</p>
+<p>수신자의 거부 표시를 시험해 보려면 텍스트에 <code>[reject]</code>가 포함된 메모리를 만드세요. 예제는 <a href="quickstart.html">빠른 시작</a>에서 이어지며 그 연결 값과 <code>quickstart-user</code>를 사용합니다. 실행할 때마다 새 메모리 ID와 키를 사용하고, 요청을 보낸 다음, 재시도를 테스트하기 위해 동일한 요청을 반복합니다. 전체 프로그램은 테스트 메모리가 만들어졌으면 삭제합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><input id="__tabbed_1_3" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Python</label><label for="__tabbed_1_2">TypeScript</label><label for="__tabbed_1_3">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">suffix</span> <span class="o">=</span> <span class="n">uuid</span><span class="o">.</span><span class="n">uuid4</span><span class="p">()</span><span class="o">.</span><span class="n">hex</span><span class="p">[:</span><span class="mi">12</span><span class="p">]</span>
+<span class="n">request</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"idempotency_key"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"example-hook-request-</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+    <span class="s2">"memories"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">"memory_id"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"example-hook-test-</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="s2">"owner_id"</span><span class="p">:</span> <span class="n">OWNER_ID</span><span class="p">,</span>
+            <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"[reject] synthetic webhook test"</span><span class="p">,</span>
+        <span class="p">}</span>
+    <span class="p">],</span>
+<span class="p">}</span>
+<span class="n">first</span> <span class="o">=</span> <span class="n">memory</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">bulk_create_long_term_memories</span><span class="p">(</span><span class="o">**</span><span class="n">request</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Created:"</span><span class="p">,</span> <span class="n">first</span><span class="o">.</span><span class="n">created</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">error</span> <span class="ow">in</span> <span class="n">first</span><span class="o">.</span><span class="n">errors</span> <span class="ow">or</span> <span class="p">[]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Not created:"</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">memory_id</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">status</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">detail</span><span class="p">)</span>
+
+<span class="n">retry</span> <span class="o">=</span> <span class="n">memory</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">bulk_create_long_term_memories</span><span class="p">(</span><span class="o">**</span><span class="n">request</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Identical retry returns the same result:"</span><span class="p">,</span> <span class="n">retry</span><span class="o">.</span><span class="n">created</span> <span class="o">==</span> <span class="n">first</span><span class="o">.</span><span class="n">created</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-typescript highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">suffix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">crypto</span><span class="p">.</span><span class="nx">randomUUID</span><span class="p">().</span><span class="nx">slice</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">12</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">request</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">idempotencyKey</span><span class="o">:</span><span class="w"> </span><span class="sb">`example-hook-request-</span><span class="si">${</span><span class="nx">suffix</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">memories</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">    </span><span class="nx">memoryId</span><span class="o">:</span><span class="w"> </span><span class="sb">`example-hook-test-</span><span class="si">${</span><span class="nx">suffix</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">ownerId</span><span class="o">:</span><span class="w"> </span><span class="kt">OWNER_ID</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="s2">"[reject] synthetic webhook test"</span><span class="p">,</span>
+<span class="w">  </span><span class="p">}],</span>
+<span class="p">};</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">memory</span><span class="p">.</span><span class="nx">bulkCreateLongTermMemories</span><span class="p">(</span><span class="nx">request</span><span class="p">);</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"Created:"</span><span class="p">,</span><span class="w"> </span><span class="nx">first</span><span class="p">.</span><span class="nx">created</span><span class="p">);</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">first</span><span class="p">.</span><span class="nx">errors</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="p">[])</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"Not created:"</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="p">);</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">retry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">memory</span><span class="p">.</span><span class="nx">bulkCreateLongTermMemories</span><span class="p">(</span><span class="nx">request</span><span class="p">);</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"Identical retry returns the same result:"</span><span class="p">,</span>
+<span class="w">  </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">retry</span><span class="p">.</span><span class="nx">created</span><span class="p">)</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">first</span><span class="p">.</span><span class="nx">created</span><span class="p">));</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-shell highlight"><pre><span></span><code><span class="nv">SUFFIX</span><span class="o">=</span><span class="k">$(</span>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">6</span><span class="k">)</span>
+jq<span class="w"> </span>-n<span class="w"> </span>--arg<span class="w"> </span>id<span class="w"> </span><span class="s2">"example-hook-test-</span><span class="nv">$SUFFIX</span><span class="s2">"</span><span class="w"> </span>--arg<span class="w"> </span>key<span class="w"> </span><span class="s2">"example-hook-request-</span><span class="nv">$SUFFIX</span><span class="s2">"</span><span class="w"> </span>--arg<span class="w"> </span>owner<span class="w"> </span><span class="s2">"</span><span class="nv">$OWNER_ID</span><span class="s2">"</span><span class="w"> </span><span class="s1">'{</span>
+<span class="s1">  idempotencyKey: $key,</span>
+<span class="s1">  memories: [{memoryId: $id, ownerId: $owner, text: "[reject] synthetic webhook test"}]</span>
+<span class="s1">}'</span><span class="w"> </span>&gt;<span class="w"> </span>hook-test.json
+<span class="k">for</span><span class="w"> </span>attempt<span class="w"> </span><span class="k">in</span><span class="w"> </span>first<span class="w"> </span>retry<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w">  </span><span class="c1"># the retry repeats the identical request</span>
+<span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$attempt</span><span class="s2">:"</span>
+<span class="w">  </span><span class="nv">RESULT</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>--fail-with-body<span class="w"> </span>--silent<span class="w"> </span>--show-error<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$MEMORY_API</span><span class="s2">/memories"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-H<span class="w"> </span><span class="s2">"</span><span class="nv">$AUTH</span><span class="s2">"</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>--data-binary<span class="w"> </span>@hook-test.json<span class="k">)</span>
+<span class="w">  </span>jq<span class="w"> </span>.<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RESULT</span><span class="s2">"</span>
+<span class="k">done</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><code>memory.create</code>가 선택된 경우 레코드별 결과를 검사하고 거부된 레코드가 만들어지지 않았는지 확인하세요. <code>memory.create</code>가 선택되지 않은 경우 메모리가 만들어지고 재시도는 같은 결과를 재생합니다. 입력이 바뀌면 새 키를 사용하세요. 같은 키로 요청을 변경하면 충돌합니다.</p>
+<p>추가적인 변경 경로와 Summary View 게시는 이 입력 재생 계약이 아니라 새 이벤트를 사용합니다. 재시도하면 현재 상태를 다시 검토하며, 변경이 성공한 후 응답을 잃어버리면 검토가 한 번 더 이루어질 수 있습니다. 콜백의 수락은 저장될 때까지 대상이 변경되지 않는다고 보장하지 않습니다.</p>
+<h2 id="handle-failures-and-inspect-status">실패 처리하고 상태 검사하기<a class="anchor" href="#handle-failures-and-inspect-status" aria-label="이 절의 링크">#</a></h2>
+<p>콜백에는 5초 제한이 있습니다. 입력 콜백에는 자동 수신자 재시도가 없습니다. 결정되지 않은 채 중단된 입력은 같은 원래 요청과 키로 재개할 수 있으며, 수신자 실패는 최종 상태로 남습니다. 결정되지 않은 채 버려진 입력은 유효한 리스 없이 60초가 지나면 취소됩니다.</p>
+<p>세션 및 문서 추출 출력은 작업 기한 안에서 30초와 120초의 지연을 두고 콜백을 총 3회까지 시도합니다. 문서 수집은 청크마다 묶음 하나가 아니라 수집마다 조정된 최종 묶음 하나를 <code>document.chunk</code>로 보냅니다. 그 <code>source.chunkId</code>는 내부 <code>reconcile-v1</code> 작업 ID입니다. 저장된 후보는 다시 생성되지 않고 재개됩니다. 명시적 거부는 후보를 필터링하고 계속 진행할 수 있게 하며, 유효하지 않은 응답이나 전송 실패는 현재 묶음을 중지합니다. 앞선 묶음은 이미 저장되었을 수 있습니다.</p>
+<p><code>summary_view.refresh</code>의 경우 기록된 거부, 유효하지 않은 결정 또는 수신자 실패가 발생하면 그 새로 고침의 일반 재시도가 중지됩니다. 새 제안을 생성하려면 새로 고침을 새로 요청하세요. 중단된 시도는 여전히 다시 전달될 수 있습니다. 자체 생성 실패나 서명 키 조회 실패에는 별도의 재시도 정책이 있습니다.</p>
+<p>세션 요약 및 프로퍼티 훅은 워커의 쓰기에도 적용됩니다. 거부된 요약은 저장되지 않으며 워커의 요약 경계를 앞으로 옮기지 않습니다. 프로퍼티 훅은 북마크 쓰기도 중지할 수 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">응답</th>
+<th style="text-align: left;">조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>/errors/ingestion-hook-retry</code>가 있는 <code>503</code></td>
+<td style="text-align: left;"><code>retryAt</code>을 검사하고 그 시간 이후에 같은 작업을 재개하세요.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>/errors/ingestion-hook-stopped</code>가 있는 <code>422</code></td>
+<td style="text-align: left;">최종 상태를 검사하세요. 중지된 같은 작업을 반복하는 것은 복구가 아닙니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>429</code></td>
+<td style="text-align: left;">훅 용량이 소진되었습니다. 백오프를 적용하고 대기 중인 작업을 검사하세요.</td>
+</tr>
+<tr>
+<td style="text-align: left;">항목 오류가 있는 일괄 성공</td>
+<td style="text-align: left;">모든 레코드의 결과를 확인하세요. HTTP 성공이 모든 레코드가 적용되었다는 뜻은 아닙니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>결정 <code>state</code>와 <code>applyState</code>는 별개입니다. <code>applied</code>, <code>filtered</code>, <code>conflicts</code>, 시도 횟수, 안전한 오류, 재시도 시간을 검사하세요. 이후의 실패나 불완전한 완료 기록이 앞선 쓰기가 롤백되었다는 증거는 아닙니다. 재시도 엔드포인트를 통해 중지된 작업을 수동으로 재시도할 수는 없습니다.</p>
+<p>훅 이벤트를 나열하고 하나를 자세히 검사합니다. 예제는 각 이벤트의 경로와 상태를 출력한 다음 ID로 첫 이벤트를 읽습니다. 자체 관리형 서비스에서 위임된 접근을 사용하려면 <a href="https://redis.io/docs/latest/operate/iris/agent-memory/self-managed/authentication/#delegate-a-user-with-an-agent-key">위임</a>의 인증된 클라이언트 설정을 사용하세요.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:3"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><input id="__tabbed_2_3" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Python</label><label for="__tabbed_2_2">TypeScript</label><label for="__tabbed_2_3">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">cursor</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">first_event_id</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="n">page</span> <span class="o">=</span> <span class="n">memory</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">list_ingestion_hook_statuses</span><span class="p">(</span><span class="n">limit</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">cursor</span><span class="o">=</span><span class="n">cursor</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">page</span><span class="o">.</span><span class="n">items</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">event_id</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">state</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">apply_state</span><span class="p">)</span>
+        <span class="n">first_event_id</span> <span class="o">=</span> <span class="n">first_event_id</span> <span class="ow">or</span> <span class="n">event</span><span class="o">.</span><span class="n">event_id</span>
+    <span class="n">cursor</span> <span class="o">=</span> <span class="n">page</span><span class="o">.</span><span class="n">next_cursor</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">cursor</span><span class="p">:</span>
+        <span class="k">break</span>
+
+<span class="k">if</span> <span class="n">first_event_id</span><span class="p">:</span>
+    <span class="n">detail</span> <span class="o">=</span> <span class="n">memory</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">get_ingestion_hook_status</span><span class="p">(</span><span class="n">event_id</span><span class="o">=</span><span class="n">first_event_id</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">detail</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">model_dump_json</span><span class="p">(</span><span class="n">by_alias</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exclude_none</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-typescript highlight"><pre><span></span><code><span class="kd">let</span><span class="w"> </span><span class="nx">cursor</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">undefined</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="nx">firstEventId</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">undefined</span><span class="p">;</span>
+<span class="k">do</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">memory</span><span class="p">.</span><span class="nx">listIngestionHookStatuses</span><span class="p">(</span><span class="mf">20</span><span class="p">,</span><span class="w"> </span><span class="nx">cursor</span><span class="p">);</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">event</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">items</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">eventId</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">path</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">applyState</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">firstEventId</span><span class="w"> </span><span class="o">??=</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">eventId</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="nx">cursor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">nextCursor</span><span class="p">;</span>
+<span class="p">}</span><span class="w"> </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="nx">cursor</span><span class="p">);</span>
+
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">firstEventId</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">memory</span><span class="p">.</span><span class="nx">getIngestionHookStatus</span><span class="p">(</span><span class="nx">firstEventId</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">detail</span><span class="p">.</span><span class="nx">status</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-shell highlight"><pre><span></span><code><span class="nv">CURSOR</span><span class="o">=</span><span class="s1">''</span>
+<span class="nv">FIRST_EVENT_ID</span><span class="o">=</span><span class="s1">''</span>
+<span class="k">while</span><span class="w"> </span>:<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="nv">PAGE</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>--fail-with-body<span class="w"> </span>--silent<span class="w"> </span>--show-error<span class="w"> </span>--get<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="s2">"</span><span class="nv">$MEMORY_API</span><span class="s2">/ingestion-hook-events"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"</span><span class="nv">$AUTH</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--data-urlencode<span class="w"> </span><span class="s1">'limit=20'</span><span class="w"> </span><span class="si">${</span><span class="nv">CURSOR</span><span class="p">:+--data-urlencode </span><span class="s2">"cursor=</span><span class="nv">$CURSOR</span><span class="s2">"</span><span class="si">}</span><span class="k">)</span>
+<span class="w">  </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.items[] | {eventId, path, state, applyState}'</span><span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PAGE</span><span class="s2">"</span>
+<span class="w">  </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$FIRST_EVENT_ID</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nv">FIRST_EVENT_ID</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.items[0].eventId // empty'</span><span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PAGE</span><span class="s2">"</span><span class="k">)</span>
+<span class="w">  </span><span class="nv">CURSOR</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.nextCursor // empty'</span><span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PAGE</span><span class="s2">"</span><span class="k">)</span>
+<span class="w">  </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$CURSOR</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">break</span>
+<span class="k">done</span>
+
+<span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$FIRST_EVENT_ID</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">  </span>curl<span class="w"> </span>--fail-with-body<span class="w"> </span>--silent<span class="w"> </span>--show-error<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="s2">"</span><span class="nv">$MEMORY_API</span><span class="s2">/ingestion-hook-events/</span><span class="nv">$FIRST_EVENT_ID</span><span class="s2">"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"</span><span class="nv">$AUTH</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>.
+<span class="k">fi</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>목록은 <code>items</code>와 <code>nextCursor</code>를 반환합니다. 페이지가 비어 있더라도 <code>nextCursor</code>를 <code>cursor</code>로 전달하세요. 소유권 필터링 때문에 그런 결과가 나올 수 있습니다. 같은 저장소, 자격 증명, 목록 매개변수를 유지하세요. 최대 페이지 크기는 100입니다.</p>
+<p>비공개 대기 콘텐츠는 24시간과 작업 기한 중 더 이른 시점에 만료됩니다. 간결한 상태와 쓰기 기록은 완료되거나 만료된 후 7일 동안 남습니다. 상태에는 비공개 입력, 생성된 콘텐츠, 프롬프트, 엔드포인트 구성, 키가 포함되지 않습니다.</p>
+<p>각 저장소는 훅 레코드 10,000개와 예약된 대기 콘텐츠 64MiB를 허용합니다. 인코딩된 콜백 요청과 응답은 8MiB로, 디코딩된 검토 콘텐츠는 1MiB로 제한됩니다. <code>memory.delete</code>를 선택하면 일괄 삭제가 메모리 ID 4개로 제한되고, <code>memory.update</code>를 선택하면 일괄 이동이 메모리 ID 4개로 제한됩니다. 그 외의 경우 기본 제한은 100입니다. 선택된 큰 변경은 더 작은 요청으로 나누고 모든 결과를 검사하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/ingestion-webhooks/" rel="noopener">https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/ingestion-webhooks/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#choose-what-to-review">검토할 대상 선택하기</a><a class="h3" href="#before-input-is-saved-before_input">입력이 저장되기 전(before_input)</a><a class="h3" href="#before-generated-changes-are-applied-before_apply">생성된 변경 사항이 적용되기 전(before_apply)</a><a class="h2" href="#prepare-the-deployment">배포 준비하기</a><a class="h2" href="#configure-a-store-policy">저장소 정책 구성하기</a><a class="h2" href="#verify-callbacks-and-return-decisions">콜백 검증하고 결정 반환하기</a><a class="h2" href="#make-input-retries-idempotent">입력 재시도를 멱등적으로 만들기</a><a class="h2" href="#handle-failures-and-inspect-status">실패 처리하고 상태 검사하기</a></nav></div>
+<script src="../../../../../assets/app.js"></script><script src="../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

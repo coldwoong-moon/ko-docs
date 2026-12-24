@@ -19,7 +19,7 @@ include_dir directory
 
 `pg_ident.conf` 파일은 시작할 때와 주 서버 프로세스가 SIGHUP 신호를 받을 때 읽습니다. 활성 시스템에서 파일을 편집하면, 파일을 다시 읽도록 (`pg_ctl reload`를 사용하거나, SQL 함수 `pg_reload_conf()`를 호출하거나, `kill -HUP`를 사용하여) postmaster에 신호를 보내야 합니다.
 
-시스템 뷰 [`pg_ident_file_mappings`](https://www.postgresql.org/docs/19/view-pg-ident-file-mappings.html)는 `pg_ident.conf` 파일의 변경 사항을 미리 테스트하거나, 파일을 로드해도 원하는 효과가 나타나지 않을 때 문제를 진단하는 데 도움이 될 수 있습니다. 뷰에서 `error` 필드가 null이 아닌 행은 파일의 해당 줄에 문제가 있음을 나타냅니다.
+시스템 뷰 [`pg_ident_file_mappings`](view-pg-ident-file-mappings.md)는 `pg_ident.conf` 파일의 변경 사항을 미리 테스트하거나, 파일을 로드해도 원하는 효과가 나타나지 않을 때 문제를 진단하는 데 도움이 될 수 있습니다. 뷰에서 `error` 필드가 null이 아닌 행은 파일의 해당 줄에 문제가 있음을 나타냅니다.
 
 주어진 운영 체제 사용자가 몇 명의 데이터베이스 사용자에 대응할 수 있는지에 대한 제한은 없으며, 그 반대도 마찬가지입니다. 따라서 맵의 항목은 둘이 동등하다는 뜻이 아니라 "이 운영 체제 사용자가 이 데이터베이스 사용자로 연결하도록 허용됨"을 의미한다고 생각해야 합니다. 외부 인증 시스템에서 얻은 사용자 이름과 사용자가 연결하려고 요청한 데이터베이스 사용자 이름을 짝짓는 맵 항목이 하나라도 있으면 연결이 허용됩니다. `database-username`으로 값 `all`을 사용하여, `system-username`이 일치하면 이 사용자가 기존 데이터베이스 사용자 중 누구로든 로그인할 수 있도록 지정할 수 있습니다. `all`을 따옴표로 감싸면 키워드의 특별한 의미가 없어집니다.
 

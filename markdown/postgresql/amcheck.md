@@ -167,4 +167,4 @@ B-Tree 검증 함수의 `heapallindexed` 인수가 `true`이면, 대상 인덱�
 
 `amcheck`가 발생시킨 손상에 관한 오류는 절대로 거짓 양성이어서는 안 됩니다. `amcheck`는 정의상 절대로 일어나서는 안 되는 조건이 발생했을 때 오류를 발생시키므로, `amcheck` 오류를 신중하게 분석해야 하는 경우가 많습니다.
 
-`amcheck`가 감지하는 문제를 복구하는 일반적인 방법은 없습니다. 불변 조건 위반의 근본 원인에 대한 설명을 찾아야 합니다. [pageinspect](https://www.postgresql.org/docs/19/pageinspect.html)는 `amcheck`가 감지하는 손상을 진단하는 데 유용한 역할을 할 수 있습니다. `REINDEX`는 손상을 복구하는 데 효과적이지 않을 수 있습니다.
+`amcheck`가 감지하는 문제를 복구하는 일반적인 방법은 없습니다. 불변 조건 위반의 근본 원인에 대한 설명을 찾아야 합니다. [pageinspect](pageinspect.md)는 `amcheck`가 감지하는 손상을 진단하는 데 유용한 역할을 할 수 있습니다. `REINDEX`는 손상을 복구하는 데 효과적이지 않을 수 있습니다.

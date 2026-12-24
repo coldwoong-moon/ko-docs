@@ -6,7 +6,7 @@
 
 모든 [Agent Server](agent-server.md#persistence)에는 장기 메모리와 스레드 간 데이터를 위한 Postgres 기반 [스토어](https://docs.langchain.com/oss/python/langgraph/stores)가 포함되어 있습니다. 기본적으로 스토어 네임스페이스는 모든 호출자가 공유합니다. 각 사용자에게 격리된 자체 스토어를 제공하려면 [사용자 지정 인증](custom-auth.md)을 구성하고, 네임스페이스에 인증된 사용자의 ID가 포함되도록 다시 쓰는 스토어 [인가 핸들러](auth.md#authorization)를 추가하세요.
 
-이 가이드는 LangSmith Agent Server에서 이 격리를 구성하는 방법을 보여 줍니다. 사용자 지정 인증을 활성화한 [셀프 호스팅](https://docs.langchain.com/langsmith/self-hosted) 배포에서도 같은 패턴을 사용할 수 있습니다.
+이 가이드는 LangSmith Agent Server에서 이 격리를 구성하는 방법을 보여 줍니다. 사용자 지정 인증을 활성화한 [셀프 호스팅](self-hosted.md) 배포에서도 같은 패턴을 사용할 수 있습니다.
 
 ## 작동 방식
 

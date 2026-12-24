@@ -53,4 +53,4 @@ Python이나 TypeScript로 작성한 LangChain 앱의 모든 체인, 에이전�
 
 - **[LangGraph](langgraph.md)**
 
-- **[LangChain4j](https://arize.com/docs/phoenix/integrations/agent-frameworks/langchain4j)**
+- **[LangChain4j](langchain4j.md)**

@@ -34,7 +34,7 @@ CREATE SUBSCRIPTION subscription_name
 :   연결에 사용할 외부 서버입니다. 서버의 외부 데이터 래퍼에 `connection_function`이 등록되어 있어야 하며, 서버에 구독 소유자의 사용자 매핑이 존재해야 합니다. 또한 구독 소유자는 `server_name`에 대한 `USAGE` 권한을 가지고 있어야 합니다.
 
 <a id="SQL-CREATESUBSCRIPTION-PARAMS-CONNECTION"></a>`CONNECTION 'conninfo'`
-:   발행자 데이터베이스에 연결하는 방법을 정의하는 libpq 연결 문자열입니다. 자세한 내용은 [32.1.1절](https://www.postgresql.org/docs/19/libpq-connect.html#LIBPQ-CONNSTRING)을 참고하세요.
+:   발행자 데이터베이스에 연결하는 방법을 정의하는 libpq 연결 문자열입니다. 자세한 내용은 [32.1.1절](libpq-connect.md#LIBPQ-CONNSTRING)을 참고하세요.
 
 <a id="SQL-CREATESUBSCRIPTION-PARAMS-PUBLICATION"></a>`PUBLICATION publication_name [, ...]`
 :   구독할 발행자의 발행물 이름입니다.

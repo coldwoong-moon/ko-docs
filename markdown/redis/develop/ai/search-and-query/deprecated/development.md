@@ -78,7 +78,7 @@ OS에 Redis 7.x 패키지가 있으면 OS 패키지 관리자를 사용하여 �
 
 ## 도움말 보기
 
-```make help``` provides a quick summary of the development features. Following is a partial list that contains  the most common and relevant ones:
+```make help```를 실행하면 개발 기능을 간단히 요약해서 보여 줍니다. 다음은 가장 흔히 쓰고 관련성이 높은 항목만 추린 목록입니다.
 
 ```
 make fetch         # download and prepare dependant modules
@@ -129,55 +129,55 @@ make callgrind     # produce a call graph
 make sanbox        # create container with CLang Sanitizer
 ```
 
-## Building from source
+## 소스에서 빌드하기
 
-Run the following from the project root dir:
+프로젝트 루트 디렉터리에서 다음을 실행합니다.
 
-```make build``` will build RediSearch.
+```make build```는 RediSearch를 빌드합니다.
 
-`make build COORD=1` will build Redis Open Source RediSearch Coordinator.
+`make build COORD=1`은 Redis Open Source RediSearch Coordinator를 빌드합니다.
 
-`make build STATIC=1` will build as a static library.
+`make build STATIC=1`은 정적 라이브러리로 빌드합니다.
 
-Notes:
+참고:
 
-- Binary files are placed under `bin`, according to platform and build variant.
-- RediSearch uses [CMake](https://cmake.org) as its build system. ```make build``` will invoke both CMake and the subsequent make command that's required to complete the build.
+- 바이너리 파일은 플랫폼과 빌드 변형에 따라 `bin` 아래에 놓입니다.
+- RediSearch는 빌드 시스템으로 [CMake](https://cmake.org)를 사용합니다. ```make build```는 CMake와, 빌드를 마치는 데 필요한 그다음 make 명령을 모두 실행합니다.
 
-Use ```make clean``` to remove build artifacts. ```make clean ALL=1``` will remove the entire `bin` subdirectory.
+빌드 아티팩트를 제거하려면 ```make clean```을 사용합니다. ```make clean ALL=1```은 `bin` 하위 디렉터리 전체를 제거합니다.
 
-### Diagnosing the build process
+### 빌드 과정 진단하기
 
-`make build` will build in parallel by default.
+`make build`는 기본적으로 병렬로 빌드합니다.
 
-For the purposes of build diagnosis, `make build SLOW=1 VERBOSE=1` can be used to examine compilation commands.
+빌드를 진단할 때는 `make build SLOW=1 VERBOSE=1`을 사용해 컴파일 명령을 살펴볼 수 있습니다.
 
-## Running Redis with RediSearch
+## RediSearch와 함께 Redis 실행하기
 
-The following will run ```redis``` and load the RediSearch module.
+다음은 ```redis```를 실행하고 RediSearch 모듈을 로드합니다.
 
 ```
 make run
 ```
 
-You can open ```redis-cli``` in another terminal to interact with it.
+다른 터미널에서 ```redis-cli```를 열어 상호 작용할 수 있습니다.
 
-## Running tests
+## 테스트 실행하기
 
-There are several sets of unit tests:
+단위 테스트는 여러 묶음으로 되어 있습니다.
 
-- C tests, located in ```tests/ctests```, run by ```make c-tests```.
-- C++ tests (enabled by GTest), located in ```tests/cpptests```, run by ```make cpp-tests```.
-- Python tests (enabled by RLTest), located in ```tests/pytests```, run by ```make pytest```.
+- C 테스트: ```tests/ctests```에 있으며 ```make c-tests```로 실행합니다.
+- C++ 테스트(GTest 사용): ```tests/cpptests```에 있으며 ```make cpp-tests```로 실행합니다.
+- Python 테스트(RLTest 사용): ```tests/pytests```에 있으며 ```make pytest```로 실행합니다.
 
-You can run all tests by invoking ```make test```.
+모든 테스트는 ```make test```를 호출해 실행할 수 있습니다.
 
-A single test can be run using the ```TEST``` parameter, e.g., ```make test TEST=regex```.
+단일 테스트는 ```TEST``` 매개변수를 사용해 실행할 수 있습니다. 예를 들면 ```make test TEST=regex```입니다.
 
-## Debugging
+## 디버깅
 
-To build for debugging (enabling symbolic information and disabling optimization), run ```make DEBUG=1```.
-You can then use ```make run DEBUG=1``` to invoke ```gdb```.
-In addition to the usual way to set breakpoints in ```gdb```, it is possible to use the ```BB``` macro to set a breakpoint inside the RediSearch code. It will only have an effect when running under ```gdb```.
+디버깅용으로 빌드하려면(심벌 정보를 켜고 최적화를 끄려면) ```make DEBUG=1```을 실행합니다.
+그런 다음 ```make run DEBUG=1```로 ```gdb```를 호출할 수 있습니다.
+```gdb```에서 중단점을 설정하는 일반적인 방법 외에도, ```BB``` 매크로를 사용해 RediSearch 코드 안에 중단점을 설정할 수 있습니다. 이 매크로는 ```gdb```에서 실행할 때만 효과가 있습니다.
 
-Similarly, Python tests in a single-test mode, you can set a breakpoint by using the ```BB()``` function inside a test.
+마찬가지로 단일 테스트 모드의 Python 테스트에서는 테스트 안에서 ```BB()``` 함수를 사용해 중단점을 설정할 수 있습니다.

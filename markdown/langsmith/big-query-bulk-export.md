@@ -161,7 +161,7 @@ curl --request POST \
 
 !!! note
 
-    [셀프 호스팅 LangSmith](https://docs.langchain.com/langsmith/self-hosted)에서 기본값은 `gzip`입니다. 기본값을 바꾸려면 `FF_BULK_EXPORT_DEFAULT_COMPRESSION` 환경 변수를 설정하세요.
+    [셀프 호스팅 LangSmith](self-hosted.md)에서 기본값은 `gzip`입니다. 기본값을 바꾸려면 `FF_BULK_EXPORT_DEFAULT_COMPRESSION` 환경 변수를 설정하세요.
 
 ### 출력 파일 구조
 

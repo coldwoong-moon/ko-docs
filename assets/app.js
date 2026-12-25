@@ -8,7 +8,7 @@ $('#theme').onclick=function(){var d=document.documentElement,t=d.dataset.theme=
 var order=[];
 function item(n){var li=el('li'),a,st=n[2],kids=n[3];
  function link(){var a=el('a',{href:ext(n[1])?n[1]:up+n[1]});a.append(n[0]);if(n[1]==key)a.setAttribute('aria-current','page');
-  if(st==0)a.append(el('i',{class:'n'},'미완료'));else if(st>0&&st<100)a.append(el('i',{},st+'%'));return a}
+  if(st==0)a.append(el('i',{class:'n'},'영어 원문'));else if(st>0&&st<100)a.append(el('i',{},st+'%'));return a}
  if(n[1]&&!ext(n[1]))order.push(n);
  if(!kids||!kids.length){li.append(link());return[li,n[1]==key]}
  var d=el('details'),s=el('summary'),ul=el('ul'),on=n[1]==key;
